@@ -119,9 +119,9 @@ export default function LandingPage() {
               <span className="w-1.5 h-1.5 rounded-full bg-blue-600" /> Desde el 2005 en Nuevo Chimbote
             </span>
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight text-slate-900 leading-[1.05]">
-              La pasión por{' '}
+              Fresca, abundante y{' '}
               <span className="bg-gradient-to-r from-blue-600 via-amber-500 to-red-600 bg-clip-text text-transparent">
-                lo que hacemos
+                crujiente desde 2005
               </span>
             </h1>
             <p className="mt-5 text-slate-500 text-base sm:text-lg leading-relaxed max-w-lg">
