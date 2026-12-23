@@ -209,4 +209,6 @@ export const {
   useSetTokensApiMutation,
   useLazyConsultarDniQuery,
   useLazyConsultarRucQuery,
+  useLazyGetClienteCacheQuery,
+  useSetClienteCacheMutation,
 } = api;
