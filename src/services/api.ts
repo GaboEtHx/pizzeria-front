@@ -17,8 +17,15 @@ import type {
 
 const USE_MOCKS = import.meta.env.VITE_USE_MOCKS !== 'false';
 
+// En desarrollo usa el proxy de Vite ('/api/' -> localhost:3000, ver vite.config.ts).
+// En producción (Vercel) apunta directo al backend real desplegado en Railway
+// mediante la variable de entorno VITE_API_URL (ej: https://mi-backend.up.railway.app).
+const API_BASE_URL = import.meta.env.VITE_API_URL
+  ? `${import.meta.env.VITE_API_URL}/api/`
+  : '/api/';
+
 const realBaseQuery = fetchBaseQuery({
-  baseUrl: '/api/',
+  baseUrl: API_BASE_URL,
   prepareHeaders: (headers, { getState }) => {
     const token = (getState() as RootState).auth.token;
     if (token) headers.set('Authorization', `Bearer ${token}`);
