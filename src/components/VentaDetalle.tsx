@@ -1,8 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { CheckCircle2, Download, Printer, Share2, X } from 'lucide-react';
 import { useGetConfigQuery } from '../services/api';
 import type { Venta } from '../types';
-import { descargarComprobante, imprimirComprobante } from '../utils/comprobantePdf';
+import { descargarComprobante, imprimirComprobante, prepararPdf } from '../utils/comprobantePdf';
 import { desglosarIgv, fechaHora, mensajeError, nombreMetodo, pagosDe } from '../utils/formato';
+import { esMovil } from '../utils/pantalla';
+import { Boton, BotonIcono } from './ui';
 import { Modal } from './Modal';
 import { useToast } from './Toast';
 
@@ -22,6 +25,8 @@ function Contenido({ venta: v, onClose, recienCreada }: { venta: Venta; onClose:
   const { data: sistema } = useGetConfigQuery('sistema');
   const [ocupado, setOcupado] = useState(false);
   const toast = useToast();
+  const movil = esMovil();
+  useEffect(prepararPdf, []);
 
   const moneda = sistema?.currency || 'S/';
   const igvActual = Number(sistema?.igv ?? 18);
@@ -43,7 +48,7 @@ function Contenido({ venta: v, onClose, recienCreada }: { venta: Venta; onClose:
   const Dato = ({ k, valor }: { k: string; valor?: string }) =>
     valor ? (
       <div className="flex justify-between gap-4 text-sm py-0.5">
-        <span className="text-slate-400 shrink-0">{k}</span>
+        <span className="text-slate-500 shrink-0">{k}</span>
         <span className="text-slate-700 font-medium text-right break-words min-w-0">{valor}</span>
       </div>
     ) : null;
@@ -51,16 +56,16 @@ function Contenido({ venta: v, onClose, recienCreada }: { venta: Venta; onClose:
   return (
     <div>
       {recienCreada && (
-        <p className="bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-xl px-3 py-2 text-sm font-semibold mb-4">✅ Venta registrada</p>
+        <p className="bg-emerald-50 text-emerald-800 rounded-xl px-3 py-2.5 text-sm font-bold mb-4 flex items-center gap-2"><CheckCircle2 size={18} /> Venta registrada</p>
       )}
       <div className="flex items-start justify-between gap-3 mb-4">
         <div>
-          <p className="text-xs text-slate-400">{v.tipoComprobante === 'factura' ? 'Factura' : 'Boleta de venta'}</p>
-          <h3 className="text-xl font-black text-slate-800 font-mono">{v.numeroComprobante}</h3>
+          <p className="text-sm text-slate-500">{v.tipoComprobante === 'factura' ? 'Factura' : 'Boleta de venta'}</p>
+          <h3 className="text-xl font-extrabold text-slate-900">{v.numeroComprobante}</h3>
         </div>
-        <button onClick={onClose} aria-label="Cerrar" className="text-slate-400 hover:text-slate-700 text-lg leading-none p-1">
-          ✕
-        </button>
+        <BotonIcono label="Cerrar" onClick={onClose} className="-mr-2 -mt-1">
+          <X size={20} />
+        </BotonIcono>
       </div>
 
       {cfg?.ruc === RUC_DE_EJEMPLO && (
@@ -83,7 +88,7 @@ function Contenido({ venta: v, onClose, recienCreada }: { venta: Venta; onClose:
               <td className="py-2 pr-2 text-slate-500 align-top w-8">{it.cantidad}×</td>
               <td className="py-2 text-slate-800">
                 {it.producto}
-                <span className="block text-xs text-slate-400">{m(it.precio)} c/u</span>
+                <span className="block text-xs text-slate-500">{m(it.precio)} c/u</span>
               </td>
               <td className="py-2 text-right font-semibold text-slate-700 align-top whitespace-nowrap">{m(it.precio * it.cantidad)}</td>
             </tr>
@@ -95,27 +100,26 @@ function Contenido({ venta: v, onClose, recienCreada }: { venta: Venta; onClose:
       <Dato k={`IGV (${tasa}%)`} valor={m(igv)} />
       <div className="flex justify-between items-baseline py-1">
         <span className="font-bold text-slate-700">Total</span>
-        <span className="text-xl font-black text-emerald-700">{m(v.total)}</span>
+        <span className="text-xl font-extrabold text-slate-900">{m(v.total)}</span>
       </div>
       {pagosDe(v).map((p) => (
         <Dato key={p.metodo} k={`Pago ${nombreMetodo(p.metodo).toLowerCase()}`} valor={m(p.monto)} />
       ))}
 
-      <div className="grid grid-cols-2 gap-2 mt-5">
-        <button
-          disabled={!cfg || ocupado}
-          onClick={() => generar(imprimirComprobante)}
-          className="bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-bold py-2.5 rounded-xl text-sm"
-        >
-          🖨️ Imprimir
-        </button>
-        <button
-          disabled={!cfg || ocupado}
-          onClick={() => generar(descargarComprobante)}
-          className="border border-slate-300 hover:border-blue-400 disabled:opacity-60 text-slate-700 font-bold py-2.5 rounded-xl text-sm"
-        >
-          📄 Descargar PDF
-        </button>
+      <div className="sticky bottom-[calc(-1.25rem-env(safe-area-inset-bottom))] sm:-bottom-6 -mx-5 sm:-mx-6 px-5 sm:px-6 mt-3 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 -mb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:-mb-6 bg-white space-y-2">
+      <div className="grid grid-cols-2 gap-2">
+        <Boton variante={recienCreada ? 'secundario' : 'primario'} disabled={!cfg || ocupado} onClick={() => generar(imprimirComprobante)}>
+          {movil ? <Share2 size={18} /> : <Printer size={18} />} {movil ? 'Compartir' : 'Imprimir'}
+        </Boton>
+        <Boton variante="secundario" disabled={!cfg || ocupado} onClick={() => generar(descargarComprobante)}>
+          <Download size={18} /> <span className="whitespace-nowrap">Descargar PDF</span>
+        </Boton>
+      </div>
+      {recienCreada && (
+        <Boton onClick={onClose} className="w-full">
+          Nueva venta
+        </Boton>
+      )}
       </div>
     </div>
   );

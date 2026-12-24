@@ -9,6 +9,9 @@ import {
   useGetProductosQuery,
   useUpdateProductoMutation,
 } from '../../services/api';
+import { Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { Boton, BotonIcono, Titulo, Vacio, campo, tarjeta } from '../../components/ui';
+import { normalizar } from '../../utils/carta';
 import { Modal, Spinner } from '../../components/Modal';
 import { mensajeError } from '../../utils/formato';
 import { useToast } from '../../components/Toast';
@@ -27,6 +30,8 @@ export default function CategoriasProductosPage() {
   const toast = useToast();
   const currency = sistemaCfg?.currency || 'S/';
 
+  const [busqueda, setBusqueda] = useState('');
+  const [filtro, setFiltro] = useState('');
   const [catModal, setCatModal] = useState(false);
   const [catNombre, setCatNombre] = useState('');
   const [catIcon, setCatIcon] = useState('🍕');
@@ -79,97 +84,151 @@ export default function CategoriasProductosPage() {
     }
   };
 
+  const eliminar = async (pregunta: string, accion: () => Promise<unknown>, listo: string) => {
+    if (!confirm(pregunta)) return;
+    try {
+      await accion();
+      toast(listo);
+    } catch (e: any) {
+      toast('Error: ' + mensajeError(e), 'err');
+    }
+  };
+
   if (loadingCats || loadingProds) return <Spinner label="Cargando catálogo..." />;
 
-  return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-black text-slate-800 tracking-tight">📦 Categorías y Productos</h2>
-        <div className="flex gap-2">
-          <button onClick={() => setCatModal(true)} className="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3.5 py-2 rounded-xl text-sm font-bold transition-colors">
-            + Categoría
-          </button>
-          <button onClick={() => openNuevoProducto()} className="bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-2 rounded-xl text-sm font-bold transition-colors">
-            + Producto
-          </button>
-        </div>
-      </div>
+  const palabras = normalizar(busqueda).split(/\s+/).filter(Boolean);
+  const secciones = categorias
+    .filter((c) => palabras.length > 0 || !filtro || c.id === filtro)
+    .map((cat) => ({
+      cat,
+      total: productos.filter((p) => p.categoryId === cat.id).length,
+      prods: productos
+        .filter((p) => p.categoryId === cat.id && palabras.every((w) => normalizar(p.nombre).includes(w)))
+        .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')),
+    }))
+    .filter((x) => palabras.length === 0 || x.prods.length > 0);
 
-      {categorias.map((cat) => {
-        const prods = productos.filter((p) => p.categoryId === cat.id);
-        return (
-          <div key={cat.id} className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4">
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="font-bold text-slate-800 text-sm flex items-center gap-2">
-                <span className="text-lg">{cat.icon}</span> {cat.nombre}
-                <span className="text-xs font-normal text-slate-400">({prods.length})</span>
+  return (
+    <div>
+      <Titulo
+        detalle={`${productos.length} productos en ${categorias.length} categorías`}
+        acciones={
+          <>
+            <Boton variante="secundario" onClick={() => setCatModal(true)} className="flex-1">
+              <Plus size={18} /> Categoría
+            </Boton>
+            <Boton onClick={() => openNuevoProducto(filtro)} className="flex-1">
+              <Plus size={18} /> Producto
+            </Boton>
+          </>
+        }
+      >
+        Categorías y productos
+      </Titulo>
+
+      <div className="relative mb-3">
+        <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+        <input
+          value={busqueda}
+          onChange={(e) => setBusqueda(e.target.value)}
+          type="search"
+          aria-label="Buscar producto"
+          placeholder="Buscar producto"
+          className={`${campo} pl-10`}
+        />
+      </div>
+      {!busqueda && (
+        <div role="group" aria-label="Categorías" className="flex gap-2 overflow-x-auto sin-scrollbar -mx-4 px-4 mb-4">
+          {[{ id: '', nombre: 'Todo', icon: '' }, ...categorias].map((c) => (
+            <button
+              key={c.id}
+              aria-pressed={filtro === c.id}
+              onClick={() => setFiltro(c.id)}
+              className={`shrink-0 min-h-10 px-3.5 rounded-full text-sm font-semibold border transition-colors ${
+                filtro === c.id ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-300'
+              }`}
+            >
+              {c.icon} {c.nombre.replace(/^Pizzas\s+/i, '')}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {secciones.length === 0 && (
+        <div className={tarjeta}>
+          <Vacio>{busqueda ? `No hay productos que coincidan con “${busqueda}”` : 'Crea una categoría para empezar la carta'}</Vacio>
+        </div>
+      )}
+      <div className="space-y-4">
+        {secciones.map(({ cat, prods, total }) => (
+          <div key={cat.id} className={`${tarjeta} overflow-hidden`}>
+            <div className="flex items-center gap-1 pl-4 pr-1 py-1 border-b border-slate-200">
+              <h3 className="font-bold text-slate-800 flex-1 min-w-0">
+                {cat.icon} {cat.nombre} <span className="text-sm font-normal text-slate-500">({total})</span>
               </h3>
-              <div className="flex gap-1.5">
-                <button onClick={() => openNuevoProducto(cat.id)} className="text-xs text-blue-600 hover:text-blue-800 border border-blue-200 rounded-lg px-2 py-1">
-                  + Producto
-                </button>
-                <button
-                  onClick={async () => {
-                    if (!confirm(`¿Eliminar "${cat.nombre}" y todos sus productos?`)) return;
-                    await deleteCategoria(cat.id);
-                    toast('Categoría eliminada');
-                  }}
-                  className="text-xs text-red-600 hover:text-red-800 border border-red-200 rounded-lg px-2 py-1"
-                >
-                  🗑️
-                </button>
-              </div>
+              <BotonIcono label={`Agregar producto a ${cat.nombre}`} tono="azul" onClick={() => openNuevoProducto(cat.id)}>
+                <Plus size={20} />
+              </BotonIcono>
+              <BotonIcono
+                label={`Eliminar categoría ${cat.nombre}`}
+                tono="rojo"
+                onClick={() =>
+                  eliminar(
+                    total ? `¿Eliminar "${cat.nombre}" y sus ${total} productos? No se puede deshacer.` : `¿Eliminar "${cat.nombre}"?`,
+                    () => deleteCategoria(cat.id).unwrap(),
+                    'Categoría eliminada',
+                  )
+                }
+              >
+                <Trash2 size={18} />
+              </BotonIcono>
             </div>
             {prods.length === 0 ? (
-              <p className="text-xs text-slate-400 py-3">Sin productos en esta categoría</p>
+              <Vacio>Sin productos en esta categoría</Vacio>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+              <ul className="grid sm:grid-cols-2 pc:grid-cols-3 gap-px bg-slate-100">
                 {prods.map((p) => (
-                  <div key={p.id} className="flex items-center justify-between bg-slate-50/70 border border-slate-100 rounded-xl px-3 py-2">
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold text-slate-700 truncate">{p.nombre}</p>
-                      <p className="text-xs text-emerald-700 font-bold">
+                  <li key={p.id} className="flex items-center bg-white pl-4 pr-1 py-1">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold text-slate-800 leading-snug">{p.nombre}</p>
+                      <p className="text-[13px] text-slate-600">
                         {currency} {p.precio.toFixed(2)}
                       </p>
                     </div>
-                    <div className="flex gap-1 shrink-0">
-                      <button onClick={() => openEditarProducto(p)} className="text-xs text-blue-600 border border-blue-200 rounded px-1.5 py-0.5">
-                        ✏️
-                      </button>
-                      <button
-                        onClick={async () => {
-                          if (!confirm(`¿Eliminar "${p.nombre}"?`)) return;
-                          await deleteProducto(p.id);
-                          toast('Producto eliminado');
-                        }}
-                        className="text-xs text-red-600 border border-red-200 rounded px-1.5 py-0.5"
-                      >
-                        🗑️
-                      </button>
-                    </div>
-                  </div>
+                    <BotonIcono label={`Editar ${p.nombre}`} tono="azul" onClick={() => openEditarProducto(p)}>
+                      <Pencil size={17} />
+                    </BotonIcono>
+                    <BotonIcono
+                      label={`Eliminar ${p.nombre}`}
+                      tono="rojo"
+                      onClick={() => eliminar(`¿Eliminar "${p.nombre}"?`, () => deleteProducto(p.id).unwrap(), 'Producto eliminado')}
+                    >
+                      <Trash2 size={17} />
+                    </BotonIcono>
+                  </li>
                 ))}
-              </div>
+              </ul>
             )}
           </div>
-        );
-      })}
+        ))}
+      </div>
 
       {/* Modal nueva categoría */}
       <Modal open={catModal} onClose={() => setCatModal(false)}>
-        <h3 className="text-lg font-bold text-slate-800 mb-4">📦 Nueva Categoría</h3>
+        <h3 className="text-lg font-bold text-slate-800 mb-4">Nueva categoría</h3>
         <input
           value={catNombre}
           onChange={(e) => setCatNombre(e.target.value)}
+          aria-label="Nombre de la categoría"
           placeholder="Nombre de la categoría"
-          className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm mb-3 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+          className={`${campo} mb-3`}
         />
         <div className="flex flex-wrap gap-2 mb-5">
           {ICONOS.map((icon) => (
             <button
               key={icon}
               onClick={() => setCatIcon(icon)}
-              className={`w-10 h-10 rounded-xl border-2 text-lg flex items-center justify-center ${
+              className={`w-11 h-11 rounded-xl border-2 text-lg flex items-center justify-center ${
                 catIcon === icon ? 'border-blue-500 bg-blue-50' : 'border-slate-200'
               }`}
             >
@@ -178,38 +237,42 @@ export default function CategoriasProductosPage() {
           ))}
         </div>
         <div className="flex gap-3">
-          <button onClick={() => setCatModal(false)} className="flex-1 border border-slate-300 text-slate-700 py-2.5 rounded-xl text-sm font-medium">
+          <Boton variante="secundario" onClick={() => setCatModal(false)} className="flex-1">
             Cancelar
-          </button>
-          <button onClick={guardarCategoria} className="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-2.5 rounded-xl font-bold text-sm">
+          </Boton>
+          <Boton onClick={guardarCategoria} className="flex-1">
             Crear
-          </button>
+          </Boton>
         </div>
       </Modal>
 
       {/* Modal producto */}
       <Modal open={!!prodModal} onClose={() => setProdModal(null)}>
-        <h3 className="text-lg font-bold text-slate-800 mb-4">{prodModal?.id ? '✏️ Editar' : '🍕 Nuevo'} Producto</h3>
+        <h3 className="text-lg font-bold text-slate-800 mb-4">{prodModal?.id ? 'Editar producto' : 'Nuevo producto'}</h3>
         <div className="space-y-3 mb-5">
           <input
             value={prodNombre}
             onChange={(e) => setProdNombre(e.target.value)}
             placeholder="Nombre del producto"
-            className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+            aria-label="Nombre del producto"
+            className={campo}
           />
           <input
             value={prodPrecio}
             onChange={(e) => setProdPrecio(e.target.value)}
             type="number"
+            inputMode="decimal"
             min={0}
-            step="0.10"
+            step="any"
             placeholder={`Precio (${currency})`}
-            className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+            aria-label="Precio del producto"
+            className={campo}
           />
           <select
             value={prodCategoryId}
+            aria-label="Categoría del producto"
             onChange={(e) => setProdCategoryId(e.target.value)}
-            className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-slate-50/50 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+            className={campo}
           >
             {categorias.map((c) => (
               <option key={c.id} value={c.id}>
@@ -219,12 +282,12 @@ export default function CategoriasProductosPage() {
           </select>
         </div>
         <div className="flex gap-3">
-          <button onClick={() => setProdModal(null)} className="flex-1 border border-slate-300 text-slate-700 py-2.5 rounded-xl text-sm font-medium">
+          <Boton variante="secundario" onClick={() => setProdModal(null)} className="flex-1">
             Cancelar
-          </button>
-          <button onClick={guardarProducto} className="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-2.5 rounded-xl font-bold text-sm">
+          </Boton>
+          <Boton onClick={guardarProducto} className="flex-1">
             Guardar
-          </button>
+          </Boton>
         </div>
       </Modal>
     </div>

@@ -79,6 +79,11 @@ export const api = createApi({
     }),
 
     // ── CATEGORÍAS ──
+    /** Pública: no necesita sesión */
+    getCarta: builder.query<{ categorias: Categoria[]; productos: Producto[] }, void>({
+      query: () => ({ url: 'carta' }),
+      providesTags: ['Categorias', 'Productos'],
+    }),
     getCategorias: builder.query<Categoria[], void>({
       query: () => ({ url: 'categorias' }),
       providesTags: ['Categorias'],
@@ -206,6 +211,7 @@ export const {
   useCreateUsuarioMutation,
   useUpdateUsuarioMutation,
   useDeleteUsuarioMutation,
+  useGetCartaQuery,
   useGetCategoriasQuery,
   useCreateCategoriaMutation,
   useUpdateCategoriaMutation,

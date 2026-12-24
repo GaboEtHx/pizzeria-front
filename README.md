@@ -89,3 +89,11 @@ En Vercel, el proyecto usa estas variables de entorno (Settings → Environment 
 Cualquier cambio en el código del backend se sube a `pizzeria-backend` en GitHub y Railway
 lo redespliega automáticamente. La base de datos MySQL se administra desde el mismo panel
 del proyecto en Railway (pestaña **Database** del servicio MySQL).
+
+## Celular y tablet
+
+- Menos de 1280 px: menú lateral y barra inferior. Desde 1280 px: menú en la cabecera.
+- `tablet:` (768 px de ancho y 500 de alto) muestra carta y pedido lado a lado; en celular el pedido se abre encima.
+- Las listas son tablas desde 768 px y tarjetas en pantallas menores.
+- El pedido sin cobrar se conserva en la pestaña (`src/utils/borrador.ts`) y se borra al cobrar o cerrar sesión.
+- Se puede instalar con "Agregar a pantalla de inicio" (`public/manifest.webmanifest`).

@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, CartesianGrid, Legend } from 'recharts';
 import { useGetConfigQuery, useGetVentasQuery } from '../services/api';
 import { nombreMetodo, pagosDe } from '../utils/formato';
+import { Titulo, tarjeta } from '../components/ui';
 import { Spinner } from '../components/Modal';
 
 const COLORS = ['#1d4ed8', '#d97706', '#dc2626', '#059669', '#7c3aed'];
@@ -85,31 +86,31 @@ export default function EstadisticasPage() {
   if (isLoading) return <Spinner label="Calculando estadísticas..." />;
 
   const Card = ({ label, data }: { label: string; data: { count: number; total: number } }) => (
-    <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4">
-      <p className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">{label}</p>
-      <p className="text-2xl font-black text-slate-800">
+    <div className={`${tarjeta} p-4 min-w-0`}>
+      <p className="text-sm font-semibold text-slate-500 mb-1">{label}</p>
+      <p className="text-lg sm:text-2xl font-extrabold text-slate-900 tracking-tight break-words">
         {currency} {data.total.toFixed(2)}
       </p>
-      <p className="text-xs text-slate-400 mt-1">{data.count} venta(s)</p>
+      <p className="text-xs text-slate-500 mt-1">{data.count} {data.count === 1 ? 'venta' : 'ventas'}</p>
     </div>
   );
 
   return (
-    <div className="space-y-6">
-      <h2 className="text-2xl font-black text-slate-800 tracking-tight">📈 Estadísticas</h2>
+    <div>
+      <Titulo>Estadísticas</Titulo>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-4 sm:mb-5">
         <Card label="Hoy" data={stats.hoy} />
         <Card label="Semana" data={stats.semana} />
         <Card label="Mes" data={stats.mes} />
         <Card label="Año" data={stats.anio} />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4">
-          <h3 className="font-bold text-slate-800 text-sm mb-4">Ventas últimos 7 días</h3>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
+        <div className={`${tarjeta} p-4 min-w-0`}>
+          <h3 className="font-bold text-slate-800 mb-4">Ventas últimos 7 días</h3>
           <ResponsiveContainer width="100%" height={240}>
-            <BarChart data={stats.dias}>
+            <BarChart data={stats.dias} margin={{ top: 4, right: 4, bottom: 0, left: -12 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
               <XAxis dataKey="label" tick={{ fontSize: 12 }} />
               <YAxis tick={{ fontSize: 12 }} />
@@ -119,8 +120,8 @@ export default function EstadisticasPage() {
           </ResponsiveContainer>
         </div>
 
-        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4">
-          <h3 className="font-bold text-slate-800 text-sm mb-4">Top 5 productos más vendidos</h3>
+        <div className={`${tarjeta} p-4 min-w-0`}>
+          <h3 className="font-bold text-slate-800 mb-4">Top 5 productos más vendidos</h3>
           {stats.topProductos.length === 0 ? (
             <p className="text-sm text-slate-400 py-10 text-center">Aún no hay ventas registradas</p>
           ) : (
@@ -131,7 +132,7 @@ export default function EstadisticasPage() {
                     {i + 1}
                   </span>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-semibold text-slate-700 truncate">{p.nombre}</p>
+                    <p className="text-sm font-semibold text-slate-700 leading-snug">{p.nombre}</p>
                     <div className="w-full bg-slate-100 rounded-full h-1.5 mt-1">
                       <div
                         className="bg-blue-600 h-1.5 rounded-full"
@@ -139,18 +140,18 @@ export default function EstadisticasPage() {
                       />
                     </div>
                   </div>
-                  <span className="text-xs font-bold text-slate-500 shrink-0">{p.cantidad}u</span>
+                  <span className="text-xs font-bold text-slate-500 shrink-0">{p.cantidad} und.</span>
                 </div>
               ))}
             </div>
           )}
         </div>
 
-        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4">
-          <h3 className="font-bold text-slate-800 text-sm mb-4">Delivery vs. Local</h3>
+        <div className={`${tarjeta} p-4 min-w-0`}>
+          <h3 className="font-bold text-slate-800 mb-4">Delivery vs. Local</h3>
           <ResponsiveContainer width="100%" height={220}>
             <PieChart>
-              <Pie data={stats.deliveryVsLocal} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={80} label>
+              <Pie data={stats.deliveryVsLocal} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={70} label>
                 {stats.deliveryVsLocal.map((_, i) => (
                   <Cell key={i} fill={COLORS[i % COLORS.length]} />
                 ))}
@@ -161,11 +162,11 @@ export default function EstadisticasPage() {
           </ResponsiveContainer>
         </div>
 
-        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4">
-          <h3 className="font-bold text-slate-800 text-sm mb-4">Distribución por método de pago</h3>
+        <div className={`${tarjeta} p-4 min-w-0`}>
+          <h3 className="font-bold text-slate-800 mb-4">Distribución por método de pago</h3>
           <ResponsiveContainer width="100%" height={220}>
             <PieChart>
-              <Pie data={stats.porMetodo} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={80} label>
+              <Pie data={stats.porMetodo} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={70} label>
                 {stats.porMetodo.map((_, i) => (
                   <Cell key={i} fill={COLORS[i % COLORS.length]} />
                 ))}

@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useCerrarJornadaMutation, useGetConfigQuery, useGetJornadaQuery, useGetJornadasQuery, useReabrirJornadaMutation } from '../services/api';
 import { useAppSelector } from '../app/hooks';
+import { Boton, Titulo, Vacio, campo as campoCls, etiqueta, tarjeta } from '../components/ui';
+import { useCabeTabla } from '../utils/pantalla';
 import { Spinner } from '../components/Modal';
 import { useToast } from '../components/Toast';
 import { fechaCorta, fechaHora, fechaLima, mensajeError, nombreMetodo, redondear } from '../utils/formato';
@@ -12,21 +14,29 @@ export default function CierreCajaPage() {
   const { data: historial = [] } = useGetJornadasQuery();
   const { data: sistema } = useGetConfigQuery('sistema');
   const m = (n: number) => `${sistema?.currency || 'S/'} ${n.toFixed(2)}`;
+  const cabeTabla = useCabeTabla();
+  const verDia = (f: string) => {
+    setFecha(f);
+    window.scrollTo(0, 0);
+  };
   const cierres = historial.filter((j) => j.estado === 'finalizada' && j.datos).slice(0, 30);
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <h2 className="text-2xl font-black text-slate-800 tracking-tight">🔒 Cierre de Caja</h2>
-        <input
-          type="date"
-          aria-label="Día a cerrar"
-          value={fecha}
-          max={fechaLima()}
-          onChange={(e) => e.target.value && setFecha(e.target.value)}
-          className="border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white"
-        />
-      </div>
+      <Titulo
+        acciones={
+          <input
+            type="date"
+            aria-label="Día a cerrar"
+            value={fecha}
+            max={fechaLima()}
+            onChange={(e) => e.target.value && setFecha(e.target.value)}
+            className={`${campoCls} sm:w-auto`}
+          />
+        }
+      >
+        Cierre de caja
+      </Titulo>
 
       {isError ? (
         <div className="bg-red-50 border border-red-200 text-red-700 rounded-xl p-4 text-sm">
@@ -41,10 +51,29 @@ export default function CierreCajaPage() {
         <Dia key={fecha} dia={currentData} m={m} />
       )}
 
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4">
-        <h3 className="font-bold text-slate-800 text-sm mb-3">Cierres anteriores</h3>
+      <div className={`${tarjeta} p-4`}>
+        <h3 className="font-bold text-slate-800 mb-3">Cierres anteriores</h3>
         {cierres.length === 0 ? (
-          <p className="text-sm text-slate-400 py-4 text-center">Todavía no hay cierres guardados</p>
+          <Vacio>Todavía no hay cierres guardados</Vacio>
+        ) : !cabeTabla ? (
+          <ul className="divide-y divide-slate-100 -mx-4 -mb-2">
+            {cierres.map((j) => (
+              <li key={j.fecha}>
+                <button onClick={() => verDia(j.fecha)} className="w-full text-left px-4 py-3 active:bg-slate-50">
+                  <span className="flex justify-between gap-3 text-sm">
+                    <span className="font-bold text-slate-800">{fechaCorta(j.fecha)}</span>
+                    <Diferencia n={j.datos!.diferencia} m={m} />
+                  </span>
+                  <span className="flex justify-between gap-3 text-[13px] text-slate-500 mt-0.5">
+                    <span>
+                      Ventas {m(j.datos!.totalVentas)}, gastos {m(j.datos!.totalGastos)}
+                    </span>
+                    <span className="truncate">{j.datos!.cerradoPor}</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -59,7 +88,7 @@ export default function CierreCajaPage() {
               </thead>
               <tbody>
                 {cierres.map((j) => (
-                  <tr key={j.fecha} onClick={() => setFecha(j.fecha)} className="border-b border-slate-100 last:border-0 hover:bg-slate-50 cursor-pointer">
+                  <tr key={j.fecha} onClick={() => verDia(j.fecha)} className="border-b border-slate-100 last:border-0 hover:bg-slate-50 cursor-pointer">
                     <td className="py-2 pr-3">
                       <button className="font-semibold text-blue-700">{fechaCorta(j.fecha)}</button>
                     </td>
@@ -141,7 +170,7 @@ function Dia({ dia, m }: { dia: JornadaDia; m: (n: number) => string }) {
 
   const campo = (id: string, label: string, valor: string, set: (v: string) => void, ayuda?: string) => (
     <div>
-      <label htmlFor={id} className="block text-xs font-bold text-slate-600 mb-1">
+      <label htmlFor={id} className={etiqueta}>
         {label}
       </label>
       <input
@@ -149,20 +178,20 @@ function Dia({ dia, m }: { dia: JornadaDia; m: (n: number) => string }) {
         type="number"
         inputMode="decimal"
         min={0}
-        step="0.10"
+        step="any"
         value={valor}
         placeholder="0.00"
         onChange={(e) => set(e.target.value)}
-        className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+        className={campoCls}
       />
-      {ayuda && <p className="text-xs text-slate-400 mt-1">{ayuda}</p>}
+      {ayuda && <p className="text-xs text-slate-500 mt-1">{ayuda}</p>}
     </div>
   );
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4">
-        <h3 className="font-bold text-slate-800 text-sm mb-2">Movimiento del {fechaCorta(fecha)}</h3>
+      <div className={`${tarjeta} p-4`}>
+        <h3 className="font-bold text-slate-800 mb-2">Movimiento del {fechaCorta(fecha)}</h3>
         {Object.entries(r.porMetodo).map(([k, v]) => (
           <Fila key={k} k={nombreMetodo(k)}>
             {m(v)}
@@ -177,11 +206,11 @@ function Dia({ dia, m }: { dia: JornadaDia; m: (n: number) => string }) {
         </Fila>
       </div>
 
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4">
+      <div className={`${tarjeta} p-4`}>
         {cerrada && datos ? (
           <>
-            <h3 className="font-bold text-slate-800 text-sm mb-1">Caja cerrada</h3>
-            <p className="text-xs text-slate-400 mb-2">
+            <h3 className="font-bold text-slate-800 mb-1">Caja cerrada</h3>
+            <p className="text-xs text-slate-500 mb-2">
               Por {datos.cerradoPor}, {fechaHora(jornada!.finalizadoAt!)}
             </p>
             <Fila k="Fondo inicial">{m(datos.fondoInicial)}</Fila>
@@ -196,14 +225,14 @@ function Dia({ dia, m }: { dia: JornadaDia; m: (n: number) => string }) {
             </Fila>
             {datos.observaciones && <p className="text-sm text-slate-600 bg-slate-50 rounded-xl p-3 mt-3 whitespace-pre-wrap">{datos.observaciones}</p>}
             {role !== 'cajero' && (
-              <button onClick={onReabrir} disabled={reabriendo} className="mt-4 border border-slate-300 hover:border-blue-400 disabled:opacity-60 text-slate-700 font-bold px-4 py-2 rounded-xl text-sm">
+              <Boton variante="secundario" onClick={onReabrir} disabled={reabriendo} className="mt-4 w-full sm:w-auto">
                 Reabrir caja
-              </button>
+              </Boton>
             )}
           </>
         ) : (
           <div className="space-y-3">
-            <h3 className="font-bold text-slate-800 text-sm">Contar el efectivo</h3>
+            <h3 className="font-bold text-slate-800">Contar el efectivo</h3>
             {jornada?.reabiertoPor && (
               <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">Reabierta por {jornada.reabiertoPor}. Falta volver a cerrarla.</p>
             )}
@@ -232,15 +261,11 @@ function Dia({ dia, m }: { dia: JornadaDia; m: (n: number) => string }) {
               onChange={(e) => setObs(e.target.value)}
               rows={2}
               placeholder="Observaciones (opcional)"
-              className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"
+              className={campoCls}
             />
-            <button
-              onClick={onCerrar}
-              disabled={cerrando || contado === '' || excede}
-              className="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-bold py-2.5 rounded-xl text-sm"
-            >
+            <Boton onClick={onCerrar} disabled={cerrando || contado === '' || excede} className="w-full min-h-12">
               {cerrando ? 'Cerrando...' : 'Cerrar caja'}
-            </button>
+            </Boton>
           </div>
         )}
       </div>

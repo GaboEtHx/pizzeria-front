@@ -1,147 +1,180 @@
-import { useState, type ReactNode } from 'react';
-import { NavLink } from 'react-router-dom';
+import { useEffect, useState, type ReactNode } from 'react';
+import { NavLink, useLocation } from 'react-router-dom';
+import { LogOut, Menu, X, type LucideIcon } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '../app/hooks';
 import { loggedOut } from '../features/auth/authSlice';
 import { api } from '../services/api';
+import { borrarBorrador } from '../utils/borrador';
+import { useBloquearScroll } from '../utils/pantalla';
+import { BotonIcono } from './ui';
 
 export interface TabDef {
   to: string;
-  icon: string;
+  icon: LucideIcon;
   label: string;
+  /** Nombre corto para la barra inferior */
+  corto?: string;
+  /** Va dentro de "Más" cuando la barra inferior no alcanza */
+  secundario?: boolean;
 }
 
-const ROLE_BADGE: Record<string, { icon: string; label: string }> = {
-  admin: { icon: '👑', label: 'Admin' },
-  jefe: { icon: '👔', label: 'Jefe' },
-  cajero: { icon: '🧑', label: 'Cajero' },
-};
+const ROL: Record<string, string> = { admin: 'Administrador', jefe: 'Jefe', cajero: 'Cajero' };
+const FRANJA = 'h-1 w-full bg-gradient-to-r from-blue-600 via-amber-400 to-red-500 shrink-0';
 
 export function Layout({ tabs, children }: { tabs: TabDef[]; children: ReactNode }) {
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [menu, setMenu] = useState(false);
   const dispatch = useAppDispatch();
-  const { role, nombre } = useAppSelector((s) => s.auth);
-  const badge = ROLE_BADGE[role || 'cajero'];
+  const { role, nombre, username } = useAppSelector((s) => s.auth);
+  const { pathname } = useLocation();
+  useBloquearScroll(menu);
 
-  const doLogout = () => {
+  useEffect(() => {
+    setMenu(false);
+    window.scrollTo(0, 0);
+  }, [pathname]);
+  useEffect(() => {
+    if (!menu) return;
+    const tecla = (e: KeyboardEvent) => e.key === 'Escape' && setMenu(false);
+    window.addEventListener('keydown', tecla);
+    return () => window.removeEventListener('keydown', tecla);
+  }, [menu]);
+
+  const salir = () => {
+    borrarBorrador(username);
     dispatch(loggedOut());
     dispatch(api.util.resetApiState()); // no dejar datos del usuario anterior en memoria
   };
 
-  return (
-    <div className="min-h-screen">
-      {/* Overlay móvil */}
-      {drawerOpen && (
-        <div className="fixed inset-0 bg-slate-900/50 z-[45]" onClick={() => setDrawerOpen(false)} />
-      )}
+  const barra = tabs.filter((t) => !t.secundario);
+  const enMas = tabs.some((t) => t.secundario && pathname.startsWith(t.to));
+  const marca = (
+    <span className="flex items-center gap-2.5 min-w-0">
+      <img src="/brand/logo-circular.png" alt="" className="w-9 h-9 rounded-full object-cover shrink-0" />
+      <span className="font-extrabold text-slate-900 tracking-tight truncate">
+        Pizzería <span className="text-blue-600">Gabriel</span>
+      </span>
+    </span>
+  );
+  const itemBarra = (activo: boolean) =>
+    `flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors ${
+      activo ? 'text-blue-700' : 'text-slate-500'
+    }`;
+  const pildora = (activo: boolean) => `px-4 py-0.5 rounded-full transition-colors ${activo ? 'bg-blue-100' : ''}`;
 
-      {/* Drawer lateral móvil */}
+  return (
+    <div className="min-h-dvh">
+      {/* Menú lateral (celular y tablet) */}
+      <div
+        className={`pc:hidden fixed inset-0 bg-slate-900/50 z-[55] transition-opacity ${menu ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
+        onClick={() => setMenu(false)}
+      />
       <aside
-        className={`fixed top-0 left-0 h-full w-72 bg-white z-[46] shadow-2xl transform transition-transform duration-300 ease-in-out flex flex-col ${
-          drawerOpen ? 'translate-x-0' : '-translate-x-full'
+        {...(menu ? {} : ({ inert: '' } as object))} // React 18 aún no tipa `inert`; fuera de vista no debe recibir foco
+        aria-label="Menú"
+        className={`pc:hidden fixed inset-y-0 left-0 w-[min(20rem,85vw)] bg-white z-[56] transition-[transform,visibility] duration-200 flex flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] ${
+          menu ? 'translate-x-0 shadow-2xl' : '-translate-x-full invisible'
         }`}
       >
-        <div className="h-1 w-full bg-gradient-to-r from-blue-600 via-amber-400 to-red-500 shrink-0" />
-        <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200 shrink-0">
-          <div className="leading-tight">
-            <span className="font-black text-slate-800 text-base tracking-tight block">
-              Pizzería <span className="text-blue-600">Gabriel</span>
-            </span>
-            <span className="text-[10px] text-slate-400 font-medium tracking-wider uppercase">Control &amp; Ventas</span>
-          </div>
-          <button onClick={() => setDrawerOpen(false)} className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 hover:bg-slate-100">
-            ✕
-          </button>
+        <div className={FRANJA} />
+        <div className="flex items-center justify-between pl-4 pr-2 py-2.5 border-b border-slate-200">
+          {marca}
+          <BotonIcono label="Cerrar menú" onClick={() => setMenu(false)}>
+            <X size={20} />
+          </BotonIcono>
         </div>
-        <div className="px-4 py-3 border-b border-slate-100 shrink-0">
-          <span className="inline-flex items-center gap-1.5 text-xs bg-amber-50 text-amber-900 border border-amber-200/80 font-semibold px-2.5 py-1 rounded-lg">
-            <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-            {badge.icon} {badge.label}
-          </span>
-        </div>
-        <nav className="flex-1 overflow-y-auto py-3 px-3">
-          <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400 px-2 mb-2">Secciones</p>
+        <nav className="flex-1 overflow-y-auto p-3 space-y-1">
           {tabs.map((t) => (
             <NavLink
               key={t.to}
               to={t.to}
-              onClick={() => setDrawerOpen(false)}
+              onClick={() => setMenu(false)}
               className={({ isActive }) =>
-                `w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-xl mb-1 text-sm font-semibold transition-all ${
-                  isActive ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100 hover:text-blue-600'
+                `flex items-center gap-3 px-3 min-h-12 rounded-xl text-[15px] font-semibold transition-colors ${
+                  isActive ? 'bg-blue-50 text-blue-700' : 'text-slate-700 hover:bg-slate-100'
                 }`
               }
             >
-              <span className="text-base w-6 text-center">{t.icon}</span>
-              <span>{t.label}</span>
+              <t.icon size={20} className="shrink-0" />
+              {t.label}
             </NavLink>
           ))}
         </nav>
-        <div className="px-4 py-4 border-t border-slate-200 shrink-0">
-          <button
-            onClick={doLogout}
-            className="w-full text-xs font-semibold text-slate-500 hover:text-red-600 bg-white hover:bg-red-50 border border-slate-200 hover:border-red-200 rounded-lg px-3 py-2 transition-all"
-          >
-            Cerrar Sesión
+        <div className="p-4 border-t border-slate-200 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="font-bold text-sm text-slate-800 truncate">{nombre}</p>
+            <p className="text-xs text-slate-500">{ROL[role || 'cajero']}</p>
+          </div>
+          <button onClick={salir} className="min-h-11 px-3 rounded-xl text-sm font-semibold text-red-600 hover:bg-red-50 inline-flex items-center gap-2 shrink-0">
+            <LogOut size={18} /> Cerrar sesión
           </button>
         </div>
       </aside>
 
-      <header className="bg-white/95 backdrop-blur-md shadow-xs border-b border-slate-200 sticky top-0 z-40">
-        <div className="h-1 w-full bg-gradient-to-r from-blue-600 via-amber-400 to-red-500" />
-        <div className="max-w-screen-2xl mx-auto px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3">
-          <button
-            onClick={() => setDrawerOpen(true)}
-            className="lg:hidden w-9 h-9 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 flex items-center justify-center transition-all shadow-sm shrink-0"
-            aria-label="Abrir menú"
-          >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-            </svg>
-          </button>
-
-          <div className="flex items-center gap-2.5 shrink-0">
-            <div className="leading-tight">
-              <span className="font-black text-slate-800 text-base sm:text-lg tracking-tight block">
-                Pizzería <span className="text-blue-600">Gabriel</span>
-              </span>
-              <span className="text-[10px] text-slate-400 font-medium tracking-wider uppercase hidden sm:block">
-                {nombre}
-              </span>
-            </div>
-          </div>
-
-          <nav className="hidden lg:flex gap-1.5 flex-wrap flex-1 justify-center">
+      <header className="bg-white border-b border-slate-200 sticky bajo:static top-0 z-40 pt-[env(safe-area-inset-top)]">
+        <div className={FRANJA} />
+        <div className="max-w-screen-2xl mx-auto px-2 sm:px-4 pc:px-6 h-14 flex items-center gap-2 pc:gap-5">
+          <BotonIcono label="Abrir menú" aria-expanded={menu} onClick={() => setMenu(true)} className="pc:hidden">
+            <Menu size={22} />
+          </BotonIcono>
+          {marca}
+          <nav className="hidden pc:flex gap-1 flex-1 justify-center">
             {tabs.map((t) => (
               <NavLink
                 key={t.to}
                 to={t.to}
                 className={({ isActive }) =>
-                  `px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
-                    isActive ? 'bg-blue-600 text-white shadow-sm ring-1 ring-blue-700/20' : 'text-slate-600 hover:bg-slate-100 hover:text-blue-600'
+                  `px-3 min-h-9 rounded-lg text-[13px] font-semibold whitespace-nowrap inline-flex items-center gap-1.5 transition-colors ${
+                    isActive ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-100'
                   }`
                 }
               >
-                {t.icon} {t.label}
+                <t.icon size={16} className="shrink-0" />
+                {t.corto || t.label}
               </NavLink>
             ))}
           </nav>
-
-          <div className="flex items-center gap-2 shrink-0">
-            <span className="text-xs bg-amber-50 text-amber-900 border border-amber-200/80 font-semibold px-2.5 py-1 rounded-lg hidden md:inline-flex items-center gap-1.5 shadow-2xs">
-              <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-              {badge.icon} {badge.label}
+          <div className="ml-auto pc:ml-0 flex items-center gap-1 min-w-0 pr-2 pc:pr-0">
+            <span className="text-right leading-tight min-w-0 hidden sm:block">
+              <span className="block text-[13px] font-semibold text-slate-700 truncate max-w-40">{nombre}</span>
+              <span className="block text-xs text-slate-500">{ROL[role || 'cajero']}</span>
             </span>
-            <button
-              onClick={doLogout}
-              className="hidden lg:block text-xs font-semibold text-slate-500 hover:text-red-600 bg-white hover:bg-red-50/80 border border-slate-200 hover:border-red-200 rounded-lg px-3 py-1.5 transition-all shadow-2xs"
-            >
-              Salir
-            </button>
+            <BotonIcono label="Cerrar sesión" onClick={salir} className="hidden pc:inline-flex">
+              <LogOut size={18} />
+            </BotonIcono>
           </div>
         </div>
       </header>
 
-      <main className="max-w-screen-2xl mx-auto px-4 sm:px-6 py-6 fade-in">{children}</main>
+      <main className="max-w-screen-2xl mx-auto px-4 pc:px-6 pt-4 sm:pt-5 pb-[calc(var(--barra)+1.25rem)]">{children}</main>
+
+      {/* Barra inferior (celular y tablet) */}
+      <nav
+        aria-label="Secciones principales"
+        className="pc:hidden fixed inset-x-0 bottom-0 z-40 bg-white border-t border-slate-200 h-[var(--barra)] pb-[env(safe-area-inset-bottom)]"
+      >
+        <div className="flex h-full max-w-xl mx-auto">
+          {barra.map((t) => (
+            <NavLink key={t.to} to={t.to} className={({ isActive }) => itemBarra(isActive)}>
+              {({ isActive }) => (
+                <>
+                  <span className={pildora(isActive)}>
+                    <t.icon size={21} />
+                  </span>
+                  <span className="truncate max-w-full px-0.5">{t.corto || t.label}</span>
+                </>
+              )}
+            </NavLink>
+          ))}
+          {barra.length < tabs.length && (
+            <button onClick={() => setMenu(true)} className={itemBarra(enMas)}>
+              <span className={pildora(enMas)}>
+                <Menu size={21} />
+              </span>
+              Más
+            </button>
+          )}
+        </div>
+      </nav>
     </div>
   );
 }

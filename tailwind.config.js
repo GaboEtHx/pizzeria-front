@@ -4,6 +4,14 @@ export default {
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
   theme: {
     extend: {
+      screens: {
+        // Dos columnas al vender. Exige alto mínimo para que un celular acostado use la vista de celular.
+        tablet: { raw: '(min-width: 768px) and (min-height: 500px)' },
+        // Celular acostado: las barras superiores no se quedan fijas
+        bajo: { raw: '(max-height: 499px)' },
+        // Menú completo en la cabecera. Va después de tablet para poder sobrescribirlo.
+        pc: { raw: '(min-width: 1280px)' },
+      },
       fontFamily: {
         sans: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', '-apple-system', 'sans-serif'],
       },

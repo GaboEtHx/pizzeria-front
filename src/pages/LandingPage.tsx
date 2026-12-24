@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { CartaPublica } from '../components/CartaPublica';
+import { HORARIO, useAbierto } from '../utils/horario';
 
 /**
  * Landing pública de Pizzería Gabriel (Nuevo Chimbote).
@@ -21,15 +23,6 @@ const FEATURES = [
   { icon: '❤️', title: '17 años de pasión', desc: '"La pasión por lo que hacemos" — nuestro único secreto desde siempre.' },
 ];
 
-const MENU_CATEGORIAS = [
-  { icon: '🍕', nombre: 'Pizzas Clásicas' },
-  { icon: '⭐', nombre: 'Pizzas Especiales' },
-  { icon: '🍝', nombre: 'Pastas' },
-  { icon: '🥤', nombre: 'Bebidas' },
-  { icon: '🍰', nombre: 'Postres' },
-  { icon: '🥗', nombre: 'Entradas' },
-];
-
 const STATS = [
   { value: '17 años', label: 'desde enero del 2005' },
   { value: '86%', label: 'recomendado (7 opiniones)' },
@@ -43,6 +36,7 @@ const MAPS_EMBED_URL = `https://maps.google.com/maps?q=${encodeURIComponent(DIRE
 
 export default function LandingPage() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const abierto = useAbierto();
 
   return (
     <div className="min-h-screen bg-white text-slate-800">
@@ -172,8 +166,8 @@ export default function LandingPage() {
             <div className="absolute -top-4 -right-4 bg-white rounded-2xl shadow-xl border border-slate-100 px-4 py-3 flex items-center gap-2.5">
               <span className="text-2xl">🕒</span>
               <div className="leading-tight">
-                <div className="text-sm font-black text-slate-800">Abierto ahora</div>
-                <div className="text-[11px] text-slate-400 font-medium">según Google Maps</div>
+                <div className="text-sm font-black text-slate-800">{abierto ? 'Abierto ahora' : 'Cerrado por ahora'}</div>
+                <div className="text-[11px] text-slate-400 font-medium">{abierto ? 'Hasta las 11:00 p. m.' : 'Abrimos a las 5:00 p. m.'}</div>
               </div>
             </div>
           </div>
@@ -228,23 +222,10 @@ export default function LandingPage() {
           <div className="text-center max-w-xl mx-auto mb-14">
             <span className="text-xs font-bold uppercase tracking-wider text-red-600">Nuestro menú</span>
             <h2 className="mt-2 text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">Algo para cada antojo</h2>
-            <p className="mt-3 text-slate-500">
-              📝 Cuando me pases tus productos y precios reales, aquí va el catálogo completo con fotos. Por
-              ahora, estas son las categorías que ya tienes cargadas en el sistema:
-            </p>
+            <p className="mt-3 text-slate-500">Elige una categoría para ver los sabores, tamaños y precios.</p>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-            {MENU_CATEGORIAS.map((c) => (
-              <div
-                key={c.nombre}
-                className="bg-white rounded-2xl border border-slate-200/80 p-5 text-center hover:border-blue-200 hover:shadow-md transition-all"
-              >
-                <div className="text-3xl mb-2">{c.icon}</div>
-                <div className="text-xs font-bold text-slate-700">{c.nombre}</div>
-              </div>
-            ))}
-          </div>
+          <CartaPublica />
         </div>
       </section>
 
@@ -265,7 +246,7 @@ export default function LandingPage() {
               </div>
               <div className="flex items-start gap-3">
                 <span className="text-xl">🕒</span>
-                <span className="text-slate-300 text-sm">Abierto ahora · horario según Google Maps</span>
+                <span className="text-slate-300 text-sm">Todos los días, de {HORARIO}</span>
               </div>
               <div className="flex items-start gap-3">
                 <span className="text-xl">⭐</span>

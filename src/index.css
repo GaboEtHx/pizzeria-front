@@ -4,9 +4,35 @@
 
 html {
   scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+:root {
+  /* Alto de la barra inferior (celular y tablet). En PC no existe. */
+  --barra: calc(3.75rem + env(safe-area-inset-bottom));
+}
+@media (min-width: 1280px) {
+  :root { --barra: 0px; }
+}
+
+button, a, select, label { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+
+/* iOS amplía la página al enfocar campos con letra menor de 16px */
+@media (pointer: coarse) {
+  input, select, textarea { font-size: 16px !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
 
 @layer utilities {
+  .sin-scrollbar { scrollbar-width: none; }
+  .sin-scrollbar::-webkit-scrollbar { display: none; }
+  .hoja { animation: hoja 0.22s ease-out; }
+  @keyframes hoja { from { transform: translateY(24px); opacity: 0.6; } to { transform: none; opacity: 1; } }
   .fade-in {
     animation: fadeIn 0.25s ease-out;
   }

@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useGetConfigQuery, useGetTokensApiQuery, useSetConfigMutation, useSetTokensApiMutation } from '../../services/api';
+import { FileText, KeyRound, Receipt, Settings } from 'lucide-react';
+import { Boton, Opciones, Titulo, campo, etiqueta, tarjeta } from '../../components/ui';
+import { mensajeError } from '../../utils/formato';
 import { Spinner } from '../../components/Modal';
 import { useToast } from '../../components/Toast';
 import type { ComprobanteCfg, SistemaCfg } from '../../types';
@@ -14,26 +17,19 @@ export default function ConfigPage() {
 
   return (
     <div>
-      <h2 className="text-2xl font-black text-slate-800 tracking-tight mb-5">⚙️ Configuración</h2>
-      <div className="flex gap-2 mb-5 flex-wrap">
-        {(
-          [
-            ['boleta', '🧾 Boleta'],
-            ['factura', '📄 Factura'],
-            ['sistema', '⚙️ Sistema'],
-            ['apis', '🔑 APIs DNI/RUC'],
-          ] as [Seccion, string][]
-        ).map(([id, label]) => (
-          <button
-            key={id}
-            onClick={() => setSeccion(id)}
-            className={`px-3.5 py-2 rounded-xl text-sm font-semibold border transition-colors ${
-              seccion === id ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-600 border-slate-200 hover:border-blue-300'
-            }`}
-          >
-            {label}
-          </button>
-        ))}
+      <Titulo>Configuración</Titulo>
+      <div className="mb-4 sm:w-fit max-w-full">
+        <Opciones
+          label="Sección"
+          valor={seccion}
+          onChange={setSeccion}
+          opciones={[
+            { id: 'boleta', texto: <><Receipt size={17} /> Boleta</> },
+            { id: 'factura', texto: <><FileText size={17} /> Factura</> },
+            { id: 'sistema', texto: <><Settings size={17} /> Sistema</> },
+            { id: 'apis', texto: <><KeyRound size={17} /> DNI/RUC</> },
+          ]}
+        />
       </div>
 
       {seccion === 'boleta' && <ComprobanteForm tipo="boleta" />}
@@ -56,49 +52,54 @@ function ComprobanteForm({ tipo }: { tipo: 'boleta' | 'factura' }) {
 
   if (isLoading) return <Spinner label="Cargando..." />;
 
-  const field = (key: keyof ComprobanteCfg, label: string, type = 'text') => (
-    <div>
-      <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">{label}</label>
+  const field = (key: keyof ComprobanteCfg, label: string, type = 'text', inputMode?: 'numeric') => (
+    <label className="block">
+      <span className={etiqueta}>{label}</span>
       <input
         type={type}
+        inputMode={inputMode}
         value={form[key] as any}
         onChange={(e) => setForm({ ...form, [key]: type === 'number' ? Number(e.target.value) : e.target.value })}
-        className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+        className={campo}
       />
-    </div>
+    </label>
   );
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 max-w-2xl">
+    <div className={`${tarjeta} p-4 sm:p-5 max-w-2xl`}>
       <h3 className="font-bold text-slate-800 mb-4">Datos de {tipo === 'boleta' ? 'Boleta' : 'Factura'}</h3>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        {field('ruc', 'RUC')}
+        {field('ruc', 'RUC', 'text', 'numeric')}
         {field('razonSocial', 'Razón Social')}
         {field('direccion', 'Dirección')}
-        {field('telefono', 'Teléfono')}
-        {field('email', 'Email')}
+        {field('telefono', 'Teléfono', 'tel')}
+        {field('email', 'Correo', 'email')}
         {field('serie', 'Serie')}
-        {field('correlativo', 'Próximo correlativo', 'number')}
+        {field('correlativo', 'Próximo correlativo', 'number', 'numeric')}
       </div>
-      <div className="mt-4">
-        <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Leyenda del comprobante</label>
+      <label className="block mt-4">
+        <span className={etiqueta}>Leyenda del comprobante</span>
         <textarea
           value={form.leyenda}
           onChange={(e) => setForm({ ...form, leyenda: e.target.value })}
           rows={2}
-          className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+          className={campo}
         />
-      </div>
-      <button
+      </label>
+      <Boton
         onClick={async () => {
-          await setConfig({ tipo, data: form }).unwrap();
-          toast('✅ Configuración guardada');
+          try {
+            await setConfig({ tipo, data: form }).unwrap();
+            toast('✅ Configuración guardada');
+          } catch (e: any) {
+            toast('No se pudo guardar: ' + mensajeError(e), 'err');
+          }
         }}
         disabled={saving}
-        className="mt-5 bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-bold px-5 py-2.5 rounded-xl text-sm"
+        className="mt-5 w-full sm:w-auto"
       >
-        {saving ? 'Guardando...' : 'Guardar Cambios'}
-      </button>
+        {saving ? 'Guardando...' : 'Guardar cambios'}
+      </Boton>
     </div>
   );
 }
@@ -116,41 +117,46 @@ function SistemaForm() {
   if (isLoading) return <Spinner label="Cargando..." />;
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 max-w-xl">
+    <div className={`${tarjeta} p-4 sm:p-5 max-w-xl`}>
       <h3 className="font-bold text-slate-800 mb-4">Configuración General</h3>
       <div className="space-y-4">
-        <div>
-          <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Moneda</label>
+        <label className="block">
+          <span className={etiqueta}>Moneda</span>
           <input
             value={form.currency}
             onChange={(e) => setForm({ ...form, currency: e.target.value })}
-            className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+            className={campo}
           />
-        </div>
-        <div>
-          <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">IGV (%)</label>
+        </label>
+        <label className="block">
+          <span className={etiqueta}>IGV (%)</span>
           <input
             type="number"
+            inputMode="decimal"
             value={form.igv}
             onChange={(e) => setForm({ ...form, igv: Number(e.target.value) })}
-            className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+            className={campo}
           />
-        </div>
+        </label>
       </div>
-      <p className="text-xs text-slate-400 mt-4">
+      <p className="text-sm text-slate-500 mt-4">
         La selección de impresora y carpeta de comprobantes se gestiona desde el sistema operativo al desplegar en un
         equipo específico (no aplica en un despliegue web general).
       </p>
-      <button
+      <Boton
         onClick={async () => {
-          await setConfig({ tipo: 'sistema', data: form }).unwrap();
-          toast('✅ Configuración guardada');
+          try {
+            await setConfig({ tipo: 'sistema', data: form }).unwrap();
+            toast('✅ Configuración guardada');
+          } catch (e: any) {
+            toast('No se pudo guardar: ' + mensajeError(e), 'err');
+          }
         }}
         disabled={saving}
-        className="mt-5 bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-bold px-5 py-2.5 rounded-xl text-sm"
+        className="mt-5 w-full sm:w-auto"
       >
-        {saving ? 'Guardando...' : 'Guardar Cambios'}
-      </button>
+        {saving ? 'Guardando...' : 'Guardar cambios'}
+      </Boton>
     </div>
   );
 }
@@ -168,27 +174,33 @@ function ApisForm() {
   if (isLoading) return <Spinner label="Cargando..." />;
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 max-w-xl">
-      <h3 className="font-bold text-slate-800 mb-2">🔑 Token de ApisPerú (DNI/RUC)</h3>
-      <p className="text-xs text-slate-400 mb-4">
-        Se usa para la búsqueda automática de clientes por DNI u RUC al registrar una venta.
+    <div className={`${tarjeta} p-4 sm:p-5 max-w-xl`}>
+      <h3 className="font-bold text-slate-800 mb-2">Token de ApisPerú (DNI/RUC)</h3>
+      <p className="text-sm text-slate-500 mb-4">
+        Se usa para la búsqueda automática de clientes por DNI o RUC al registrar una venta.
       </p>
       <input
         value={token}
         onChange={(e) => setToken(e.target.value)}
         placeholder="Token de ApisPerú"
-        className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+        className={campo}
+        aria-label="Token de ApisPerú"
+        autoComplete="off"
       />
-      <button
+      <Boton
         onClick={async () => {
-          await setTokens([{ id: tokens[0]?.id || 'apisperu_principal', proveedor: 'apisperu', nombre: 'ApisPerú Principal', token, activo: true }]).unwrap();
-          toast('✅ Token guardado');
+          try {
+            await setTokens([{ id: tokens[0]?.id || 'apisperu_principal', proveedor: 'apisperu', nombre: 'ApisPerú Principal', token, activo: true }]).unwrap();
+            toast('✅ Token guardado');
+          } catch (e: any) {
+            toast('No se pudo guardar: ' + mensajeError(e), 'err');
+          }
         }}
         disabled={saving}
-        className="mt-5 bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-bold px-5 py-2.5 rounded-xl text-sm"
+        className="mt-5 w-full sm:w-auto"
       >
-        {saving ? 'Guardando...' : 'Guardar Token'}
-      </button>
+        {saving ? 'Guardando...' : 'Guardar token'}
+      </Boton>
     </div>
   );
 }

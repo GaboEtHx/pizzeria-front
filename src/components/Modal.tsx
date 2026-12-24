@@ -1,5 +1,7 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { useBloquearScroll } from '../utils/pantalla';
 
+/** Ventana centrada en PC y tablet; en celular sube desde abajo, al alcance del pulgar. */
 export function Modal({
   open,
   onClose,
@@ -11,18 +13,39 @@ export function Modal({
   children: ReactNode;
   wide?: boolean;
 }) {
+  const caja = useRef<HTMLDivElement>(null);
+  const cerrar = useRef(onClose);
+  cerrar.current = onClose;
+  useBloquearScroll(open);
+
+  useEffect(() => {
+    if (!open) return;
+    const anterior = document.activeElement as HTMLElement | null;
+    caja.current?.focus();
+    const tecla = (e: KeyboardEvent) => e.key === 'Escape' && cerrar.current();
+    window.addEventListener('keydown', tecla);
+    return () => {
+      window.removeEventListener('keydown', tecla);
+      anterior?.focus?.({ preventScroll: true });
+    };
+  }, [open]);
+
   if (!open) return null;
   return (
     <div
-      className="fixed inset-0 bg-slate-900/40 z-50 flex items-center justify-center p-4"
+      className="fixed inset-0 bg-slate-900/50 z-[60] flex items-end sm:items-center justify-center sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <div
-        className={`bg-white rounded-2xl shadow-2xl w-full ${
-          wide ? 'max-w-2xl' : 'max-w-lg'
-        } p-6 max-h-[90vh] overflow-y-auto border border-slate-100`}
+        ref={caja}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        className={`hoja bg-white shadow-2xl w-full rounded-t-3xl sm:rounded-2xl outline-none ${
+          wide ? 'sm:max-w-2xl' : 'sm:max-w-lg'
+        } p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] max-h-[92dvh] overflow-y-auto overscroll-contain`}
       >
         {children}
       </div>
@@ -32,7 +55,7 @@ export function Modal({
 
 export function Spinner({ label }: { label?: string }) {
   return (
-    <div className="flex items-center gap-3 text-slate-400 py-8 justify-center">
+    <div className="flex items-center gap-3 text-slate-500 py-8 justify-center" role="status">
       <svg className="animate-spin h-5 w-5 text-blue-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
         <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
         <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />

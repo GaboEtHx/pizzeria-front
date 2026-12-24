@@ -38,7 +38,7 @@ export function LoginForm() {
   return (
     <form
       onSubmit={onSubmit}
-      className="bg-white rounded-3xl shadow-2xl shadow-slate-900/10 border border-slate-200/80 p-8 w-full max-w-sm relative overflow-hidden"
+      className="bg-white rounded-3xl shadow-2xl shadow-slate-900/10 border border-slate-200/80 p-6 sm:p-8 w-full max-w-sm relative overflow-hidden"
     >
       <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-blue-600 via-amber-400 to-red-500" />
 
@@ -57,21 +57,24 @@ export function LoginForm() {
       )}
 
       <div className="mb-4">
-        <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Usuario</label>
+        <label htmlFor="login-usuario" className="block text-sm font-semibold text-slate-600 mb-1.5">Usuario</label>
         <input
+          id="login-usuario"
           value={username}
           onChange={(e) => setUsername(e.target.value)}
           type="text"
           placeholder="Ingresa tu nombre de usuario"
           autoComplete="username"
           autoCapitalize="none"
+          autoCorrect="off"
           className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-slate-50/50 text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all"
         />
       </div>
 
       <div className="mb-6">
-        <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Contraseña</label>
+        <label htmlFor="login-clave" className="block text-sm font-semibold text-slate-600 mb-1.5">Contraseña</label>
         <input
+          id="login-clave"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           type="password"

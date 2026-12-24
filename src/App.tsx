@@ -1,3 +1,4 @@
+import { BarChart3, Lock, Receipt, Settings, ShoppingBasket, UtensilsCrossed, Users, Wallet } from 'lucide-react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { useAppSelector } from './app/hooks';
 import { ToastProvider } from './components/Toast';
@@ -14,27 +15,23 @@ import CategoriasProductosPage from './pages/admin/CategoriasProductosPage';
 import UsuariosPage from './pages/admin/UsuariosPage';
 import ConfigPage from './pages/admin/ConfigPage';
 
-const TABS_CAJERO: TabDef[] = [
-  { to: '/nueva-venta', icon: '🛒', label: 'Nueva Venta' },
-  { to: '/ventas', icon: '📊', label: 'Ventas' },
-  { to: '/cierre', icon: '🔒', label: 'Cierre de Caja' },
-];
+const VENTAS: TabDef = { to: '/ventas', icon: Receipt, label: 'Historial de ventas', corto: 'Ventas' };
+const CIERRE: TabDef = { to: '/cierre', icon: Lock, label: 'Cierre de Caja', corto: 'Cierre' };
+const ESTADISTICAS: TabDef = { to: '/estadisticas', icon: BarChart3, label: 'Estadísticas' };
+const GASTOS: TabDef = { to: '/gastos', icon: Wallet, label: 'Gastos y compras', corto: 'Gastos' };
 
-const TABS_JEFE: TabDef[] = [
-  { to: '/estadisticas', icon: '📈', label: 'Estadísticas' },
-  { to: '/ventas', icon: '📊', label: 'Historial de Ventas' },
-  { to: '/gastos', icon: '💰', label: 'Gastos/Compras' },
-  { to: '/cierre', icon: '🔒', label: 'Cierre de Caja' },
-];
+const TABS_CAJERO: TabDef[] = [{ to: '/nueva-venta', icon: ShoppingBasket, label: 'Nueva venta', corto: 'Vender' }, VENTAS, CIERRE];
+
+const TABS_JEFE: TabDef[] = [ESTADISTICAS, VENTAS, GASTOS, CIERRE];
 
 const TABS_ADMIN: TabDef[] = [
-  { to: '/estadisticas', icon: '📈', label: 'Estadísticas' },
-  { to: '/categorias', icon: '📦', label: 'Categorías y Productos' },
-  { to: '/ventas', icon: '📊', label: 'Ventas' },
-  { to: '/gastos', icon: '💰', label: 'Gastos/Compras' },
-  { to: '/cierre', icon: '🔒', label: 'Cierre de Caja' },
-  { to: '/usuarios', icon: '👥', label: 'Usuarios' },
-  { to: '/config', icon: '⚙️', label: 'Configuración' },
+  ESTADISTICAS,
+  VENTAS,
+  GASTOS,
+  CIERRE,
+  { to: '/categorias', icon: UtensilsCrossed, label: 'Categorías y productos', corto: 'Carta', secundario: true },
+  { to: '/usuarios', icon: Users, label: 'Usuarios', secundario: true },
+  { to: '/config', icon: Settings, label: 'Configuración', secundario: true },
 ];
 
 function Dashboard() {

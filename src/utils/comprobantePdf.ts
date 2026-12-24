@@ -1,5 +1,6 @@
 import type { jsPDF as JsPDF } from 'jspdf';
 import type { ComprobanteCfg, Venta } from '../types';
+import { esMovil } from './pantalla';
 import { desglosarIgv, fechaHora, nombreMetodo, pagosDe } from './formato';
 
 const ANCHO = 80; // papel térmico de 80 mm
@@ -109,13 +110,27 @@ export async function descargarComprobante(v: Venta, cfg: ComprobanteCfg, moneda
   (await crear(v, cfg, moneda, igv)).save(`${v.numeroComprobante}.pdf`);
 }
 
-/** Abre el diálogo de impresión. En celulares, donde no se puede imprimir un PDF incrustado, lo descarga. */
+/** Descarga el generador de PDF por adelantado para que el menú de compartir responda al primer toque. */
+export const prepararPdf = () => void import('jspdf').catch(() => {});
+
+/**
+ * Menú de compartir del teléfono: WhatsApp, impresora, correo, etc.
+ * Los navegadores móviles no imprimen un PDF incrustado, así que esto reemplaza a "Imprimir".
+ */
+async function compartir(doc: JsPDF, nombre: string) {
+  const archivo = new File([doc.output('blob')], nombre, { type: 'application/pdf' });
+  if (!navigator.canShare?.({ files: [archivo] })) return void doc.save(nombre);
+  try {
+    await navigator.share({ files: [archivo], title: nombre });
+  } catch (e: any) {
+    if (e?.name !== 'AbortError') doc.save(nombre); // AbortError: la persona cerró el menú
+  }
+}
+
+/** En PC abre el diálogo de impresión; en celular y tablet, el menú de compartir. */
 export async function imprimirComprobante(v: Venta, cfg: ComprobanteCfg, moneda: string, igv: number) {
   const doc = await crear(v, cfg, moneda, igv);
-  if (/Android|iPhone|iPad/i.test(navigator.userAgent)) {
-    doc.save(`${v.numeroComprobante}.pdf`);
-    return;
-  }
+  if (esMovil()) return compartir(doc, `${v.numeroComprobante}.pdf`);
   const url = URL.createObjectURL(doc.output('blob'));
   document.getElementById('pz-impresion')?.remove();
   const marco = document.createElement('iframe');
