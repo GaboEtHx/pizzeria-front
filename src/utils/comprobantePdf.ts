@@ -53,6 +53,7 @@ function dibujar(doc: JsPDF, v: Venta, cfg: ComprobanteCfg, moneda: string, igvA
   fuente(10.5, true);
   centro(v.tipoComprobante === 'factura' ? 'FACTURA' : 'BOLETA DE VENTA');
   centro(v.numeroComprobante);
+  if (v.anuladaAt) centro('*** ANULADA ***');
   linea();
 
   fuente(8.5);

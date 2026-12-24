@@ -10,7 +10,7 @@ import type { ComprobanteCfg, SistemaCfg } from '../../types';
 type Seccion = 'boleta' | 'factura' | 'sistema' | 'apis';
 
 const DEFAULT_COMP: ComprobanteCfg = { ruc: '', razonSocial: '', direccion: '', telefono: '', email: '', serie: '', correlativo: 1, leyenda: '' };
-const DEFAULT_SIS: SistemaCfg = { pdfFolder: '', autoPrint: false, printerName: '', currency: 'S/', igv: 18, apisToken: '' };
+const DEFAULT_SIS: SistemaCfg = { pdfFolder: '', autoPrint: false, printerName: '', currency: 'S/', igv: 18 };
 
 export default function ConfigPage() {
   const [seccion, setSeccion] = useState<Seccion>('boleta');
@@ -162,14 +162,10 @@ function SistemaForm() {
 }
 
 function ApisForm() {
-  const { data: tokens = [], isLoading } = useGetTokensApiQuery();
-  const [setTokens, { isLoading: saving }] = useSetTokensApiMutation();
+  const { data, isLoading } = useGetTokensApiQuery();
+  const [guardarToken, { isLoading: saving }] = useSetTokensApiMutation();
   const toast = useToast();
   const [token, setToken] = useState('');
-
-  useEffect(() => {
-    if (tokens[0]) setToken(tokens[0].token);
-  }, [tokens]);
 
   if (isLoading) return <Spinner label="Cargando..." />;
 
@@ -177,26 +173,32 @@ function ApisForm() {
     <div className={`${tarjeta} p-4 sm:p-5 max-w-xl`}>
       <h3 className="font-bold text-slate-800 mb-2">Token de ApisPerú (DNI/RUC)</h3>
       <p className="text-sm text-slate-500 mb-4">
-        Se usa para la búsqueda automática de clientes por DNI o RUC al registrar una venta.
+        Se usa para la búsqueda automática de clientes por DNI o RUC al registrar una venta. Por seguridad se guarda en el
+        servidor y no se vuelve a mostrar.
+      </p>
+      <p className={`text-sm font-semibold mb-3 ${data?.configurado ? 'text-emerald-700' : 'text-amber-700'}`}>
+        {data?.configurado ? 'Ya hay un token guardado' : 'Todavía no hay un token'}
       </p>
       <input
         value={token}
         onChange={(e) => setToken(e.target.value)}
-        placeholder="Token de ApisPerú"
+        type="password"
+        placeholder={data?.configurado ? 'Pega uno nuevo para reemplazarlo' : 'Pega el token de ApisPerú'}
         className={campo}
         aria-label="Token de ApisPerú"
-        autoComplete="off"
+        autoComplete="new-password"
       />
       <Boton
         onClick={async () => {
           try {
-            await setTokens([{ id: tokens[0]?.id || 'apisperu_principal', proveedor: 'apisperu', nombre: 'ApisPerú Principal', token, activo: true }]).unwrap();
+            await guardarToken(token.trim()).unwrap();
+            setToken('');
             toast('✅ Token guardado');
           } catch (e: any) {
             toast('No se pudo guardar: ' + mensajeError(e), 'err');
           }
         }}
-        disabled={saving}
+        disabled={saving || !token.trim()}
         className="mt-5 w-full sm:w-auto"
       >
         {saving ? 'Guardando...' : 'Guardar token'}

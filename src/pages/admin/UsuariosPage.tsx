@@ -19,6 +19,8 @@ const ROL_BADGE: Record<Rol, { bg: string; label: string }> = {
   cajero: { bg: 'bg-blue-50 text-blue-700 border-blue-200', label: 'Cajero' },
 };
 
+const CLAVE_MIN = 10;
+
 export default function UsuariosPage() {
   const { data: usuarios = [], isLoading } = useGetUsuariosQuery();
   const [createUsuario] = useCreateUsuarioMutation();
@@ -54,13 +56,13 @@ export default function UsuariosPage() {
 
   const guardar = async () => {
     if (!nombre.trim()) return toast('El nombre es obligatorio', 'err');
+    if (password && password.length < CLAVE_MIN) return toast(`La contraseña debe tener al menos ${CLAVE_MIN} caracteres`, 'err');
     try {
       if (modal?.editing) {
         await updateUsuario({ id: modal.editing.id, data: { nombre, rol, activo, password: password || undefined } }).unwrap();
         toast(`✅ Usuario "${nombre}" actualizado`);
       } else {
         if (!username.trim() || !password) return toast('Completa usuario y contraseña', 'err');
-        if (password.length < 4) return toast('La contraseña debe tener al menos 4 caracteres', 'err');
         await createUsuario({ nombre, username, password, rol }).unwrap();
         toast(`✅ Usuario "${nombre}" creado`);
       }
@@ -185,7 +187,7 @@ export default function UsuariosPage() {
               onChange={(e) => setPassword(e.target.value)}
               type="password"
               autoComplete="new-password"
-              placeholder={modal?.editing ? 'Dejar vacío para no cambiar' : 'Mínimo 4 caracteres'}
+              placeholder={modal?.editing ? `Vacío para no cambiar, o mínimo ${CLAVE_MIN} caracteres` : `Mínimo ${CLAVE_MIN} caracteres`}
               className={campo}
             />
           </label>

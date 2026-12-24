@@ -3,9 +3,7 @@ import { loggedOut } from '../features/auth/authSlice';
 import type { RootState } from '../app/store';
 import { mockBaseQuery } from '../mocks/mockBaseQuery';
 import type {
-  ApiToken,
   Categoria,
-  ClienteCacheEntry,
   CierreInput,
   ComprobanteCfg,
   Gasto,
@@ -16,6 +14,7 @@ import type {
   SistemaCfg,
   Usuario,
   Venta,
+  NuevaVenta,
 } from '../types';
 
 const USE_MOCKS = import.meta.env.VITE_USE_MOCKS !== 'false';
@@ -124,12 +123,17 @@ export const api = createApi({
       query: () => ({ url: 'ventas' }),
       providesTags: ['Ventas'],
     }),
-    createVenta: builder.mutation<{ ok: boolean; id: string; numeroComprobante: string; venta: Venta }, Partial<Venta>>({
+    createVenta: builder.mutation<{ ok: boolean; id: string; numeroComprobante: string; venta: Venta }, NuevaVenta>({
       query: (body) => ({ url: 'ventas', method: 'POST', body }),
       invalidatesTags: ['Ventas', 'Jornadas', 'Config'],
     }),
-    deleteVenta: builder.mutation<{ ok: boolean }, string>({
-      query: (id) => ({ url: `ventas/${id}`, method: 'DELETE' }),
+    /** Solo jefe y administrador */
+    getVentasAnuladas: builder.query<Venta[], void>({
+      query: () => ({ url: 'ventas/anuladas' }),
+      providesTags: ['Ventas'],
+    }),
+    anularVenta: builder.mutation<{ ok: boolean }, { id: string; motivo: string }>({
+      query: ({ id, motivo }) => ({ url: `ventas/${id}/anular`, method: 'POST', body: { motivo } }),
       invalidatesTags: ['Ventas', 'Jornadas'],
     }),
 
@@ -170,37 +174,32 @@ export const api = createApi({
     }),
 
     // ── CONFIG ──
-    getConfig: builder.query<any, 'boleta' | 'factura' | 'sistema' | 'auth'>({
+    getConfig: builder.query<any, 'boleta' | 'factura' | 'sistema'>({
       query: (tipo) => ({ url: `config/${tipo}` }),
       providesTags: ['Config'],
     }),
-    setConfig: builder.mutation<{ ok: boolean }, { tipo: 'boleta' | 'factura' | 'sistema' | 'auth'; data: ComprobanteCfg | SistemaCfg | any }>({
+    setConfig: builder.mutation<{ ok: boolean }, { tipo: 'boleta' | 'factura' | 'sistema'; data: ComprobanteCfg | SistemaCfg | any }>({
       query: ({ tipo, data }) => ({ url: `config/${tipo}`, method: 'PUT', body: data }),
       invalidatesTags: ['Config'],
     }),
 
     // ── TOKENS API (DNI/RUC) ──
-    getTokensApi: builder.query<ApiToken[], void>({
+    /** El token nunca llega al navegador: solo se sabe si está puesto. */
+    getTokensApi: builder.query<{ configurado: boolean }, void>({
       query: () => ({ url: 'tokens-api' }),
       providesTags: ['Tokens'],
     }),
-    setTokensApi: builder.mutation<{ ok: boolean }, ApiToken[]>({
-      query: (tokens) => ({ url: 'tokens-api', method: 'PUT', body: tokens }),
+    setTokensApi: builder.mutation<{ ok: boolean }, string>({
+      query: (token) => ({ url: 'tokens-api', method: 'PUT', body: { token } }),
       invalidatesTags: ['Tokens'],
     }),
 
     // ── DNI/RUC ──
-    consultarDni: builder.query<any, { numero: string; token: string }>({
-      query: ({ numero, token }) => ({ url: `proxy/dni/${numero}?token=${encodeURIComponent(token)}` }),
+    consultarDni: builder.query<{ nombre: string }, string>({
+      query: (numero) => ({ url: `proxy/dni/${numero}` }),
     }),
-    consultarRuc: builder.query<any, { numero: string; token: string }>({
-      query: ({ numero, token }) => ({ url: `proxy/ruc/${numero}?token=${encodeURIComponent(token)}` }),
-    }),
-    getClienteCache: builder.query<ClienteCacheEntry, string>({
-      query: (docKey) => ({ url: `cliente-cache/${docKey}` }),
-    }),
-    setClienteCache: builder.mutation<{ ok: boolean }, { docKey: string; data: ClienteCacheEntry }>({
-      query: ({ docKey, data }) => ({ url: `cliente-cache/${docKey}`, method: 'PUT', body: data }),
+    consultarRuc: builder.query<{ razonSocial: string }, string>({
+      query: (numero) => ({ url: `proxy/ruc/${numero}` }),
     }),
   }),
 });
@@ -222,7 +221,8 @@ export const {
   useDeleteProductoMutation,
   useGetVentasQuery,
   useCreateVentaMutation,
-  useDeleteVentaMutation,
+  useAnularVentaMutation,
+  useGetVentasAnuladasQuery,
   useGetGastosQuery,
   useCreateGastoMutation,
   useUpdateGastoMutation,
@@ -237,6 +237,4 @@ export const {
   useSetTokensApiMutation,
   useLazyConsultarDniQuery,
   useLazyConsultarRucQuery,
-  useLazyGetClienteCacheQuery,
-  useSetClienteCacheMutation,
 } = api;

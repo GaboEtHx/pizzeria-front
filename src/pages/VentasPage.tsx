@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
-import { useDeleteVentaMutation, useGetConfigQuery, useGetVentasQuery } from '../services/api';
+import { useAnularVentaMutation, useGetConfigQuery, useGetVentasAnuladasQuery, useGetVentasQuery } from '../services/api';
 import { useAppSelector } from '../app/hooks';
-import { Bike, ChevronRight, Eye, Search, Trash2 } from 'lucide-react';
-import { Boton, BotonIcono, Opciones, Titulo, Vacio, campo, tarjeta } from '../components/ui';
+import { Ban, Bike, ChevronRight, Eye, Search } from 'lucide-react';
+import { Boton, BotonIcono, Opciones, Titulo, Vacio, campo, etiqueta, tarjeta } from '../components/ui';
 import { useCabeTabla } from '../utils/pantalla';
-import { Spinner } from '../components/Modal';
+import { Modal, Spinner } from '../components/Modal';
 import { VentaDetalle } from '../components/VentaDetalle';
 import { fechaHora, fechaLima, mensajeError, nombreMetodo } from '../utils/formato';
 import type { Venta } from '../types';
@@ -26,11 +26,18 @@ function dentroDeFiltro(fechaISO: string, filtro: Filtro) {
 }
 
 export default function VentasPage() {
-  const { data: ventas = [], isLoading } = useGetVentasQuery();
   const { data: sistemaCfg } = useGetConfigQuery('sistema');
-  const [deleteVenta] = useDeleteVentaMutation();
+  const [anularVenta, { isLoading: anulando }] = useAnularVentaMutation();
   const { role } = useAppSelector((s) => s.auth);
   const toast = useToast();
+  const puedeAnular = role === 'admin' || role === 'jefe';
+
+  const [verAnuladas, setVerAnuladas] = useState(false);
+  const validas = useGetVentasQuery();
+  const anuladas = useGetVentasAnuladasQuery(undefined, { skip: !puedeAnular || !verAnuladas });
+  const { data: ventas = [], isLoading } = verAnuladas ? anuladas : validas;
+  const [porAnular, setPorAnular] = useState<Venta | null>(null);
+  const [motivo, setMotivo] = useState('');
 
   const [filtro, setFiltro] = useState<Filtro>('hoy');
   const [detalle, setDetalle] = useState<Venta | null>(null);
@@ -39,7 +46,7 @@ export default function VentasPage() {
   const cabeTabla = useCabeTabla();
 
   const currency = sistemaCfg?.currency || 'S/';
-  const puedeEliminar = role === 'admin' || role === 'jefe';
+  const conBotonAnular = puedeAnular && !verAnuladas;
 
   const filtradas = useMemo(() => {
     const q = busqueda.toLowerCase().trim();
@@ -57,13 +64,20 @@ export default function VentasPage() {
 
   const totalFiltrado = filtradas.reduce((s, v) => s + v.total, 0);
 
-  const onDelete = async (id: string, numero: string) => {
-    if (!confirm(`¿Eliminar la venta ${numero}? Esta acción no se puede deshacer.`)) return;
+  const pedirAnular = (v: Venta) => {
+    setMotivo('');
+    setPorAnular(v);
+  };
+
+  const confirmarAnular = async () => {
+    if (!porAnular) return;
+    if (motivo.trim().length < 3) return toast('Escribe el motivo de la anulación', 'err');
     try {
-      await deleteVenta(id).unwrap();
-      toast('Venta eliminada');
+      await anularVenta({ id: porAnular.id, motivo: motivo.trim() }).unwrap();
+      toast('Venta anulada');
+      setPorAnular(null);
     } catch (e: any) {
-      toast('Error: ' + mensajeError(e), 'err');
+      toast(mensajeError(e), 'err');
     }
   };
 
@@ -82,7 +96,7 @@ export default function VentasPage() {
       <Titulo
         detalle={
           <>
-            {filtradas.length} {filtradas.length === 1 ? 'venta' : 'ventas'}, <span className="font-bold text-slate-800">{m(totalFiltrado)}</span> en total
+            {filtradas.length} {filtradas.length === 1 ? 'venta' : 'ventas'}{verAnuladas && (filtradas.length === 1 ? ' anulada' : ' anuladas')}, <span className="font-bold text-slate-800">{m(totalFiltrado)}</span> en total
           </>
         }
         acciones={
@@ -120,6 +134,13 @@ export default function VentasPage() {
         />
       </div>
 
+      {puedeAnular && (
+        <label className="flex items-center gap-2.5 min-h-11 -mt-2 mb-2 w-fit text-sm font-medium text-slate-700">
+          <input type="checkbox" className="w-5 h-5" checked={verAnuladas} onChange={(e) => setVerAnuladas(e.target.checked)} />
+          Ver solo las anuladas
+        </label>
+      )}
+
       {filtradas.length === 0 ? (
         <div className={tarjeta}>
           <Vacio>{busqueda ? 'Ninguna venta coincide con la búsqueda' : 'Sin ventas en este periodo'}</Vacio>
@@ -154,9 +175,9 @@ export default function VentasPage() {
                     <BotonIcono label={`Ver ${v.numeroComprobante}`} tono="azul" onClick={() => setDetalle(v)}>
                       <Eye size={18} />
                     </BotonIcono>
-                    {puedeEliminar && (
-                      <BotonIcono label={`Eliminar ${v.numeroComprobante}`} tono="rojo" onClick={() => onDelete(v.id, v.numeroComprobante)}>
-                        <Trash2 size={18} />
+                    {conBotonAnular && (
+                      <BotonIcono label={`Anular ${v.numeroComprobante}`} tono="rojo" onClick={() => pedirAnular(v)}>
+                        <Ban size={18} />
                       </BotonIcono>
                     )}
                   </td>
@@ -187,11 +208,11 @@ export default function VentasPage() {
                     {v.delivery && etiquetaDelivery}
                   </span>
                 </span>
-                {!puedeEliminar && <ChevronRight size={18} className="text-slate-400 shrink-0" />}
+                {!conBotonAnular && <ChevronRight size={18} className="text-slate-400 shrink-0" />}
               </button>
-              {puedeEliminar && (
-                <BotonIcono label={`Eliminar ${v.numeroComprobante}`} tono="rojo" className="mr-1" onClick={() => onDelete(v.id, v.numeroComprobante)}>
-                  <Trash2 size={18} />
+              {conBotonAnular && (
+                <BotonIcono label={`Anular ${v.numeroComprobante}`} tono="rojo" className="mr-1" onClick={() => pedirAnular(v)}>
+                  <Ban size={18} />
                 </BotonIcono>
               )}
             </li>
@@ -203,6 +224,24 @@ export default function VentasPage() {
           Mostrar más ({filtradas.length - limite} restantes)
         </Boton>
       )}
+      <Modal open={!!porAnular} onClose={() => setPorAnular(null)}>
+        <h3 className="text-lg font-bold text-slate-800 mb-2">Anular {porAnular?.numeroComprobante}</h3>
+        <p className="text-sm text-slate-600 mb-4">
+          Dejará de sumar en la caja y en las estadísticas. Quedará registrado quién la anuló y por qué, y no se puede revertir.
+        </p>
+        <label className="block">
+          <span className={etiqueta}>Motivo</span>
+          <input value={motivo} onChange={(e) => setMotivo(e.target.value)} maxLength={200} placeholder="Ej.: el cliente canceló el pedido" className={campo} />
+        </label>
+        <div className="flex gap-3 mt-6">
+          <Boton variante="secundario" onClick={() => setPorAnular(null)} className="flex-1">
+            Volver
+          </Boton>
+          <Boton variante="peligro" onClick={confirmarAnular} disabled={anulando} className="flex-1">
+            {anulando ? 'Anulando...' : 'Anular venta'}
+          </Boton>
+        </div>
+      </Modal>
       <VentaDetalle venta={detalle} onClose={() => setDetalle(null)} />
     </div>
   );

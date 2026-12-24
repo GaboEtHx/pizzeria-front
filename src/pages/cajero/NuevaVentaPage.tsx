@@ -6,11 +6,8 @@ import {
   useGetProductosQuery,
   useCreateVentaMutation,
   useGetConfigQuery,
-  useGetTokensApiQuery,
   useLazyConsultarDniQuery,
   useLazyConsultarRucQuery,
-  useLazyGetClienteCacheQuery,
-  useSetClienteCacheMutation,
 } from '../../services/api';
 import { useAppSelector } from '../../app/hooks';
 import { Spinner } from '../../components/Modal';
@@ -37,12 +34,9 @@ export default function NuevaVentaPage() {
   const { data: categorias = [] } = useGetCategoriasQuery();
   const { data: productos = [], isLoading: cargandoCarta, isError: errorCarta, refetch: recargarCarta } = useGetProductosQuery();
   const { data: sistemaCfg } = useGetConfigQuery('sistema');
-  const { data: tokensApi = [] } = useGetTokensApiQuery();
   const [createVenta, { isLoading: guardando }] = useCreateVentaMutation();
   const [consultarDni] = useLazyConsultarDniQuery();
   const [consultarRuc] = useLazyConsultarRucQuery();
-  const [getClienteCache] = useLazyGetClienteCacheQuery();
-  const [setClienteCache] = useSetClienteCacheMutation();
   const { username } = useAppSelector((s) => s.auth);
   const toast = useToast();
 
@@ -89,10 +83,8 @@ export default function NuevaVentaPage() {
   }, [username, items, tipoComprobante, clienteDocumento, clienteNombre, metodoPago, montos, esDelivery, deliveryDireccion, deliveryContacto]);
 
   // Busca automáticamente el nombre (DNI, boleta) o razón social (RUC, factura)
-  // apenas el documento alcanza su longitud completa. Primero revisa el caché
-  // local (cliente-cache) para no gastar consultas de ApisPerú en clientes ya
-  // buscados antes; si no está, consulta la API real con el token configurado
-  // en Configuración → APIs DNI/RUC.
+  // apenas el documento alcanza su longitud completa. El servidor recuerda a los
+  // clientes ya buscados y usa el token de ApisPerú, que nunca llega aquí.
   useEffect(() => {
     const doc = clienteDocumento;
     const esDni = tipoComprobante === 'boleta';
@@ -107,45 +99,14 @@ export default function NuevaVentaPage() {
     ultimoDocConsultado.current = doc;
 
     let cancelado = false;
-    const cacheKey = `${esDni ? 'dni' : 'ruc'}-${doc}`;
 
     (async () => {
       setBuscandoCliente(true);
       try {
-        const cache = await getClienteCache(cacheKey).unwrap().catch(() => null);
-        const cacheados = esDni ? cache?.nombre : cache?.razonSocial;
-        if (cacheados) {
-          if (!cancelado) setClienteNombre(cacheados);
-          return;
-        }
-
-        const token = tokensApi.find((t) => t.proveedor === 'apisperu' && t.activo)?.token;
-        if (!token) {
-          if (!cancelado) toast('Configura el token de ApisPerú en Configuración → APIs DNI/RUC', 'err');
-          ultimoDocConsultado.current = '';
-          return;
-        }
-
-        if (esDni) {
-          const res = await consultarDni({ numero: doc, token }).unwrap();
-          const nombreCompleto = [res?.nombres, res?.apellidoPaterno, res?.apellidoMaterno].filter(Boolean).join(' ');
-          if (nombreCompleto) {
-            if (!cancelado) setClienteNombre(nombreCompleto);
-            await setClienteCache({ docKey: cacheKey, data: { nombre: nombreCompleto } });
-          } else if (!cancelado) {
-            toast('No se encontró el DNI', 'err');
-          }
-        } else {
-          const res = await consultarRuc({ numero: doc, token }).unwrap();
-          if (res?.razonSocial) {
-            if (!cancelado) setClienteNombre(res.razonSocial);
-            await setClienteCache({ docKey: cacheKey, data: { razonSocial: res.razonSocial } });
-          } else if (!cancelado) {
-            toast('No se encontró el RUC', 'err');
-          }
-        }
+        const nombre = esDni ? (await consultarDni(doc).unwrap()).nombre : (await consultarRuc(doc).unwrap()).razonSocial;
+        if (!cancelado) setClienteNombre(nombre);
       } catch (e: any) {
-        if (!cancelado) toast('No se pudo consultar: ' + mensajeError(e), 'err');
+        if (!cancelado) toast(mensajeError(e), 'err');
         ultimoDocConsultado.current = '';
       } finally {
         if (!cancelado) setBuscandoCliente(false);
@@ -230,8 +191,7 @@ export default function NuevaVentaPage() {
         deliveryContacto: esDelivery ? deliveryContacto : undefined,
         clienteDocumento: clienteDocumento || undefined,
         clienteNombre: clienteNombre || undefined,
-        cajero: username || undefined,
-        items,
+        items: items.map(({ productId, cantidad }) => ({ productId, cantidad })),
         total,
       }).unwrap();
       setVentaLista(res.venta);

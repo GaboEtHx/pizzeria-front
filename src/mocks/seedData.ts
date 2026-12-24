@@ -172,5 +172,4 @@ export const SISTEMA_CFG_SEED: SistemaCfg = {
   printerName: '',
   currency: 'S/',
   igv: 18,
-  apisToken: '',
 };

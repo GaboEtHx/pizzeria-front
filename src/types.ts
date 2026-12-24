@@ -57,7 +57,16 @@ export interface Venta {
   total: number;
   igv?: number | null;
   createdAt: string;
+  anuladaAt?: string | null;
+  anuladaPor?: string | null;
+  motivoAnulacion?: string | null;
 }
+
+/** Lo que se manda al cobrar. Precio, cajero y número los pone el servidor. */
+export type NuevaVenta = Pick<Venta, 'tipoComprobante' | 'metodoPago' | 'delivery' | 'total'> &
+  Partial<Pick<Venta, 'deliveryDireccion' | 'deliveryContacto' | 'clienteDocumento' | 'clienteNombre' | 'pagos'>> & {
+    items: { productId: string; cantidad: number }[];
+  };
 
 export interface Gasto {
   id: string;
@@ -87,7 +96,6 @@ export interface SistemaCfg {
   printerName: string;
   currency: string;
   igv: number;
-  apisToken: string;
 }
 
 export interface Jornada {
@@ -124,20 +132,6 @@ export interface JornadaDia {
   fecha: string;
   jornada: Jornada | null;
   resumen: ResumenDia;
-}
-
-export interface ApiToken {
-  id: string;
-  proveedor: string;
-  nombre: string;
-  token: string;
-  activo: boolean;
-}
-
-export interface ClienteCacheEntry {
-  nombre?: string;
-  razonSocial?: string;
-  [key: string]: any;
 }
 
 export interface LoginResponse {

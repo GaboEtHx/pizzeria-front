@@ -29,7 +29,7 @@ npm install
 npm run dev
 ```
 
-Abre `http://localhost:5173`. Usuarios de prueba (iguales en mock y backend real):
+Abre `http://localhost:5173`. Usuarios de prueba, **solo para el modo mock** (no existen en el backend real):
 
 | Rol | Usuario | Contraseña |
 |-----|---------|------------|
@@ -85,6 +85,11 @@ En Vercel, el proyecto usa estas variables de entorno (Settings → Environment 
 
 - `VITE_API_URL` = URL pública del backend en Railway (de la tabla de arriba)
 - `VITE_USE_MOCKS` = `false`
+
+Las variables `VITE_` quedan visibles para cualquiera que abra la web: nunca pongas ahí una clave.
+
+`vercel.json` limita a qué direcciones se puede conectar la web. Si cambia la URL del backend,
+cámbiala también en `connect-src`, o el sistema no podrá conectarse.
 
 Cualquier cambio en el código del backend se sube a `pizzeria-backend` en GitHub y Railway
 lo redespliega automáticamente. La base de datos MySQL se administra desde el mismo panel

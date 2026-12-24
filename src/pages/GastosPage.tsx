@@ -1,6 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { useCreateGastoMutation, useDeleteGastoMutation, useGetConfigQuery, useGetGastosQuery } from '../services/api';
-import { useAppSelector } from '../app/hooks';
 import { Plus, Trash2 } from 'lucide-react';
 import { Boton, BotonIcono, Titulo, Vacio, campo, etiqueta, tarjeta } from '../components/ui';
 import { useCabeTabla } from '../utils/pantalla';
@@ -15,7 +14,6 @@ export default function GastosPage() {
   const { data: sistemaCfg } = useGetConfigQuery('sistema');
   const [createGasto, { isLoading: guardando }] = useCreateGastoMutation();
   const [deleteGasto] = useDeleteGastoMutation();
-  const { username } = useAppSelector((s) => s.auth);
   const toast = useToast();
 
   const currency = sistemaCfg?.currency || 'S/';
@@ -35,7 +33,7 @@ export default function GastosPage() {
       return;
     }
     try {
-      await createGasto({ fecha, insumo, cantidad, monto: Number(monto), registradoPor: username || undefined }).unwrap();
+      await createGasto({ fecha, insumo, cantidad, monto: Number(monto) }).unwrap();
       toast('✅ Gasto registrado');
       setInsumo('');
       setCantidad('');

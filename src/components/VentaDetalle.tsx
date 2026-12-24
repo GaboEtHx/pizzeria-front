@@ -68,6 +68,12 @@ function Contenido({ venta: v, onClose, recienCreada }: { venta: Venta; onClose:
         </BotonIcono>
       </div>
 
+      {v.anuladaAt && (
+        <p className="bg-red-50 border border-red-200 text-red-800 rounded-xl px-3 py-2 text-sm mb-4">
+          <strong>Venta anulada</strong> el {fechaHora(v.anuladaAt)} por {v.anuladaPor}. Motivo: {v.motivoAnulacion}
+        </p>
+      )}
+
       {cfg?.ruc === RUC_DE_EJEMPLO && (
         <p className="bg-amber-50 border border-amber-200 text-amber-800 rounded-xl px-3 py-2 text-xs mb-4">
           El comprobante sale con un RUC de ejemplo. El administrador debe cambiarlo en Configuración.

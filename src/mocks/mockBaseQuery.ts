@@ -9,7 +9,7 @@ function uid() {
 }
 
 function resumenDia(db: MockDbShape, fecha: string) {
-  const ventas = db.ventas.filter((v) => fechaLima(v.createdAt) === fecha);
+  const ventas = db.ventas.filter((v) => !v.anuladaAt && fechaLima(v.createdAt) === fecha);
   const gastos = db.gastos.filter((g) => g.fecha === fecha);
   const porMetodo: Record<string, number> = {};
   for (const v of ventas) for (const p of pagosDe(v)) porMetodo[p.metodo] = redondear((porMetodo[p.metodo] || 0) + p.monto);
@@ -202,7 +202,8 @@ export const mockBaseQuery: BaseQueryFn<ApiArgs, unknown, { status: number; data
 
     // ── VENTAS ──
     if (parts[0] === 'ventas') {
-      if (method === 'GET' && parts.length === 1) return { data: db.ventas };
+      if (method === 'GET' && parts.length === 1) return { data: db.ventas.filter((v) => !v.anuladaAt) };
+      if (method === 'GET' && parts[1] === 'anuladas') return { data: db.ventas.filter((v) => v.anuladaAt) };
       if (method === 'POST' && parts.length === 1) {
         if (cerrada(fechaLima())) return errCerrada();
         const tipo: 'boleta' | 'factura' = body.tipoComprobante === 'factura' ? 'factura' : 'boleta';
@@ -224,9 +225,12 @@ export const mockBaseQuery: BaseQueryFn<ApiArgs, unknown, { status: number; data
           clienteDocumento: body.clienteDocumento,
           clienteNombre: body.clienteNombre,
           clienteRazonSocial: body.clienteRazonSocial,
-          cajero: body.cajero || session.username,
+          cajero: session.username,
           sunatEstado: 'PENDIENTE',
-          items: body.items,
+          items: body.items.map((i: any) => {
+            const p = db.productos.find((x) => x.id === i.productId)!;
+            return { ...i, producto: p.nombre, precio: p.precio, categoryId: p.categoryId, categoria: db.categorias.find((c) => c.id === p.categoryId)?.nombre };
+          }),
           total: Number(body.total),
           createdAt: new Date().toISOString(),
         };
@@ -234,11 +238,11 @@ export const mockBaseQuery: BaseQueryFn<ApiArgs, unknown, { status: number; data
         persist();
         return { data: { ok: true, id: venta.id, numeroComprobante: venta.numeroComprobante, venta } };
       }
-      if (method === 'DELETE' && parts.length === 2) {
-        if (!requireAdminOrJefe()) return err(403, { detail: 'No tienes permisos para eliminar ventas' });
+      if (method === 'POST' && parts[2] === 'anular') {
+        if (!requireAdminOrJefe()) return err(403, { detail: 'No tienes permisos para anular ventas' });
         const v0 = db.ventas.find((v) => v.id === parts[1]);
         if (v0 && cerrada(fechaLima(v0.createdAt))) return errCerrada();
-        db.ventas = db.ventas.filter((v) => v.id !== parts[1]);
+        if (v0) Object.assign(v0, { anuladaAt: new Date().toISOString(), anuladaPor: session.username, motivoAnulacion: body.motivo });
         persist();
         return { data: { ok: true } };
       }
@@ -257,7 +261,7 @@ export const mockBaseQuery: BaseQueryFn<ApiArgs, unknown, { status: number; data
           cantidad: body.cantidad,
           monto: Number(body.monto),
           hora: body.hora || horaLima(),
-          registradoPor: body.registradoPor || session.username,
+          registradoPor: session.username,
           createdAt: now.toISOString(),
         };
         db.gastos.push(gasto);
@@ -303,13 +307,6 @@ export const mockBaseQuery: BaseQueryFn<ApiArgs, unknown, { status: number; data
     // ── CONFIG ──
     if (parts[0] === 'config') {
       const tipo = parts[1];
-      if (parts.length === 3 && parts[2] === 'next-correlativo' && method === 'PUT') {
-        const cfg = db.config[tipo as 'boleta' | 'factura'];
-        const n = cfg.correlativo || 1;
-        cfg.correlativo = n + 1;
-        persist();
-        return { data: { correlativo: n } };
-      }
       if (method === 'GET') return { data: db.config[tipo as keyof typeof db.config] || {} };
       if (method === 'PUT') {
         if (!requireAdmin()) return err(403, { detail: 'Solo el administrador puede realizar esta acción' });
@@ -319,35 +316,18 @@ export const mockBaseQuery: BaseQueryFn<ApiArgs, unknown, { status: number; data
       }
     }
 
-    // ── TOKENS API ──
+    // ── TOKEN DNI/RUC ──
     if (parts[0] === 'tokens-api') {
-      if (method === 'GET') return { data: db.apiTokens };
-      if (method === 'PUT') {
-        if (!requireAdmin()) return err(403, { detail: 'Solo el administrador puede realizar esta acción' });
-        db.apiTokens = body;
-        persist();
-        return { data: { ok: true } };
-      }
+      if (!requireAdmin()) return err(403, { detail: 'Solo el administrador puede realizar esta acción' });
+      if (method === 'GET') return { data: { configurado: !!db.tokenConfigurado } };
+      db.tokenConfigurado = true;
+      persist();
+      return { data: { ok: true } };
     }
 
-    // ── CLIENTE CACHE ──
-    if (parts[0] === 'cliente-cache') {
-      if (method === 'GET') return { data: db.clienteCache[parts[1]] || {} };
-      if (method === 'PUT') {
-        db.clienteCache[parts[1]] = body;
-        persist();
-        return { data: { ok: true } };
-      }
-    }
-
-    // ── PROXY DNI/RUC (simulado: devuelve un nombre de ejemplo) ──
-    if (parts[0] === 'proxy' && (parts[1] === 'dni' || parts[1] === 'ruc')) {
-      const numero = parts[2];
-      if (parts[1] === 'dni') {
-        return { data: { success: true, dni: numero, nombres: 'Cliente', apellidoPaterno: 'De Prueba', apellidoMaterno: 'Mock' } };
-      }
-      return { data: { success: true, ruc: numero, razonSocial: 'EMPRESA DE PRUEBA MOCK S.A.C.', estado: 'ACTIVO' } };
-    }
+    // ── DNI/RUC (simulado: devuelve un nombre de ejemplo) ──
+    if (parts[0] === 'proxy' && parts[1] === 'dni') return { data: { nombre: 'Cliente De Prueba Mock' } };
+    if (parts[0] === 'proxy' && parts[1] === 'ruc') return { data: { razonSocial: 'EMPRESA DE PRUEBA MOCK S.A.C.' } };
 
     return err(404, { detail: `Ruta mock no implementada: ${method} /${url}` });
   } catch (e: any) {

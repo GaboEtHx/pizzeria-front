@@ -1,4 +1,4 @@
-import type { ApiToken, Categoria, ClienteCacheEntry, Gasto, Jornada, Producto, Usuario, Venta } from '../types';
+import type { Categoria, Gasto, Jornada, Producto, Usuario, Venta } from '../types';
 import {
   BOLETA_CFG_SEED,
   CATEGORIAS_SEED,
@@ -21,9 +21,8 @@ export interface MockDbShape {
   ventas: Venta[];
   gastos: Gasto[];
   jornadas: Record<string, Jornada>;
-  config: { auth: any; boleta: any; factura: any; sistema: any };
-  apiTokens: ApiToken[];
-  clienteCache: Record<string, ClienteCacheEntry>;
+  config: { boleta: any; factura: any; sistema: any };
+  tokenConfigurado?: boolean;
 }
 
 function seedFresh(): MockDbShape {
@@ -36,15 +35,10 @@ function seedFresh(): MockDbShape {
     gastos: structuredClone(GASTOS_SEED),
     jornadas: {},
     config: {
-      auth: { adminPin: '1234', cajeroPin: '0000', jefePin: '5678' },
       boleta: structuredClone(BOLETA_CFG_SEED),
       factura: structuredClone(FACTURA_CFG_SEED),
       sistema: structuredClone(SISTEMA_CFG_SEED),
     },
-    apiTokens: [
-      { id: 'apisperu_principal', proveedor: 'apisperu', nombre: 'ApisPerú Principal', token: '', activo: true },
-    ],
-    clienteCache: {},
   };
 }
 
