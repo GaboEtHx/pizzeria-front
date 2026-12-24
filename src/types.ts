@@ -32,11 +32,17 @@ export interface VentaItem {
   cantidad: number;
 }
 
+export interface PagoVenta {
+  metodo: string;
+  monto: number;
+}
+
 export interface Venta {
   id: string;
   numeroComprobante: string;
   tipoComprobante: 'boleta' | 'factura';
   metodoPago: string;
+  pagos?: PagoVenta[] | null;
   delivery: boolean;
   deliveryDireccion?: string;
   deliveryReferencia?: string;
@@ -49,6 +55,7 @@ export interface Venta {
   sunatEstado: string;
   items: VentaItem[];
   total: number;
+  igv?: number | null;
   createdAt: string;
 }
 
@@ -89,7 +96,34 @@ export interface Jornada {
   finalizadoAt?: string;
   reabiertoAt?: string;
   reabiertoPor?: string;
-  [key: string]: any;
+  datos?: DatosCierre | null;
+}
+
+export interface ResumenDia {
+  cantidadVentas: number;
+  totalVentas: number;
+  porMetodo: Record<string, number>;
+  cantidadGastos: number;
+  totalGastos: number;
+}
+
+export interface CierreInput {
+  fondoInicial: number;
+  gastosEfectivo: number;
+  efectivoContado: number;
+  observaciones?: string;
+}
+
+export interface DatosCierre extends ResumenDia, CierreInput {
+  efectivoEsperado: number;
+  diferencia: number;
+  cerradoPor: string;
+}
+
+export interface JornadaDia {
+  fecha: string;
+  jornada: Jornada | null;
+  resumen: ResumenDia;
 }
 
 export interface ApiToken {

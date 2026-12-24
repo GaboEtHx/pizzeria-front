@@ -10,6 +10,7 @@ import {
   useUpdateProductoMutation,
 } from '../../services/api';
 import { Modal, Spinner } from '../../components/Modal';
+import { mensajeError } from '../../utils/formato';
 import { useToast } from '../../components/Toast';
 
 const ICONOS = ['🍕', '⭐', '🍝', '🥤', '🍰', '🥗', '🍔', '🌮', '🍟', '🥙'];
@@ -57,7 +58,7 @@ export default function CategoriasProductosPage() {
       setCatModal(false);
       setCatNombre('');
     } catch (e: any) {
-      toast('Error: ' + (e?.data?.detail || e.message), 'err');
+      toast('Error: ' + mensajeError(e), 'err');
     }
   };
 
@@ -74,7 +75,7 @@ export default function CategoriasProductosPage() {
       }
       setProdModal(null);
     } catch (e: any) {
-      toast('Error: ' + (e?.data?.detail || e.message), 'err');
+      toast('Error: ' + mensajeError(e), 'err');
     }
   };
 

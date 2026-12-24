@@ -6,6 +6,7 @@ import {
   useUpdateUsuarioMutation,
 } from '../../services/api';
 import { Modal, Spinner } from '../../components/Modal';
+import { mensajeError } from '../../utils/formato';
 import { useToast } from '../../components/Toast';
 import type { Rol, Usuario } from '../../types';
 
@@ -61,7 +62,7 @@ export default function UsuariosPage() {
       }
       setModal(null);
     } catch (e: any) {
-      toast('Error: ' + (e?.data?.detail || e.message), 'err');
+      toast('Error: ' + mensajeError(e), 'err');
     }
   };
 

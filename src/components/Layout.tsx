@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { NavLink } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../app/hooks';
 import { loggedOut } from '../features/auth/authSlice';
+import { api } from '../services/api';
 
 export interface TabDef {
   to: string;
@@ -21,7 +22,10 @@ export function Layout({ tabs, children }: { tabs: TabDef[]; children: ReactNode
   const { role, nombre } = useAppSelector((s) => s.auth);
   const badge = ROLE_BADGE[role || 'cajero'];
 
-  const doLogout = () => dispatch(loggedOut());
+  const doLogout = () => {
+    dispatch(loggedOut());
+    dispatch(api.util.resetApiState()); // no dejar datos del usuario anterior en memoria
+  };
 
   return (
     <div className="min-h-screen">

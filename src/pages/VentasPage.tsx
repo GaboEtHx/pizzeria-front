@@ -2,6 +2,9 @@ import { useMemo, useState } from 'react';
 import { useDeleteVentaMutation, useGetConfigQuery, useGetVentasQuery } from '../services/api';
 import { useAppSelector } from '../app/hooks';
 import { Spinner } from '../components/Modal';
+import { VentaDetalle } from '../components/VentaDetalle';
+import { fechaHora, fechaLima, mensajeError, nombreMetodo } from '../utils/formato';
+import type { Venta } from '../types';
 import { useToast } from '../components/Toast';
 
 type Filtro = 'hoy' | 'semana' | 'mes' | 'todo';
@@ -10,7 +13,7 @@ function dentroDeFiltro(fechaISO: string, filtro: Filtro) {
   const fecha = new Date(fechaISO);
   const ahora = new Date();
   if (filtro === 'todo') return true;
-  if (filtro === 'hoy') return fecha.toDateString() === ahora.toDateString();
+  if (filtro === 'hoy') return fechaLima(fecha) === fechaLima(ahora);
   const diffDias = (ahora.getTime() - fecha.getTime()) / 86400000;
   if (filtro === 'semana') return diffDias <= 7;
   if (filtro === 'mes') return diffDias <= 31;
@@ -25,6 +28,7 @@ export default function VentasPage() {
   const toast = useToast();
 
   const [filtro, setFiltro] = useState<Filtro>('hoy');
+  const [detalle, setDetalle] = useState<Venta | null>(null);
   const [busqueda, setBusqueda] = useState('');
 
   const currency = sistemaCfg?.currency || 'S/';
@@ -52,7 +56,7 @@ export default function VentasPage() {
       await deleteVenta(id).unwrap();
       toast('Venta eliminada');
     } catch (e: any) {
-      toast('Error: ' + (e?.data?.detail || e.message), 'err');
+      toast('Error: ' + mensajeError(e), 'err');
     }
   };
 
@@ -100,7 +104,7 @@ export default function VentasPage() {
                 <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600">Pago</th>
                 <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600">Cajero</th>
                 <th className="px-4 py-3 text-right text-xs font-semibold text-slate-600">Total</th>
-                {puedeEliminar && <th className="px-4 py-3 text-right text-xs font-semibold text-slate-600">Acciones</th>}
+                <th className="px-4 py-3 text-right text-xs font-semibold text-slate-600">Acciones</th>
               </tr>
             </thead>
             <tbody>
@@ -117,23 +121,30 @@ export default function VentasPage() {
                       {v.tipoComprobante === 'boleta' ? '🧾' : '📄'} {v.numeroComprobante}
                       {v.delivery && <span className="ml-1 text-[10px] text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded">🛵 Delivery</span>}
                     </td>
-                    <td className="px-4 py-3 text-slate-500 text-xs">{new Date(v.createdAt).toLocaleString('es-PE')}</td>
+                    <td className="px-4 py-3 text-slate-500 text-xs">{fechaHora(v.createdAt)}</td>
                     <td className="px-4 py-3 text-slate-700">{v.clienteNombre || '—'}</td>
-                    <td className="px-4 py-3 text-slate-500 text-xs capitalize">{v.metodoPago}</td>
+                    <td className="px-4 py-3 text-slate-500 text-xs">{nombreMetodo(v.metodoPago)}</td>
                     <td className="px-4 py-3 text-slate-500 text-xs">{v.cajero || '—'}</td>
                     <td className="px-4 py-3 text-right font-bold text-emerald-700">
                       {currency} {v.total.toFixed(2)}
                     </td>
-                    {puedeEliminar && (
-                      <td className="px-4 py-3 text-right">
+                    <td className="px-4 py-3 text-right whitespace-nowrap">
+                      <button
+                        onClick={() => setDetalle(v)}
+                        className="text-xs text-blue-700 hover:text-blue-900 border border-blue-200 hover:border-blue-400 rounded-lg px-2 py-1 mr-1.5 transition-colors"
+                      >
+                        Ver
+                      </button>
+                      {puedeEliminar && (
                         <button
+                          aria-label={`Eliminar ${v.numeroComprobante}`}
                           onClick={() => onDelete(v.id, v.numeroComprobante)}
                           className="text-xs text-red-600 hover:text-red-800 border border-red-200 hover:border-red-400 rounded-lg px-2 py-1 transition-colors"
                         >
                           🗑️
                         </button>
-                      </td>
-                    )}
+                      )}
+                    </td>
                   </tr>
                 ))
               )}
@@ -141,6 +152,7 @@ export default function VentasPage() {
           </table>
         </div>
       </div>
+      <VentaDetalle venta={detalle} onClose={() => setDetalle(null)} />
     </div>
   );
 }

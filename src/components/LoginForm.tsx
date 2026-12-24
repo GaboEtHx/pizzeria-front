@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAppDispatch } from '../app/hooks';
 import { useLoginMutation } from '../services/api';
+import { mensajeError } from '../utils/formato';
 import { credentialsSet } from '../features/auth/authSlice';
 
 /**
@@ -30,7 +31,7 @@ export function LoginForm() {
       dispatch(credentialsSet({ token: res.token, role: res.role, nombre: res.nombre, username: res.username }));
       navigate('/', { replace: true });
     } catch (err: any) {
-      setError(err?.data?.detail || 'Usuario o contraseña incorrectos.');
+      setError(mensajeError(err));
     }
   };
 
@@ -89,9 +90,11 @@ export function LoginForm() {
         {!isLoading && <span className="text-base">→</span>}
       </button>
 
-      <div className="mt-4 p-3 bg-blue-50 border border-blue-100 rounded-xl text-[11px] text-blue-700 leading-relaxed">
-        <strong>Demo:</strong> admin/1234 · jefe/5678 · cajero/0000
-      </div>
+      {import.meta.env.VITE_USE_MOCKS !== 'false' && (
+        <div className="mt-4 p-3 bg-blue-50 border border-blue-100 rounded-xl text-[11px] text-blue-700 leading-relaxed">
+          <strong>Demo:</strong> admin/1234 · jefe/5678 · cajero/0000
+        </div>
+      )}
     </form>
   );
 }

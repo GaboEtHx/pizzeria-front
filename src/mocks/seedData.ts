@@ -1,3 +1,4 @@
+import { fechaLima } from '../utils/formato';
 import type { Categoria, ComprobanteCfg, Gasto, Producto, SistemaCfg, Usuario, Venta } from '../types';
 
 // Mismos datos de demostración que siembra el backend NestJS (database/seed.service.ts)
@@ -128,7 +129,7 @@ export const VENTAS_SEED: Venta[] = [
 export const GASTOS_SEED: Gasto[] = [
   {
     id: uid('gasto'),
-    fecha: new Date().toISOString().slice(0, 10),
+    fecha: fechaLima(),
     insumo: 'Harina (25kg)',
     cantidad: '2 sacos',
     monto: 180,
@@ -138,7 +139,7 @@ export const GASTOS_SEED: Gasto[] = [
   },
   {
     id: uid('gasto'),
-    fecha: new Date().toISOString().slice(0, 10),
+    fecha: fechaLima(),
     insumo: 'Queso Mozzarella',
     cantidad: '10kg',
     monto: 220,

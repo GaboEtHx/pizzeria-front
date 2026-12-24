@@ -1,9 +1,25 @@
 import type { BaseQueryFn } from '@reduxjs/toolkit/query';
+import { fechaLima, horaLima, pagosDe, redondear } from '../utils/formato';
+import type { MockDbShape } from './mockDb';
 import { loadDb, persist } from './mockDb';
 
 // ID simple para registros nuevos creados desde el mock
 function uid() {
   return `id_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function resumenDia(db: MockDbShape, fecha: string) {
+  const ventas = db.ventas.filter((v) => fechaLima(v.createdAt) === fecha);
+  const gastos = db.gastos.filter((g) => g.fecha === fecha);
+  const porMetodo: Record<string, number> = {};
+  for (const v of ventas) for (const p of pagosDe(v)) porMetodo[p.metodo] = redondear((porMetodo[p.metodo] || 0) + p.monto);
+  return {
+    cantidadVentas: ventas.length,
+    totalVentas: redondear(ventas.reduce((s, v) => s + v.total, 0)),
+    porMetodo,
+    cantidadGastos: gastos.length,
+    totalGastos: redondear(gastos.reduce((s, g) => s + g.monto, 0)),
+  };
 }
 
 export interface ApiArgs {
@@ -81,6 +97,9 @@ export const mockBaseQuery: BaseQueryFn<ApiArgs, unknown, { status: number; data
     if (!session) return err(401, { detail: 'Sesión no válida o expirada' });
     const requireAdmin = () => session.role === 'admin';
     const requireAdminOrJefe = () => session.role === 'admin' || session.role === 'jefe';
+
+    const cerrada = (fecha: string) => db.jornadas[fecha]?.estado === 'finalizada';
+    const errCerrada = () => err(400, { message: 'La caja de ese día ya está cerrada. Pide al jefe que la reabra.' });
 
     // ── USUARIOS ──
     if (parts[0] === 'usuarios') {
@@ -183,6 +202,7 @@ export const mockBaseQuery: BaseQueryFn<ApiArgs, unknown, { status: number; data
     if (parts[0] === 'ventas') {
       if (method === 'GET' && parts.length === 1) return { data: db.ventas };
       if (method === 'POST' && parts.length === 1) {
+        if (cerrada(fechaLima())) return errCerrada();
         const tipo: 'boleta' | 'factura' = body.tipoComprobante === 'factura' ? 'factura' : 'boleta';
         const cfg = db.config[tipo];
         const n = cfg.correlativo || 1;
@@ -192,6 +212,8 @@ export const mockBaseQuery: BaseQueryFn<ApiArgs, unknown, { status: number; data
           numeroComprobante: `${cfg.serie}-${String(n).padStart(6, '0')}`,
           tipoComprobante: tipo,
           metodoPago: body.metodoPago,
+          pagos: body.metodoPago === 'mixto' ? body.pagos : null,
+          igv: db.config.sistema.igv ?? 18,
           delivery: !!body.delivery,
           deliveryDireccion: body.deliveryDireccion,
           deliveryReferencia: body.deliveryReferencia,
@@ -208,10 +230,12 @@ export const mockBaseQuery: BaseQueryFn<ApiArgs, unknown, { status: number; data
         };
         db.ventas.push(venta);
         persist();
-        return { data: { ok: true, id: venta.id, numeroComprobante: venta.numeroComprobante } };
+        return { data: { ok: true, id: venta.id, numeroComprobante: venta.numeroComprobante, venta } };
       }
       if (method === 'DELETE' && parts.length === 2) {
         if (!requireAdminOrJefe()) return err(403, { detail: 'No tienes permisos para eliminar ventas' });
+        const v0 = db.ventas.find((v) => v.id === parts[1]);
+        if (v0 && cerrada(fechaLima(v0.createdAt))) return errCerrada();
         db.ventas = db.ventas.filter((v) => v.id !== parts[1]);
         persist();
         return { data: { ok: true } };
@@ -223,13 +247,14 @@ export const mockBaseQuery: BaseQueryFn<ApiArgs, unknown, { status: number; data
       if (method === 'GET' && parts.length === 1) return { data: db.gastos };
       if (method === 'POST' && parts.length === 1) {
         const now = new Date();
+        if (cerrada(body.fecha || fechaLima())) return errCerrada();
         const gasto = {
           id: uid(),
-          fecha: body.fecha || now.toISOString().slice(0, 10),
+          fecha: body.fecha || fechaLima(),
           insumo: body.insumo,
           cantidad: body.cantidad,
           monto: Number(body.monto),
-          hora: body.hora || now.toTimeString().slice(0, 5),
+          hora: body.hora || horaLima(),
           registradoPor: body.registradoPor || session.username,
           createdAt: now.toISOString(),
         };
@@ -244,6 +269,8 @@ export const mockBaseQuery: BaseQueryFn<ApiArgs, unknown, { status: number; data
         return { data: { ok: true } };
       }
       if (method === 'DELETE' && parts.length === 2) {
+        const g0 = db.gastos.find((g) => g.id === parts[1]);
+        if (g0 && cerrada(g0.fecha)) return errCerrada();
         db.gastos = db.gastos.filter((x) => x.id !== parts[1]);
         persist();
         return { data: { ok: true } };
@@ -252,10 +279,20 @@ export const mockBaseQuery: BaseQueryFn<ApiArgs, unknown, { status: number; data
 
     // ── JORNADAS ──
     if (parts[0] === 'jornadas') {
-      if (method === 'GET' && parts.length === 1) return { data: db.jornadas };
-      if (method === 'GET' && parts.length === 2) return { data: db.jornadas[parts[1]] || {} };
-      if (method === 'PUT' && parts.length === 2) {
-        db.jornadas[parts[1]] = { fecha: parts[1], ...body };
+      if (method === 'GET' && parts.length === 1) return { data: Object.values(db.jornadas).sort((a, b) => b.fecha.localeCompare(a.fecha)) };
+      if (method === 'GET' && parts.length === 2) return { data: { fecha: parts[1], jornada: db.jornadas[parts[1]] || null, resumen: resumenDia(db, parts[1]) } };
+      if (method === 'POST' && parts[2] === 'cerrar') {
+        if (cerrada(parts[1])) return errCerrada();
+        const r = resumenDia(db, parts[1]);
+        const efectivoEsperado = redondear(body.fondoInicial + (r.porMetodo.efectivo || 0) - body.gastosEfectivo);
+        const datos = { ...r, ...body, efectivoEsperado, diferencia: redondear(body.efectivoContado - efectivoEsperado), cerradoPor: session.username };
+        db.jornadas[parts[1]] = { fecha: parts[1], estado: 'finalizada', finalizadoAt: new Date().toISOString(), datos };
+        persist();
+        return { data: { ok: true } };
+      }
+      if (method === 'POST' && parts[2] === 'reabrir') {
+        if (!requireAdminOrJefe()) return err(403, { message: 'No tienes permisos para realizar esta acción' });
+        Object.assign(db.jornadas[parts[1]], { estado: 'abierta', reabiertoAt: new Date().toISOString(), reabiertoPor: session.username });
         persist();
         return { data: { ok: true } };
       }

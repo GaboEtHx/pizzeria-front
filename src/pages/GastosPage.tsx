@@ -2,10 +2,11 @@ import { useMemo, useState } from 'react';
 import { useCreateGastoMutation, useDeleteGastoMutation, useGetConfigQuery, useGetGastosQuery } from '../services/api';
 import { useAppSelector } from '../app/hooks';
 import { Spinner } from '../components/Modal';
+import { fechaLima, mensajeError } from '../utils/formato';
 import { useToast } from '../components/Toast';
 
 export default function GastosPage() {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = fechaLima();
   const [fecha, setFecha] = useState(today);
   const { data: gastos = [], isLoading } = useGetGastosQuery();
   const { data: sistemaCfg } = useGetConfigQuery('sistema');
@@ -35,14 +36,18 @@ export default function GastosPage() {
       setCantidad('');
       setMonto('');
     } catch (e: any) {
-      toast('Error: ' + (e?.data?.detail || e.message), 'err');
+      toast('Error: ' + mensajeError(e), 'err');
     }
   };
 
   const eliminar = async (id: string) => {
     if (!confirm('¿Eliminar este gasto?')) return;
-    await deleteGasto(id);
-    toast('Gasto eliminado');
+    try {
+      await deleteGasto(id).unwrap();
+      toast('Gasto eliminado');
+    } catch (e: any) {
+      toast('Error: ' + mensajeError(e), 'err');
+    }
   };
 
   if (isLoading) return <Spinner label="Cargando gastos..." />;

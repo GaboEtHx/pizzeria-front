@@ -52,6 +52,7 @@ src/
     ├── VentasPage.tsx              (historial, compartido por rol)
     ├── EstadisticasPage.tsx        (gráficos, jefe/admin)
     ├── GastosPage.tsx              (gastos/compras del día)
+    ├── CierreCajaPage.tsx          (cuadre de efectivo y cierre del día, todos los roles)
     └── admin/
         ├── CategoriasProductosPage.tsx
         ├── UsuariosPage.tsx

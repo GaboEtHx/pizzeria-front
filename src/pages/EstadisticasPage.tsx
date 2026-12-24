@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, CartesianGrid } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, CartesianGrid, Legend } from 'recharts';
 import { useGetConfigQuery, useGetVentasQuery } from '../services/api';
+import { nombreMetodo, pagosDe } from '../utils/formato';
 import { Spinner } from '../components/Modal';
 
 const COLORS = ['#1d4ed8', '#d97706', '#dc2626', '#059669', '#7c3aed'];
@@ -64,7 +65,7 @@ export default function EstadisticasPage() {
 
     // Por método de pago
     const porMetodo: Record<string, number> = {};
-    for (const v of ventas) porMetodo[v.metodoPago] = (porMetodo[v.metodoPago] || 0) + v.total;
+    for (const v of ventas) for (const p of pagosDe(v)) porMetodo[p.metodo] = (porMetodo[p.metodo] || 0) + p.monto;
 
     return {
       hoy: { count: hoy.length, total: sum(hoy) },
@@ -77,7 +78,7 @@ export default function EstadisticasPage() {
         { name: 'Delivery', value: deliveryCount },
         { name: 'Local', value: localCount },
       ],
-      porMetodo: Object.entries(porMetodo).map(([name, value]) => ({ name, value })),
+      porMetodo: Object.entries(porMetodo).map(([name, value]) => ({ name: nombreMetodo(name), value: Math.round(value * 100) / 100 })),
     };
   }, [ventas]);
 
@@ -154,6 +155,7 @@ export default function EstadisticasPage() {
                   <Cell key={i} fill={COLORS[i % COLORS.length]} />
                 ))}
               </Pie>
+              <Legend />
               <Tooltip />
             </PieChart>
           </ResponsiveContainer>
@@ -168,6 +170,7 @@ export default function EstadisticasPage() {
                   <Cell key={i} fill={COLORS[i % COLORS.length]} />
                 ))}
               </Pie>
+              <Legend />
               <Tooltip formatter={(v: number) => `${currency} ${v.toFixed(2)}`} />
             </PieChart>
           </ResponsiveContainer>

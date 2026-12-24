@@ -1,13 +1,16 @@
 import { createApi, fetchBaseQuery, type BaseQueryFn } from '@reduxjs/toolkit/query/react';
+import { loggedOut } from '../features/auth/authSlice';
 import type { RootState } from '../app/store';
 import { mockBaseQuery } from '../mocks/mockBaseQuery';
 import type {
   ApiToken,
   Categoria,
   ClienteCacheEntry,
+  CierreInput,
   ComprobanteCfg,
   Gasto,
   Jornada,
+  JornadaDia,
   LoginResponse,
   Producto,
   SistemaCfg,
@@ -24,7 +27,7 @@ const API_BASE_URL = import.meta.env.VITE_API_URL
   ? `${import.meta.env.VITE_API_URL}/api/`
   : '/api/';
 
-const realBaseQuery = fetchBaseQuery({
+const fetchApi = fetchBaseQuery({
   baseUrl: API_BASE_URL,
   prepareHeaders: (headers, { getState }) => {
     const token = (getState() as RootState).auth.token;
@@ -32,6 +35,13 @@ const realBaseQuery = fetchBaseQuery({
     return headers;
   },
 });
+
+// Si la sesión venció (24 h), vuelve al login en vez de mostrar listas vacías.
+const realBaseQuery: BaseQueryFn = async (args, store, extra) => {
+  const res = await fetchApi(args as any, store, extra);
+  if (res.error?.status === 401 && (store.getState() as RootState).auth.token) store.dispatch(loggedOut());
+  return res;
+};
 
 // Selecciona en tiempo de ejecución el motor del API: datos simulados (mock,
 // por defecto) o el backend NestJS real. Los endpoints de abajo no cambian.
@@ -41,6 +51,8 @@ const dynamicBaseQuery: BaseQueryFn = (args, api, extraOptions) =>
 export const api = createApi({
   reducerPath: 'api',
   baseQuery: dynamicBaseQuery,
+  // Al volver a una pantalla, recarga si los datos tienen más de 20 s (puede haber ventas de otra caja)
+  refetchOnMountOrArgChange: 20,
   tagTypes: ['Usuarios', 'Categorias', 'Productos', 'Ventas', 'Gastos', 'Jornadas', 'Config', 'Tokens'],
   endpoints: (builder) => ({
     // ── AUTH ──
@@ -107,13 +119,13 @@ export const api = createApi({
       query: () => ({ url: 'ventas' }),
       providesTags: ['Ventas'],
     }),
-    createVenta: builder.mutation<{ ok: boolean; id: string; numeroComprobante: string }, Partial<Venta>>({
+    createVenta: builder.mutation<{ ok: boolean; id: string; numeroComprobante: string; venta: Venta }, Partial<Venta>>({
       query: (body) => ({ url: 'ventas', method: 'POST', body }),
-      invalidatesTags: ['Ventas'],
+      invalidatesTags: ['Ventas', 'Jornadas', 'Config'],
     }),
     deleteVenta: builder.mutation<{ ok: boolean }, string>({
       query: (id) => ({ url: `ventas/${id}`, method: 'DELETE' }),
-      invalidatesTags: ['Ventas'],
+      invalidatesTags: ['Ventas', 'Jornadas'],
     }),
 
     // ── GASTOS ──
@@ -123,24 +135,32 @@ export const api = createApi({
     }),
     createGasto: builder.mutation<{ ok: boolean; id: string }, Partial<Gasto>>({
       query: (body) => ({ url: 'gastos', method: 'POST', body }),
-      invalidatesTags: ['Gastos'],
+      invalidatesTags: ['Gastos', 'Jornadas'],
     }),
     updateGasto: builder.mutation<{ ok: boolean }, { id: string; data: Partial<Gasto> }>({
       query: ({ id, data }) => ({ url: `gastos/${id}`, method: 'PUT', body: data }),
-      invalidatesTags: ['Gastos'],
+      invalidatesTags: ['Gastos', 'Jornadas'],
     }),
     deleteGasto: builder.mutation<{ ok: boolean }, string>({
       query: (id) => ({ url: `gastos/${id}`, method: 'DELETE' }),
-      invalidatesTags: ['Gastos'],
+      invalidatesTags: ['Gastos', 'Jornadas'],
     }),
 
     // ── JORNADAS ──
-    getJornadas: builder.query<Record<string, Jornada>, void>({
+    getJornadas: builder.query<Jornada[], void>({
       query: () => ({ url: 'jornadas' }),
       providesTags: ['Jornadas'],
     }),
-    setJornada: builder.mutation<{ ok: boolean }, { fecha: string; data: Partial<Jornada> }>({
-      query: ({ fecha, data }) => ({ url: `jornadas/${fecha}`, method: 'PUT', body: data }),
+    getJornada: builder.query<JornadaDia, string>({
+      query: (fecha) => ({ url: `jornadas/${fecha}` }),
+      providesTags: ['Jornadas'],
+    }),
+    cerrarJornada: builder.mutation<{ ok: boolean }, { fecha: string; data: CierreInput }>({
+      query: ({ fecha, data }) => ({ url: `jornadas/${fecha}/cerrar`, method: 'POST', body: data }),
+      invalidatesTags: ['Jornadas'],
+    }),
+    reabrirJornada: builder.mutation<{ ok: boolean }, string>({
+      query: (fecha) => ({ url: `jornadas/${fecha}/reabrir`, method: 'POST' }),
       invalidatesTags: ['Jornadas'],
     }),
 
@@ -202,7 +222,9 @@ export const {
   useUpdateGastoMutation,
   useDeleteGastoMutation,
   useGetJornadasQuery,
-  useSetJornadaMutation,
+  useGetJornadaQuery,
+  useCerrarJornadaMutation,
+  useReabrirJornadaMutation,
   useGetConfigQuery,
   useSetConfigMutation,
   useGetTokensApiQuery,

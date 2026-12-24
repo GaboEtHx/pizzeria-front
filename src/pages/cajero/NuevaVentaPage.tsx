@@ -12,7 +12,9 @@ import {
 } from '../../services/api';
 import { useAppSelector } from '../../app/hooks';
 import { useToast } from '../../components/Toast';
-import type { Producto, VentaItem } from '../../types';
+import { VentaDetalle } from '../../components/VentaDetalle';
+import { mensajeError, nombreMetodo, redondear } from '../../utils/formato';
+import type { Producto, Venta, VentaItem } from '../../types';
 
 const METODOS_PAGO = [
   { id: 'efectivo', label: '💵 Efectivo' },
@@ -21,6 +23,8 @@ const METODOS_PAGO = [
   { id: 'plin', label: '📱 Plin' },
   { id: 'mixto', label: '🔀 Mixto' },
 ];
+
+const METODOS_MIXTO = ['efectivo', 'yape', 'plin', 'tarjeta'];
 
 export default function NuevaVentaPage() {
   const { data: categorias = [] } = useGetCategoriasQuery();
@@ -43,6 +47,8 @@ export default function NuevaVentaPage() {
   const [clienteDocumento, setClienteDocumento] = useState('');
   const [clienteNombre, setClienteNombre] = useState('');
   const [metodoPago, setMetodoPago] = useState('efectivo');
+  const [montos, setMontos] = useState<Record<string, string>>({}); // desglose del pago mixto
+  const [ventaLista, setVentaLista] = useState<Venta | null>(null);
   const [esDelivery, setEsDelivery] = useState(false);
   const [deliveryDireccion, setDeliveryDireccion] = useState('');
   const [deliveryContacto, setDeliveryContacto] = useState('');
@@ -105,7 +111,7 @@ export default function NuevaVentaPage() {
           }
         }
       } catch (e: any) {
-        if (!cancelado) toast('No se pudo consultar: ' + (e?.data?.message || e?.error || 'sin conexión'), 'err');
+        if (!cancelado) toast('No se pudo consultar: ' + mensajeError(e), 'err');
         ultimoDocConsultado.current = '';
       } finally {
         if (!cancelado) setBuscandoCliente(false);
@@ -118,7 +124,10 @@ export default function NuevaVentaPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clienteDocumento, tipoComprobante]);
 
-  const total = useMemo(() => items.reduce((s, i) => s + i.precio * i.cantidad, 0), [items]);
+  const total = useMemo(() => redondear(items.reduce((s, i) => s + i.precio * i.cantidad, 0)), [items]);
+
+  const pagos = METODOS_MIXTO.map((metodo) => ({ metodo, monto: redondear(Number(montos[metodo]) || 0) })).filter((p) => p.monto > 0);
+  const falta = redondear(total - pagos.reduce((s, p) => s + p.monto, 0));
 
   const resultados = useMemo(() => {
     const q = search.toLowerCase().trim();
@@ -156,10 +165,19 @@ export default function NuevaVentaPage() {
       toast('Ingresa la dirección de delivery', 'err');
       return;
     }
+    if (tipoComprobante === 'factura' && (clienteDocumento.length !== 11 || !clienteNombre.trim())) {
+      toast('Para la factura ingresa el RUC (11 dígitos) y la razón social', 'err');
+      return;
+    }
+    if (metodoPago === 'mixto' && (pagos.length < 2 || falta !== 0)) {
+      toast(pagos.length < 2 ? 'Reparte el pago en al menos dos métodos' : 'Los montos del pago mixto no suman el total', 'err');
+      return;
+    }
     try {
       const res = await createVenta({
         tipoComprobante,
         metodoPago,
+        pagos: metodoPago === 'mixto' ? pagos : undefined,
         delivery: esDelivery,
         deliveryDireccion: esDelivery ? deliveryDireccion : undefined,
         deliveryContacto: esDelivery ? deliveryContacto : undefined,
@@ -169,15 +187,18 @@ export default function NuevaVentaPage() {
         items,
         total,
       }).unwrap();
-      toast(`✅ Venta registrada: ${res.numeroComprobante}`);
+      setVentaLista(res.venta);
       clearOrder();
       setClienteDocumento('');
       setClienteNombre('');
       setDeliveryDireccion('');
       setDeliveryContacto('');
       setEsDelivery(false);
+      setMetodoPago('efectivo');
+      setMontos({});
+      setTipoComprobante('boleta');
     } catch (e: any) {
-      toast('Error al procesar la venta: ' + (e?.data?.detail || e.message), 'err');
+      toast('Error al procesar la venta: ' + mensajeError(e), 'err');
     }
   };
 
@@ -337,6 +358,28 @@ export default function NuevaVentaPage() {
               </button>
             ))}
           </div>
+          {metodoPago === 'mixto' && (
+            <div className="mt-3 space-y-2">
+              {METODOS_MIXTO.map((k) => (
+                <label key={k} className="flex items-center gap-3 text-sm text-slate-600">
+                  <span className="w-20">{nombreMetodo(k)}</span>
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    min={0}
+                    step="0.10"
+                    placeholder="0.00"
+                    value={montos[k] || ''}
+                    onChange={(e) => setMontos({ ...montos, [k]: e.target.value })}
+                    className="flex-1 min-w-0 border border-gray-300 rounded-xl px-3 py-2 text-sm text-right focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  />
+                </label>
+              ))}
+              <p className={`text-xs font-semibold text-right ${falta === 0 ? 'text-emerald-700' : 'text-red-600'}`}>
+                {falta === 0 ? 'Los montos cuadran con el total' : falta > 0 ? `Falta ${currency} ${falta.toFixed(2)}` : `Sobra ${currency} ${(-falta).toFixed(2)}`}
+              </p>
+            </div>
+          )}
         </div>
 
         <div className="bg-white rounded-2xl shadow-xs border border-slate-200/80 p-4">
@@ -370,6 +413,7 @@ export default function NuevaVentaPage() {
           {guardando ? 'Procesando...' : `✅ Procesar Venta · ${currency} ${total.toFixed(2)}`}
         </button>
       </div>
+      <VentaDetalle venta={ventaLista} onClose={() => setVentaLista(null)} recienCreada />
     </div>
   );
 }

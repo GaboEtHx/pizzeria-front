@@ -11,7 +11,7 @@ import {
   VENTAS_SEED,
 } from './seedData';
 
-const STORAGE_KEY = 'pz_mock_db_v1';
+const STORAGE_KEY = 'pz_mock_db_v2';
 
 export interface MockDbShape {
   usuarios: Usuario[];
