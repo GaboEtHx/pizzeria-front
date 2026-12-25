@@ -8,7 +8,7 @@ moderna en React.
 - **React 18** + **TypeScript** + **Vite**
 - **Redux Toolkit** + **RTK Query** para todo el estado remoto (usuarios,
   productos, ventas, gastos, config...)
-- **React Router** para la navegación por rol (`admin` / `jefe` / `cajero`)
+- **React Router** para la navegación por rol (`admin` / `jefe` / `cajero` / `mozo`)
 - **Tailwind CSS** con la paleta de marca original (azul/ámbar/rojo)
 - **Recharts** para las estadísticas
 
@@ -36,6 +36,7 @@ Abre `http://localhost:5173`. Usuarios de prueba, **solo para el modo mock** (no
 | 👑 Admin | `admin` | `1234` |
 | 👔 Jefe | `jefe` | `5678` |
 | 🧑‍💼 Cajero | `cajero` | `0000` |
+| 🍽️ Mozo | `mozo` | `1111` |
 
 ## Estructura
 
@@ -48,7 +49,8 @@ src/
 ├── components/      Layout (topbar/drawer), Modal, Toast, ProtectedRoute
 └── pages/
     ├── LoginPage.tsx
-    ├── cajero/NuevaVentaPage.tsx   (carrito, cliente, pago, delivery)
+    ├── cajero/NuevaVentaPage.tsx   (carrito, cliente, pago, delivery; la usa también el mozo)
+    ├── mozo/MisPedidosPage.tsx    (pedidos del mozo y su estado)
     ├── VentasPage.tsx              (historial, compartido por rol)
     ├── EstadisticasPage.tsx        (gráficos, jefe/admin)
     ├── GastosPage.tsx              (gastos/compras del día)
@@ -95,6 +97,19 @@ cámbiala también en `connect-src`, o el sistema no podrá conectarse.
 Cualquier cambio en el código del backend se sube a `pizzeria-backend` en GitHub y Railway
 lo redespliega automáticamente. La base de datos MySQL se administra desde el mismo panel
 del proyecto en Railway (pestaña **Database** del servicio MySQL).
+
+## Pedidos del mozo
+
+- El mozo arma el pedido en la misma pantalla de venta y lo guarda (**Pedido tomado**) o lo manda (**Enviado a caja**). No ve ventas, gastos ni cierres.
+- El cajero lo recibe en la campana **Pedidos** de la cabecera (`components/PedidosCaja.tsx`), con aviso y sonido. La lista se consulta cada 4 segundos.
+- **Aceptar pedido** lo registra como venta y el mozo lo ve como **Pedido en caja**. También se puede editar antes de aceptar o devolver con un motivo.
+- En Ventas cada una lleva la marca **Por Mozo** o **Por Caja**.
+
+## Impresión
+
+- **Imprimir** manda el ticket sin preguntar a la impresora predeterminada de Windows; **Elegir impresora** abre la ventana del navegador.
+- Un navegador no puede imprimir sin preguntar por su cuenta. Para eso está `impresion-directa/`: en la PC de caja, instala el driver de la ticketera y abre `Configurar impresion directa.bat` (`Quitar.bat` lo desinstala). Si no está instalado, Imprimir también abre la ventana.
+- El programa solo escucha en `127.0.0.1:9177` y solo acepta la web de la pizzería. Si cambia la dirección de la web, cámbiala en ese mismo `.bat` (al final está el código del programa) y vuelve a abrirlo.
 
 ## Celular y tablet
 

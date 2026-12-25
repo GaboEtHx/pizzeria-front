@@ -3,14 +3,25 @@ import type { ComprobanteCfg, Venta } from '../types';
 import { esMovil } from './pantalla';
 import { desglosarIgv, fechaHora, nombreMetodo, pagosDe } from './formato';
 
-const ANCHO = 80; // papel térmico de 80 mm
+export const ANCHO = 80; // papel térmico de 80 mm
 const MARGEN = 5;
 const DER = ANCHO - MARGEN;
 
 // Las fuentes incluidas en jsPDF solo cubren Latin-1 (tildes y ñ sí, emojis no)
 const limpio = (t: unknown) => String(t ?? '').replace(/[^\x20-\x7E\xA0-\xFF]/g, '').trim();
 
-function dibujar(doc: JsPDF, v: Venta, cfg: ComprobanteCfg, moneda: string, igvActual: number): number {
+/** Lo que hace falta para dibujar el ticket. Lo cumplen jsPDF y el canvas de impresionDirecta.ts */
+export interface Lienzo {
+  setFont(nombre: string, estilo: string): unknown;
+  setFontSize(pt: number): unknown;
+  getFontSize(): number;
+  text(t: string, x: number, y: number, o?: { align: 'center' | 'right' }): unknown;
+  splitTextToSize(t: string, ancho: number): string[];
+  setLineDashPattern(patron: number[], fase: number): unknown;
+  line(x1: number, y1: number, x2: number, y2: number): unknown;
+}
+
+export function dibujar(doc: Lienzo, v: Venta, cfg: ComprobanteCfg, moneda: string, igvActual: number): number {
   let y = 7;
   const fuente = (tam: number, negrita = false) => {
     doc.setFont('helvetica', negrita ? 'bold' : 'normal');
@@ -18,13 +29,13 @@ function dibujar(doc: JsPDF, v: Venta, cfg: ComprobanteCfg, moneda: string, igvA
   };
   const alto = () => doc.getFontSize() * 0.42;
   const centro = (t: unknown) => {
-    for (const l of doc.splitTextToSize(limpio(t), ANCHO - MARGEN * 2) as string[]) {
+    for (const l of doc.splitTextToSize(limpio(t), ANCHO - MARGEN * 2)) {
       doc.text(l, ANCHO / 2, y, { align: 'center' });
       y += alto();
     }
   };
   const izquierda = (t: unknown) => {
-    for (const l of doc.splitTextToSize(limpio(t), ANCHO - MARGEN * 2) as string[]) {
+    for (const l of doc.splitTextToSize(limpio(t), ANCHO - MARGEN * 2)) {
       doc.text(l, MARGEN, y);
       y += alto();
     }
@@ -59,6 +70,7 @@ function dibujar(doc: JsPDF, v: Venta, cfg: ComprobanteCfg, moneda: string, igvA
   fuente(8.5);
   izquierda(`Fecha: ${fechaHora(v.createdAt)}`);
   if (v.cajero) izquierda(`Cajero: ${v.cajero}`);
+  if (v.mozo) izquierda(`Mozo: ${v.mozo}`);
   if (v.clienteNombre) izquierda(`Cliente: ${v.clienteNombre}`);
   if (v.clienteDocumento) izquierda(`${v.tipoComprobante === 'factura' ? 'RUC' : 'DNI'}: ${v.clienteDocumento}`);
   if (v.delivery) {
@@ -128,7 +140,7 @@ async function compartir(doc: JsPDF, nombre: string) {
   }
 }
 
-/** En PC abre el diálogo de impresión; en celular y tablet, el menú de compartir. */
+/** En PC abre la ventana de impresión del navegador, donde se elige la impresora; en celular y tablet, el menú de compartir. */
 export async function imprimirComprobante(v: Venta, cfg: ComprobanteCfg, moneda: string, igv: number) {
   const doc = await crear(v, cfg, moneda, igv);
   if (esMovil()) return compartir(doc, `${v.numeroComprobante}.pdf`);

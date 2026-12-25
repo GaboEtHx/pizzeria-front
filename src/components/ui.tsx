@@ -76,6 +76,18 @@ export function Opciones<T extends string>({
   );
 }
 
+/** De dónde salió una venta: del pedido de un mozo o directo en caja. */
+export function Origen({ mozo }: { mozo?: string | null }) {
+  return (
+    <span
+      title={mozo ? `Tomado por ${mozo}` : undefined}
+      className={`inline-block text-xs font-semibold px-2 py-0.5 rounded-md whitespace-nowrap ${mozo ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-700'}`}
+    >
+      {mozo ? 'Por Mozo' : 'Por Caja'}
+    </span>
+  );
+}
+
 export function Titulo({ children, detalle, acciones }: { children: ReactNode; detalle?: ReactNode; acciones?: ReactNode }) {
   return (
     <div className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">

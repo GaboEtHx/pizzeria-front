@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useCerrarJornadaMutation, useGetConfigQuery, useGetJornadaQuery, useGetJornadasQuery, useReabrirJornadaMutation } from '../services/api';
+import { useCerrarJornadaMutation, useGetConfigQuery, useGetJornadaQuery, useGetJornadasQuery, useGetPedidosPendientesQuery, useReabrirJornadaMutation } from '../services/api';
 import { useAppSelector } from '../app/hooks';
 import { Boton, Titulo, Vacio, campo as campoCls, etiqueta, tarjeta } from '../components/ui';
 import { ControlStock } from '../components/ControlStock';
@@ -132,6 +132,7 @@ function Dia({ dia, m }: { dia: JornadaDia; m: (n: number) => string }) {
   const toast = useToast();
 
   const cerrada = jornada?.estado === 'finalizada';
+  const { data: porAceptar = [] } = useGetPedidosPendientesQuery(undefined, { pollingInterval: 15_000, skip: cerrada || fecha !== fechaLima() });
   const datos = jornada?.datos as DatosCierre | undefined;
   const r = cerrada && datos ? datos : dia.resumen;
 
@@ -272,6 +273,11 @@ function Dia({ dia, m }: { dia: JornadaDia; m: (n: number) => string }) {
               placeholder="Observaciones (opcional)"
               className={campoCls}
             />
+            {porAceptar.length > 0 && fecha === fechaLima() && (
+              <p className="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+                {porAceptar.length === 1 ? 'Hay 1 pedido de mozo' : `Hay ${porAceptar.length} pedidos de mozos`} sin aceptar en caja. Si cierras ahora, no contará en el día.
+              </p>
+            )}
             {sinGuardar && <p className="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">Antes de cerrar, guarda {sinGuardar}.</p>}
             <Boton onClick={onCerrar} disabled={cerrando || contado === '' || excede || !!sinGuardar} className="w-full min-h-12">
               {cerrando ? 'Cerrando...' : 'Cerrar caja'}

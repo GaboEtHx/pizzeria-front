@@ -19,10 +19,10 @@ export interface TabDef {
   secundario?: boolean;
 }
 
-const ROL: Record<string, string> = { admin: 'Administrador', jefe: 'Jefe', cajero: 'Cajero' };
+const ROL: Record<string, string> = { admin: 'Administrador', jefe: 'Jefe', cajero: 'Cajero', mozo: 'Mozo' };
 const FRANJA = 'h-1 w-full bg-gradient-to-r from-blue-600 via-amber-400 to-red-500 shrink-0';
 
-export function Layout({ tabs, children }: { tabs: TabDef[]; children: ReactNode }) {
+export function Layout({ tabs, avisos, children }: { tabs: TabDef[]; avisos?: ReactNode; children: ReactNode }) {
   const [menu, setMenu] = useState(false);
   const dispatch = useAppDispatch();
   const { role, nombre, username } = useAppSelector((s) => s.auth);
@@ -139,6 +139,7 @@ export function Layout({ tabs, children }: { tabs: TabDef[]; children: ReactNode
               <span className="block text-[13px] font-semibold text-slate-700 truncate max-w-40">{nombre}</span>
               <span className="block text-xs text-slate-500">{ROL[role || 'cajero']}</span>
             </span>
+            {avisos}
             <BotonTema />
             <BotonIcono label="Cerrar sesión" onClick={salir} className="hidden pc:inline-flex">
               <LogOut size={18} />

@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Bike, ChevronRight, FileText, Minus, Plus, Receipt, Search, ShoppingBasket, Store, Trash2, X } from 'lucide-react';
+import { ArrowLeft, Bike, ChevronRight, FileText, Minus, Plus, Receipt, Search, Send, ShoppingBasket, Store, Trash2, X } from 'lucide-react';
 import {
   useGetCategoriasQuery,
   useGetProductosQuery,
   useCreateVentaMutation,
+  useAceptarPedidoMutation,
+  useGuardarPedidoMutation,
   useGetConfigQuery,
   useLazyConsultarDniQuery,
   useLazyConsultarRucQuery,
@@ -36,10 +38,15 @@ export default function NuevaVentaPage() {
   // La gaseosa de regalo de las extra grandes no se vende sola
   const productos = useMemo(() => (carta || []).filter((p) => p.control !== 'bebida_promo'), [carta]);
   const { data: sistemaCfg } = useGetConfigQuery('sistema');
-  const [createVenta, { isLoading: guardando }] = useCreateVentaMutation();
+  const [createVenta, { isLoading: vendiendo }] = useCreateVentaMutation();
+  const [aceptarPedido, { isLoading: aceptando }] = useAceptarPedidoMutation();
+  const [guardarPedido, { isLoading: mandando }] = useGuardarPedidoMutation();
+  const guardando = vendiendo || aceptando || mandando;
   const [consultarDni] = useLazyConsultarDniQuery();
   const [consultarRuc] = useLazyConsultarRucQuery();
-  const { username } = useAppSelector((s) => s.auth);
+  const { username, role } = useAppSelector((s) => s.auth);
+  // El mozo usa esta misma pantalla, pero su pedido va a caja en vez de registrarse como venta
+  const esMozo = role === 'mozo';
   const toast = useToast();
 
   const currency = sistemaCfg?.currency || 'S/';
@@ -57,6 +64,8 @@ export default function NuevaVentaPage() {
   const [esDelivery, setEsDelivery] = useState(borrador.esDelivery || false);
   const [deliveryDireccion, setDeliveryDireccion] = useState(borrador.deliveryDireccion || '');
   const [deliveryContacto, setDeliveryContacto] = useState(borrador.deliveryContacto || '');
+  const [mesa, setMesa] = useState(borrador.mesa || '');
+  const [pedido, setPedido] = useState(borrador.pedido || null);
   const [buscandoCliente, setBuscandoCliente] = useState(false);
   // Con un borrador recuperado, el nombre ya viene puesto: no volver a consultar
   const ultimoDocConsultado = useRef(borrador.clienteNombre ? borrador.clienteDocumento || '' : '');
@@ -81,8 +90,23 @@ export default function NuevaVentaPage() {
       esDelivery,
       deliveryDireccion,
       deliveryContacto,
+      mesa,
+      pedido,
     });
-  }, [username, items, tipoComprobante, clienteDocumento, clienteNombre, metodoPago, montos, esDelivery, deliveryDireccion, deliveryContacto]);
+  }, [username, items, tipoComprobante, clienteDocumento, clienteNombre, metodoPago, montos, esDelivery, deliveryDireccion, deliveryContacto, mesa, pedido]);
+
+  // Un pedido guardado puede traer precios viejos: manda la carta de hoy
+  useEffect(() => {
+    if (!carta) return;
+    const actual = new Map(carta.map((p) => [p.id, p]));
+    setItems((prev) => {
+      const alDia = prev.map((i) => {
+        const p = actual.get(i.productId);
+        return p && (p.precio !== i.precio || p.nombre !== i.producto) ? { ...i, precio: p.precio, producto: p.nombre } : i;
+      });
+      return alDia.some((x, n) => x !== prev[n]) ? alDia : prev;
+    });
+  }, [carta]);
 
   // Busca automáticamente el nombre (DNI, boleta) o razón social (RUC, factura)
   // apenas el documento alcanza su longitud completa. El servidor recuerda a los
@@ -161,12 +185,29 @@ export default function NuevaVentaPage() {
   };
 
   const removeItem = (idx: number) => setItems((prev) => prev.filter((_, i) => i !== idx));
-  const clearOrder = () => setItems([]);
+  const vaciar = () => {
+    setSearch('');
+    setItems([]);
+    setClienteDocumento('');
+    setClienteNombre('');
+    setDeliveryDireccion('');
+    setDeliveryContacto('');
+    setEsDelivery(false);
+    setMetodoPago('efectivo');
+    setMontos({});
+    setTipoComprobante('boleta');
+    setMesa('');
+    setPedido(null);
+  };
   const limpiarConAviso = () => {
-    if (confirm('¿Quitar todos los productos del pedido?')) clearOrder();
+    if (pedido) {
+      const donde = esMozo ? 'Mis pedidos' : 'los pedidos por aceptar';
+      if (confirm(`¿Dejar de editar este pedido? Seguirá en ${donde} como estaba.`)) vaciar();
+    } else if (confirm('¿Quitar todos los productos del pedido?')) setItems([]);
   };
 
-  const procesarVenta = async () => {
+  /** `enviar` solo aplica al mozo: mandarlo a caja o guardarlo para después. */
+  const procesarVenta = async (enviar = true) => {
     if (items.length === 0) {
       toast('Agrega al menos un producto al pedido', 'err');
       return;
@@ -184,7 +225,7 @@ export default function NuevaVentaPage() {
       return;
     }
     try {
-      const res = await createVenta({
+      const data = {
         tipoComprobante,
         metodoPago,
         pagos: metodoPago === 'mixto' ? pagos : undefined,
@@ -195,21 +236,18 @@ export default function NuevaVentaPage() {
         clienteNombre: clienteNombre || undefined,
         items: items.map(({ productId, cantidad }) => ({ productId, cantidad })),
         total,
-      }).unwrap();
-      setVentaLista(res.venta);
+      };
+      if (esMozo) {
+        await guardarPedido({ id: pedido?.id, data: { ...data, mesa: mesa.trim() || undefined, enviar } }).unwrap();
+        toast(enviar ? 'Pedido enviado a caja' : 'Pedido guardado en Mis pedidos');
+      } else {
+        const res = pedido ? await aceptarPedido({ id: pedido.id, data }).unwrap() : await createVenta(data).unwrap();
+        setVentaLista(res.venta);
+      }
       cerrarPedido();
-      setSearch('');
-      clearOrder();
-      setClienteDocumento('');
-      setClienteNombre('');
-      setDeliveryDireccion('');
-      setDeliveryContacto('');
-      setEsDelivery(false);
-      setMetodoPago('efectivo');
-      setMontos({});
-      setTipoComprobante('boleta');
+      vaciar();
     } catch (e: any) {
-      toast('Error al procesar la venta: ' + mensajeError(e), 'err');
+      toast((esMozo ? 'No se pudo guardar el pedido: ' : 'Error al procesar la venta: ') + mensajeError(e), 'err');
     }
   };
 
@@ -308,10 +346,12 @@ export default function NuevaVentaPage() {
           <BotonIcono label="Volver a la carta" onClick={cerrarPedido} className="tablet:hidden">
             <ArrowLeft size={22} />
           </BotonIcono>
-          <h2 className="font-extrabold text-slate-900">Pedido actual</h2>
-          {items.length > 0 && (
+          <h2 className="font-extrabold text-slate-900 min-w-0 truncate">
+            {!pedido ? 'Pedido actual' : esMozo ? 'Editar pedido' : `Pedido de ${pedido.mozo}${mesa ? `, ${mesa}` : ''}`}
+          </h2>
+          {(items.length > 0 || pedido) && (
             <button onClick={limpiarConAviso} className="ml-auto min-h-11 px-3 rounded-xl text-sm font-semibold text-red-600 hover:bg-red-50">
-              Limpiar
+              {pedido ? 'Soltar' : 'Limpiar'}
             </button>
           )}
         </header>
@@ -362,6 +402,12 @@ export default function NuevaVentaPage() {
           )}
 
           <div className="p-4 space-y-5 border-t border-slate-200 bg-slate-50">
+            {esMozo && (
+              <label className="block">
+                <span className={etiqueta}>Mesa o referencia</span>
+                <input value={mesa} onChange={(e) => setMesa(e.target.value)} maxLength={60} autoComplete="off" placeholder="Ej.: Mesa 4" className={campo} />
+              </label>
+            )}
             <div className="space-y-2">
               <span className={etiqueta}>Entrega</span>
               <Opciones
@@ -433,7 +479,7 @@ export default function NuevaVentaPage() {
             </div>
 
             <div>
-              <span className={etiqueta}>Pago</span>
+              <span className={etiqueta}>Pago{esMozo && ' (caja lo confirma)'}</span>
               <div role="group" aria-label="Pago" className="grid grid-cols-6 gap-2">
                 {METODOS_PAGO.map((x, i) => (
                   <button
@@ -479,9 +525,16 @@ export default function NuevaVentaPage() {
             <span className="text-sm font-semibold text-slate-600">Total</span>
             <span className="text-2xl font-extrabold text-slate-900">{m(total)}</span>
           </div>
-          <Boton variante="cobrar" onClick={procesarVenta} disabled={guardando || items.length === 0} className="w-full min-h-12 text-base">
-            {guardando ? 'Procesando...' : 'Procesar venta'}
-          </Boton>
+          <div className="flex gap-2 w-full">
+            {esMozo && (
+              <Boton variante="secundario" onClick={() => procesarVenta(false)} disabled={guardando || items.length === 0} className="min-h-12">
+                Guardar
+              </Boton>
+            )}
+            <Boton variante="cobrar" onClick={() => procesarVenta()} disabled={guardando || items.length === 0} className="flex-1 min-h-12 text-base">
+              {guardando ? 'Procesando...' : esMozo ? <><Send size={18} /> Enviar a caja</> : pedido ? 'Aceptar pedido' : 'Procesar venta'}
+            </Boton>
+          </div>
         </footer>
       </section>
 

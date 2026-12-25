@@ -1,12 +1,16 @@
-import { BarChart3, Lock, Receipt, Settings, ShoppingBasket, UtensilsCrossed, Users, Wallet } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { BarChart3, ClipboardList, Lock, Receipt, Settings, ShoppingBasket, UtensilsCrossed, Users, Wallet } from 'lucide-react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { useAppSelector } from './app/hooks';
 import { ToastProvider } from './components/Toast';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { Layout, type TabDef } from './components/Layout';
+import { AvisosMozo } from './components/AvisosMozo';
+import { PedidosCaja } from './components/PedidosCaja';
 import LandingPage from './pages/LandingPage';
 import LoginPage from './pages/LoginPage';
 import NuevaVentaPage from './pages/cajero/NuevaVentaPage';
+import MisPedidosPage from './pages/mozo/MisPedidosPage';
 import VentasPage from './pages/VentasPage';
 import EstadisticasPage from './pages/EstadisticasPage';
 import CierreCajaPage from './pages/CierreCajaPage';
@@ -14,6 +18,7 @@ import GastosPage from './pages/GastosPage';
 import CategoriasProductosPage from './pages/admin/CategoriasProductosPage';
 import UsuariosPage from './pages/admin/UsuariosPage';
 import ConfigPage from './pages/admin/ConfigPage';
+import { EVENTO_CARGA } from './utils/borrador';
 
 const VENTAS: TabDef = { to: '/ventas', icon: Receipt, label: 'Historial de ventas', corto: 'Ventas' };
 const CIERRE: TabDef = { to: '/cierre', icon: Lock, label: 'Cierre de Caja', corto: 'Cierre' };
@@ -21,6 +26,11 @@ const ESTADISTICAS: TabDef = { to: '/estadisticas', icon: BarChart3, label: 'Est
 const GASTOS: TabDef = { to: '/gastos', icon: Wallet, label: 'Gastos y compras', corto: 'Gastos' };
 
 const TABS_CAJERO: TabDef[] = [{ to: '/nueva-venta', icon: ShoppingBasket, label: 'Nueva venta', corto: 'Vender' }, VENTAS];
+
+const TABS_MOZO: TabDef[] = [
+  { to: '/nueva-venta', icon: ShoppingBasket, label: 'Tomar pedido' },
+  { to: '/pedidos', icon: ClipboardList, label: 'Mis pedidos' },
+];
 
 const TABS_JEFE: TabDef[] = [ESTADISTICAS, VENTAS, GASTOS, CIERRE];
 
@@ -34,15 +44,38 @@ const TABS_ADMIN: TabDef[] = [
   { to: '/config', icon: Settings, label: 'Configuración', secundario: true },
 ];
 
+/** Se vuelve a montar cuando se carga un pedido guardado, para partir de sus datos. */
+function Vender() {
+  const [vez, setVez] = useState(0);
+  useEffect(() => {
+    const cargar = () => setVez((n) => n + 1);
+    window.addEventListener(EVENTO_CARGA, cargar);
+    return () => window.removeEventListener(EVENTO_CARGA, cargar);
+  }, []);
+  return <NuevaVentaPage key={vez} />;
+}
+
 function Dashboard() {
   const role = useAppSelector((s) => s.auth.role);
 
   if (role === 'cajero') {
     return (
-      <Layout tabs={TABS_CAJERO}>
+      <Layout tabs={TABS_CAJERO} avisos={<PedidosCaja />}>
         <Routes>
-          <Route path="/nueva-venta" element={<NuevaVentaPage />} />
+          <Route path="/nueva-venta" element={<Vender />} />
           <Route path="/ventas" element={<VentasPage />} />
+          <Route path="*" element={<Navigate to="/nueva-venta" replace />} />
+        </Routes>
+      </Layout>
+    );
+  }
+
+  if (role === 'mozo') {
+    return (
+      <Layout tabs={TABS_MOZO} avisos={<AvisosMozo />}>
+        <Routes>
+          <Route path="/nueva-venta" element={<Vender />} />
+          <Route path="/pedidos" element={<MisPedidosPage />} />
           <Route path="*" element={<Navigate to="/nueva-venta" replace />} />
         </Routes>
       </Layout>
@@ -82,6 +115,7 @@ function Dashboard() {
 
 const HOME_BY_ROLE: Record<string, string> = {
   cajero: '/nueva-venta',
+  mozo: '/nueva-venta',
   jefe: '/estadisticas',
   admin: '/estadisticas',
 };

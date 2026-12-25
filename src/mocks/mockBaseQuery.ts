@@ -206,42 +206,85 @@ export const mockBaseQuery: BaseQueryFn<ApiArgs, unknown, { status: number; data
     }
 
     // ── VENTAS ──
+    const detallar = (items: any[]) =>
+      items.map((i) => {
+        const p = db.productos.find((x) => x.id === i.productId)!;
+        return { ...i, producto: p.nombre, precio: p.precio, categoryId: p.categoryId, control: p.control ?? null, categoria: db.categorias.find((c) => c.id === p.categoryId)?.nombre };
+      });
+    const vender = (id: string, mozo: string | null) => {
+      const tipo: 'boleta' | 'factura' = body.tipoComprobante === 'factura' ? 'factura' : 'boleta';
+      const cfg = db.config[tipo];
+      const n = cfg.correlativo || 1;
+      cfg.correlativo = n + 1;
+      const venta = {
+        id,
+        numeroComprobante: `${cfg.serie}-${String(n).padStart(6, '0')}`,
+        tipoComprobante: tipo,
+        metodoPago: body.metodoPago,
+        pagos: body.metodoPago === 'mixto' ? body.pagos : null,
+        igv: db.config.sistema.igv ?? 18,
+        delivery: !!body.delivery,
+        deliveryDireccion: body.deliveryDireccion,
+        deliveryReferencia: body.deliveryReferencia,
+        deliveryContacto: body.deliveryContacto,
+        deliveryNombre: body.deliveryNombre,
+        clienteDocumento: body.clienteDocumento,
+        clienteNombre: body.clienteNombre,
+        clienteRazonSocial: body.clienteRazonSocial,
+        cajero: session.username,
+        mozo,
+        sunatEstado: 'PENDIENTE',
+        items: detallar(body.items),
+        total: Number(body.total),
+        createdAt: new Date().toISOString(),
+      };
+      db.ventas.push(venta);
+      persist();
+      return { data: { ok: true, id, numeroComprobante: venta.numeroComprobante, venta: structuredClone(venta) } };
+    };
+    if (session.role === 'mozo' && ['ventas', 'gastos'].includes(parts[0])) return err(403, { message: 'No tienes permisos para realizar esta acción' });
+
+    // ── PEDIDOS DEL MOZO ──
+    if (parts[0] === 'pedidos') {
+      const ahora = new Date().toISOString();
+      const contenido = () => {
+        const { items, total, mesa, enviar, ...datos } = body;
+        return { mesa: mesa || null, datos, items: detallar(items), total, estado: enviar ? ('enviado' as const) : ('tomado' as const), enviadoAt: enviar ? ahora : null, ...(enviar && { motivoDevolucion: null }) };
+      };
+      if (parts[1] === 'mios') {
+        return { data: structuredClone(db.pedidos.filter((p) => p.username === session.username && (p.estado !== 'en_caja' || fechaLima(p.createdAt) === fechaLima())).reverse()) };
+      }
+      if (parts[1] === 'pendientes') return { data: structuredClone(db.pedidos.filter((p) => p.estado === 'enviado')) };
+      if (method === 'POST' && parts.length === 1) {
+        const mozo = db.usuarios.find((u) => u.username === session.username)!.nombre;
+        db.pedidos.push({ id: uid(), mozo, username: session.username, createdAt: ahora, ...contenido() });
+        persist();
+        return { data: { ok: true } };
+      }
+      const accion = method === 'PUT' ? 'editar' : parts[2];
+      const desde = ['aceptar', 'devolver', 'recuperar'].includes(accion) ? 'enviado' : 'tomado';
+      const p = db.pedidos.find((x) => x.id === parts[1]);
+      if (p?.estado !== desde) return err(409, { message: 'El pedido ya cambió de estado. Revisa la lista' });
+      if (accion === 'aceptar') {
+        if (cerrada(fechaLima())) return errCerrada();
+        p.estado = 'en_caja';
+        return vender(p.id, p.mozo);
+      }
+      if (accion === 'editar') Object.assign(p, contenido());
+      if (accion === 'enviar') Object.assign(p, { estado: 'enviado', enviadoAt: ahora, motivoDevolucion: null });
+      if (accion === 'recuperar') Object.assign(p, { estado: 'tomado', enviadoAt: null });
+      if (accion === 'devolver') Object.assign(p, { estado: 'tomado', enviadoAt: null, motivoDevolucion: body.motivo });
+      if (accion === 'cancelar') db.pedidos = db.pedidos.filter((x) => x !== p);
+      persist();
+      return { data: { ok: true } };
+    }
+
     if (parts[0] === 'ventas') {
       if (method === 'GET' && parts.length === 1) return { data: db.ventas.filter((v) => !v.anuladaAt) };
       if (method === 'GET' && parts[1] === 'anuladas') return { data: db.ventas.filter((v) => v.anuladaAt) };
       if (method === 'POST' && parts.length === 1) {
         if (cerrada(fechaLima())) return errCerrada();
-        const tipo: 'boleta' | 'factura' = body.tipoComprobante === 'factura' ? 'factura' : 'boleta';
-        const cfg = db.config[tipo];
-        const n = cfg.correlativo || 1;
-        cfg.correlativo = n + 1;
-        const venta = {
-          id: uid(),
-          numeroComprobante: `${cfg.serie}-${String(n).padStart(6, '0')}`,
-          tipoComprobante: tipo,
-          metodoPago: body.metodoPago,
-          pagos: body.metodoPago === 'mixto' ? body.pagos : null,
-          igv: db.config.sistema.igv ?? 18,
-          delivery: !!body.delivery,
-          deliveryDireccion: body.deliveryDireccion,
-          deliveryReferencia: body.deliveryReferencia,
-          deliveryContacto: body.deliveryContacto,
-          deliveryNombre: body.deliveryNombre,
-          clienteDocumento: body.clienteDocumento,
-          clienteNombre: body.clienteNombre,
-          clienteRazonSocial: body.clienteRazonSocial,
-          cajero: session.username,
-          sunatEstado: 'PENDIENTE',
-          items: body.items.map((i: any) => {
-            const p = db.productos.find((x) => x.id === i.productId)!;
-            return { ...i, producto: p.nombre, precio: p.precio, categoryId: p.categoryId, control: p.control ?? null, categoria: db.categorias.find((c) => c.id === p.categoryId)?.nombre };
-          }),
-          total: Number(body.total),
-          createdAt: new Date().toISOString(),
-        };
-        db.ventas.push(venta);
-        persist();
-        return { data: { ok: true, id: venta.id, numeroComprobante: venta.numeroComprobante, venta } };
+        return vender(uid(), null);
       }
       if (method === 'POST' && parts[2] === 'anular') {
         if (!requireAdminOrJefe()) return err(403, { detail: 'No tienes permisos para anular ventas' });
@@ -321,7 +364,7 @@ export const mockBaseQuery: BaseQueryFn<ApiArgs, unknown, { status: number; data
     // ── CONFIG ──
     if (parts[0] === 'config') {
       const tipo = parts[1];
-      if (method === 'GET') return { data: db.config[tipo as keyof typeof db.config] || {} };
+      if (method === 'GET') return { data: structuredClone(db.config[tipo as keyof typeof db.config] || {}) };
       if (method === 'PUT') {
         if (!requireAdmin()) return err(403, { detail: 'Solo el administrador puede realizar esta acción' });
         db.config[tipo as keyof typeof db.config] = body;

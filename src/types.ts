@@ -1,4 +1,4 @@
-export type Rol = 'admin' | 'jefe' | 'cajero';
+export type Rol = 'admin' | 'jefe' | 'cajero' | 'mozo';
 
 export interface Usuario {
   id: string;
@@ -55,6 +55,8 @@ export interface Venta {
   clienteNombre?: string;
   clienteRazonSocial?: string;
   cajero?: string;
+  /** Mozo que tomó el pedido; vacío si se vendió directo en caja. */
+  mozo?: string | null;
   sunatEstado: string;
   items: VentaItem[];
   total: number;
@@ -70,6 +72,27 @@ export type NuevaVenta = Pick<Venta, 'tipoComprobante' | 'metodoPago' | 'deliver
   Partial<Pick<Venta, 'deliveryDireccion' | 'deliveryContacto' | 'clienteDocumento' | 'clienteNombre' | 'pagos'>> & {
     items: { productId: string; cantidad: number }[];
   };
+
+export type EstadoPedido = 'tomado' | 'enviado' | 'en_caja';
+
+/** Pedido que toma un mozo. Al aceptarlo en caja se convierte en una venta. */
+export interface Pedido {
+  id: string;
+  estado: EstadoPedido;
+  mesa?: string | null;
+  mozo: string;
+  datos: Omit<NuevaVenta, 'items' | 'total' | 'pagos'> & { pagos?: PagoVenta[] | null };
+  items: VentaItem[];
+  total: number;
+  motivoDevolucion?: string | null;
+  enviadoAt?: string | null;
+  createdAt: string;
+}
+
+export interface GuardarPedido extends NuevaVenta {
+  mesa?: string;
+  enviar: boolean;
+}
 
 export interface Gasto {
   id: string;

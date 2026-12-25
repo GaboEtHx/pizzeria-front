@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useAnularVentaMutation, useGetConfigQuery, useGetVentasAnuladasQuery, useGetVentasQuery } from '../services/api';
 import { useAppSelector } from '../app/hooks';
 import { Ban, Bike, ChevronRight, Eye, Search } from 'lucide-react';
-import { Boton, BotonIcono, Opciones, Titulo, Vacio, campo, etiqueta, tarjeta } from '../components/ui';
+import { Boton, BotonIcono, Opciones, Origen, Titulo, Vacio, campo, etiqueta, tarjeta } from '../components/ui';
 import { useCabeTabla } from '../utils/pantalla';
 import { Modal, Spinner } from '../components/Modal';
 import { VentaDetalle } from '../components/VentaDetalle';
@@ -57,7 +57,8 @@ export default function VentasPage() {
           !q ||
           v.numeroComprobante.toLowerCase().includes(q) ||
           (v.clienteNombre || '').toLowerCase().includes(q) ||
-          (v.cajero || '').toLowerCase().includes(q),
+          (v.cajero || '').toLowerCase().includes(q) ||
+          (v.mozo || '').toLowerCase().includes(q),
       )
       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   }, [ventas, filtro, busqueda]);
@@ -129,7 +130,7 @@ export default function VentasPage() {
           onChange={(e) => setBusqueda(e.target.value)}
           type="search"
           aria-label="Buscar ventas"
-          placeholder="Comprobante, cliente o cajero"
+          placeholder="Comprobante, cliente, cajero o mozo"
           className={`${campo} pl-10`}
         />
       </div>
@@ -164,12 +165,18 @@ export default function VentasPage() {
                 <tr key={v.id} className="border-b border-slate-100 last:border-0 hover:bg-realce">
                   <td className="px-4 py-2 font-semibold text-slate-800 whitespace-nowrap">
                     {v.numeroComprobante}
-                    {v.delivery && <span className="block mt-0.5">{etiquetaDelivery}</span>}
+                    <span className="flex gap-1 mt-0.5">
+                      <Origen mozo={v.mozo} />
+                      {v.delivery && etiquetaDelivery}
+                    </span>
                   </td>
                   <td className="px-4 py-2 text-slate-600 whitespace-nowrap">{fechaHora(v.createdAt)}</td>
                   <td className="px-4 py-2 text-slate-700">{v.clienteNombre || '—'}</td>
                   <td className="px-4 py-2 text-slate-600">{nombreMetodo(v.metodoPago)}</td>
-                  <td className="px-4 py-2 text-slate-600 hidden lg:table-cell">{v.cajero || '—'}</td>
+                  <td className="px-4 py-2 text-slate-600 hidden lg:table-cell">
+                    {v.cajero || '—'}
+                    {v.mozo && <span className="block text-xs text-slate-500">Mozo: {v.mozo}</span>}
+                  </td>
                   <td className="px-4 py-2 text-right font-bold text-slate-900 whitespace-nowrap">{m(v.total)}</td>
                   <td className="px-2 py-1 text-right whitespace-nowrap">
                     <BotonIcono label={`Ver ${v.numeroComprobante}`} tono="azul" onClick={() => setDetalle(v)}>
@@ -205,7 +212,10 @@ export default function VentasPage() {
                       {fechaHora(v.createdAt)}
                       {v.cajero && `, ${v.cajero}`}
                     </span>
-                    {v.delivery && etiquetaDelivery}
+                    <span className="flex gap-1 shrink-0">
+                      {v.delivery && etiquetaDelivery}
+                      <Origen mozo={v.mozo} />
+                    </span>
                   </span>
                 </span>
                 {!conBotonAnular && <ChevronRight size={18} className="text-slate-400 shrink-0" />}

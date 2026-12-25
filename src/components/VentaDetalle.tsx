@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { CheckCircle2, Download, Printer, Share2, X } from 'lucide-react';
+import { CheckCircle2, Download, Printer, Settings2, Share2, X } from 'lucide-react';
 import { useGetConfigQuery } from '../services/api';
 import type { Venta } from '../types';
 import { descargarComprobante, imprimirComprobante, prepararPdf } from '../utils/comprobantePdf';
+import { imprimirDirecto } from '../utils/impresionDirecta';
 import { desglosarIgv, fechaHora, mensajeError, nombreMetodo, pagosDe } from '../utils/formato';
 import { esMovil } from '../utils/pantalla';
-import { Boton, BotonIcono } from './ui';
+import { Boton, BotonIcono, Origen } from './ui';
 import { Modal } from './Modal';
 import { useToast } from './Toast';
 
@@ -45,6 +46,14 @@ function Contenido({ venta: v, onClose, recienCreada }: { venta: Venta; onClose:
     }
   };
 
+  /** Directo a la predeterminada. Sin el programa instalado, abre la ventana del navegador. */
+  const imprimir: typeof descargarComprobante = async (...datos) => {
+    const impresora = await imprimirDirecto(...datos);
+    if (impresora) return toast(`Enviado a ${impresora}`);
+    toast('Esta PC no tiene la impresión directa. Se abrió la ventana del navegador');
+    await imprimirComprobante(...datos);
+  };
+
   const Dato = ({ k, valor }: { k: string; valor?: string }) =>
     valor ? (
       <div className="flex justify-between gap-4 text-sm py-0.5">
@@ -61,7 +70,8 @@ function Contenido({ venta: v, onClose, recienCreada }: { venta: Venta; onClose:
       <div className="flex items-start justify-between gap-3 mb-4">
         <div>
           <p className="text-sm text-slate-500">{v.tipoComprobante === 'factura' ? 'Factura' : 'Boleta de venta'}</p>
-          <h3 className="text-xl font-extrabold text-slate-900">{v.numeroComprobante}</h3>
+          <h3 className="text-xl font-extrabold text-slate-900 mb-1">{v.numeroComprobante}</h3>
+          <Origen mozo={v.mozo} />
         </div>
         <BotonIcono label="Cerrar" onClick={onClose} className="-mr-2 -mt-1">
           <X size={20} />
@@ -82,6 +92,7 @@ function Contenido({ venta: v, onClose, recienCreada }: { venta: Venta; onClose:
 
       <Dato k="Fecha" valor={fechaHora(v.createdAt)} />
       <Dato k="Cajero" valor={v.cajero} />
+      <Dato k="Mozo" valor={v.mozo || undefined} />
       <Dato k="Cliente" valor={v.clienteNombre} />
       <Dato k={v.tipoComprobante === 'factura' ? 'RUC' : 'DNI'} valor={v.clienteDocumento} />
       {v.delivery && <Dato k="Entregar en" valor={v.deliveryDireccion} />}
@@ -113,16 +124,21 @@ function Contenido({ venta: v, onClose, recienCreada }: { venta: Venta; onClose:
       ))}
 
       <div className="sticky bottom-[calc(-1.25rem-env(safe-area-inset-bottom))] sm:-bottom-6 -mx-5 sm:-mx-6 px-5 sm:px-6 mt-3 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 -mb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:-mb-6 bg-elevado space-y-2">
+      {!movil && (
+        <Boton disabled={!cfg || ocupado} onClick={() => generar(imprimir)} className="w-full min-h-12 text-base">
+          <Printer size={19} /> Imprimir
+        </Boton>
+      )}
       <div className="grid grid-cols-2 gap-2">
-        <Boton variante={recienCreada ? 'secundario' : 'primario'} disabled={!cfg || ocupado} onClick={() => generar(imprimirComprobante)}>
-          {movil ? <Share2 size={18} /> : <Printer size={18} />} {movil ? 'Compartir' : 'Imprimir'}
+        <Boton variante={movil && !recienCreada ? 'primario' : 'secundario'} disabled={!cfg || ocupado} onClick={() => generar(imprimirComprobante)}>
+          {movil ? <Share2 size={18} /> : <Settings2 size={18} />} <span className="whitespace-nowrap">{movil ? 'Compartir' : 'Elegir impresora'}</span>
         </Boton>
         <Boton variante="secundario" disabled={!cfg || ocupado} onClick={() => generar(descargarComprobante)}>
           <Download size={18} /> <span className="whitespace-nowrap">Descargar PDF</span>
         </Boton>
       </div>
       {recienCreada && (
-        <Boton onClick={onClose} className="w-full">
+        <Boton variante={movil ? 'primario' : 'secundario'} onClick={onClose} className="w-full">
           Nueva venta
         </Boton>
       )}

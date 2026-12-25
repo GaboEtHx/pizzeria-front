@@ -1,4 +1,4 @@
-import type { Categoria, Gasto, Jornada, Producto, Usuario, Venta } from '../types';
+import type { Categoria, Gasto, Jornada, Pedido, Producto, Usuario, Venta } from '../types';
 import {
   BOLETA_CFG_SEED,
   CATEGORIAS_SEED,
@@ -11,7 +11,7 @@ import {
   VENTAS_SEED,
 } from './seedData';
 
-const STORAGE_KEY = 'pz_mock_db_v4';
+const STORAGE_KEY = 'pz_mock_db_v5';
 
 export interface MockDbShape {
   usuarios: Usuario[];
@@ -19,6 +19,7 @@ export interface MockDbShape {
   categorias: Categoria[];
   productos: Producto[];
   ventas: Venta[];
+  pedidos: (Pedido & { username: string })[];
   gastos: Gasto[];
   jornadas: Record<string, Jornada>;
   /** fecha -> masa o bebida -> cantidad puesta ese día */
@@ -34,6 +35,7 @@ function seedFresh(): MockDbShape {
     categorias: structuredClone(CATEGORIAS_SEED),
     productos: structuredClone(PRODUCTOS_SEED),
     ventas: structuredClone(VENTAS_SEED),
+    pedidos: [],
     gastos: structuredClone(GASTOS_SEED),
     jornadas: {},
     ingresos: {},

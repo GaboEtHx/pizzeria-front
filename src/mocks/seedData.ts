@@ -15,6 +15,7 @@ export const USUARIOS_SEED: Usuario[] = [
   { id: uid('u'), nombre: 'Administrador', username: 'admin', rol: 'admin', activo: true, createdAt: new Date().toISOString() },
   { id: uid('u'), nombre: 'Cajero Principal', username: 'cajero', rol: 'cajero', activo: true, createdAt: new Date().toISOString() },
   { id: uid('u'), nombre: 'Jefe de Local', username: 'jefe', rol: 'jefe', activo: true, createdAt: new Date().toISOString() },
+  { id: uid('u'), nombre: 'Mozo de Prueba', username: 'mozo', rol: 'mozo', activo: true, createdAt: new Date().toISOString() },
 ];
 
 // Contraseñas de los usuarios mock (solo existen en el navegador, nunca en un backend real)
@@ -22,6 +23,7 @@ export const PASSWORDS_SEED: Record<string, string> = {
   admin: '1234',
   cajero: '0000',
   jefe: '5678',
+  mozo: '1111',
 };
 
 const CATS_DEF: Array<[string, string]> = [

@@ -17,6 +17,7 @@ const ROL_BADGE: Record<Rol, { bg: string; label: string }> = {
   admin: { bg: 'bg-red-50 text-red-700 border-red-200', label: 'Administrador' },
   jefe: { bg: 'bg-amber-50 text-amber-700 border-amber-200', label: 'Jefe' },
   cajero: { bg: 'bg-blue-50 text-blue-700 border-blue-200', label: 'Cajero' },
+  mozo: { bg: 'bg-emerald-50 text-emerald-700 border-slate-200', label: 'Mozo' },
 };
 
 const CLAVE_MIN = 10;
@@ -195,6 +196,7 @@ export default function UsuariosPage() {
             <span className={etiqueta}>Rol</span>
             <select value={rol} onChange={(e) => setRol(e.target.value as Rol)} className={campo}>
               <option value="cajero">Cajero</option>
+              <option value="mozo">Mozo</option>
               <option value="jefe">Jefe</option>
               <option value="admin">Administrador</option>
             </select>

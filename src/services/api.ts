@@ -15,6 +15,8 @@ import type {
   Usuario,
   Venta,
   NuevaVenta,
+  GuardarPedido,
+  Pedido,
 } from '../types';
 
 const USE_MOCKS = import.meta.env.VITE_USE_MOCKS !== 'false';
@@ -52,7 +54,7 @@ export const api = createApi({
   baseQuery: dynamicBaseQuery,
   // Al volver a una pantalla, recarga si los datos tienen más de 20 s (puede haber ventas de otra caja)
   refetchOnMountOrArgChange: 20,
-  tagTypes: ['Usuarios', 'Categorias', 'Productos', 'Ventas', 'Gastos', 'Jornadas', 'Config', 'Tokens'],
+  tagTypes: ['Usuarios', 'Categorias', 'Productos', 'Ventas', 'Pedidos', 'Gastos', 'Jornadas', 'Config', 'Tokens'],
   endpoints: (builder) => ({
     // ── AUTH ──
     login: builder.mutation<LoginResponse, { username: string; password: string }>({
@@ -135,6 +137,34 @@ export const api = createApi({
     anularVenta: builder.mutation<{ ok: boolean }, { id: string; motivo: string }>({
       query: ({ id, motivo }) => ({ url: `ventas/${id}/anular`, method: 'POST', body: { motivo } }),
       invalidatesTags: ['Ventas', 'Jornadas'],
+    }),
+
+    // ── PEDIDOS DEL MOZO ──
+    getMisPedidos: builder.query<Pedido[], void>({
+      query: () => ({ url: 'pedidos/mios' }),
+      providesTags: ['Pedidos'],
+    }),
+    /** Con id corrige uno que ya existe */
+    guardarPedido: builder.mutation<{ ok: boolean }, { id?: string; data: GuardarPedido }>({
+      query: ({ id, data }) => ({ url: id ? `pedidos/${id}` : 'pedidos', method: id ? 'PUT' : 'POST', body: data }),
+      invalidatesTags: ['Pedidos'],
+    }),
+    accionPedido: builder.mutation<{ ok: boolean }, { id: string; accion: 'enviar' | 'recuperar' | 'cancelar' }>({
+      query: ({ id, accion }) => ({ url: `pedidos/${id}/${accion}`, method: 'POST' }),
+      invalidatesTags: ['Pedidos'],
+    }),
+    /** Los que esperan que caja los acepte */
+    getPedidosPendientes: builder.query<Pedido[], void>({
+      query: () => ({ url: 'pedidos/pendientes' }),
+      providesTags: ['Pedidos'],
+    }),
+    aceptarPedido: builder.mutation<{ ok: boolean; id: string; numeroComprobante: string; venta: Venta }, { id: string; data: NuevaVenta }>({
+      query: ({ id, data }) => ({ url: `pedidos/${id}/aceptar`, method: 'POST', body: data }),
+      invalidatesTags: ['Pedidos', 'Ventas', 'Jornadas', 'Config'],
+    }),
+    devolverPedido: builder.mutation<{ ok: boolean }, { id: string; motivo: string }>({
+      query: ({ id, motivo }) => ({ url: `pedidos/${id}/devolver`, method: 'POST', body: { motivo } }),
+      invalidatesTags: ['Pedidos'],
     }),
 
     // ── GASTOS ──
@@ -228,6 +258,12 @@ export const {
   useCreateVentaMutation,
   useAnularVentaMutation,
   useGetVentasAnuladasQuery,
+  useGetMisPedidosQuery,
+  useGuardarPedidoMutation,
+  useAccionPedidoMutation,
+  useGetPedidosPendientesQuery,
+  useAceptarPedidoMutation,
+  useDevolverPedidoMutation,
   useGetGastosQuery,
   useCreateGastoMutation,
   useUpdateGastoMutation,
