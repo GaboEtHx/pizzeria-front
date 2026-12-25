@@ -10,18 +10,24 @@ import { Boton, BotonIcono, Origen } from './ui';
 import { Modal } from './Modal';
 import { useToast } from './Toast';
 
-const RUC_DE_EJEMPLO = '20123456789';
+interface Props {
+  venta: Venta;
+  onClose: () => void;
+  recienCreada?: boolean;
+  /** Botón final de una venta recién creada. Por defecto "Nueva venta", que solo cierra. */
+  siguiente?: { texto: string; ir: () => void };
+}
 
 /** Detalle de una venta con opciones para imprimir o descargar el comprobante. */
-export function VentaDetalle({ venta, onClose, recienCreada = false }: { venta: Venta | null; onClose: () => void; recienCreada?: boolean }) {
+export function VentaDetalle({ venta, ...resto }: Omit<Props, 'venta'> & { venta: Venta | null }) {
   return (
-    <Modal open={!!venta} onClose={onClose}>
-      {venta && <Contenido venta={venta} onClose={onClose} recienCreada={recienCreada} />}
+    <Modal open={!!venta} onClose={resto.onClose}>
+      {venta && <Contenido venta={venta} {...resto} />}
     </Modal>
   );
 }
 
-function Contenido({ venta: v, onClose, recienCreada }: { venta: Venta; onClose: () => void; recienCreada: boolean }) {
+function Contenido({ venta: v, onClose, recienCreada = false, siguiente }: Props) {
   const { data: cfg } = useGetConfigQuery(v.tipoComprobante);
   const { data: sistema } = useGetConfigQuery('sistema');
   const [ocupado, setOcupado] = useState(false);
@@ -84,12 +90,6 @@ function Contenido({ venta: v, onClose, recienCreada }: { venta: Venta; onClose:
         </p>
       )}
 
-      {cfg?.ruc === RUC_DE_EJEMPLO && (
-        <p className="bg-amber-50 border border-amber-200 text-amber-800 rounded-xl px-3 py-2 text-xs mb-4">
-          El comprobante sale con un RUC de ejemplo. El administrador debe cambiarlo en Configuración.
-        </p>
-      )}
-
       <Dato k="Fecha" valor={fechaHora(v.createdAt)} />
       <Dato k="Cajero" valor={v.cajero} />
       <Dato k="Mozo" valor={v.mozo || undefined} />
@@ -138,8 +138,8 @@ function Contenido({ venta: v, onClose, recienCreada }: { venta: Venta; onClose:
         </Boton>
       </div>
       {recienCreada && (
-        <Boton variante={movil ? 'primario' : 'secundario'} onClick={onClose} className="w-full">
-          Nueva venta
+        <Boton variante={movil ? 'primario' : 'secundario'} onClick={siguiente?.ir || onClose} className="w-full">
+          {siguiente?.texto || 'Nueva venta'}
         </Boton>
       )}
       </div>

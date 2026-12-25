@@ -102,7 +102,7 @@ del proyecto en Railway (pestaña **Database** del servicio MySQL).
 
 - El mozo arma el pedido en la misma pantalla de venta y lo guarda (**Pedido tomado**) o lo manda (**Enviado a caja**). No ve ventas, gastos ni cierres.
 - El cajero lo recibe en la campana **Pedidos** de la cabecera (`components/PedidosCaja.tsx`), con aviso y sonido. La lista se consulta cada 4 segundos.
-- **Aceptar pedido** lo registra como venta y el mozo lo ve como **Pedido en caja**. También se puede editar antes de aceptar o devolver con un motivo.
+- **Aceptar pedido** lo registra como venta, muestra la boleta lista para imprimir y el mozo lo ve como **Pedido en caja**. También se puede editar antes de aceptar o devolver con un motivo.
 - En Ventas cada una lleva la marca **Por Mozo** o **Por Caja**.
 
 ## Impresión

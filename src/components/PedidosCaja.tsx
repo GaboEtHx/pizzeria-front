@@ -3,18 +3,21 @@ import { useNavigate } from 'react-router-dom';
 import { Bell, Bike, Check, ClipboardPen, Undo2, X } from 'lucide-react';
 import { useAppSelector } from '../app/hooks';
 import { useAceptarPedidoMutation, useDevolverPedidoMutation, useGetConfigQuery, useGetPedidosPendientesQuery } from '../services/api';
-import type { Pedido } from '../types';
+import type { Pedido, Venta } from '../types';
 import { cargarEnVenta, leerBorrador } from '../utils/borrador';
 import { METODOS, horaLima, mensajeError, nombreMetodo } from '../utils/formato';
 import { pitido, prepararSonido } from '../utils/sonido';
 import { Boton, BotonIcono, Vacio, campo, etiqueta, tarjeta } from './ui';
 import { Modal } from './Modal';
 import { useToast } from './Toast';
+import { VentaDetalle } from './VentaDetalle';
 
 /** Campana de la cabecera: avisa al cajero de los pedidos de los mozos y permite aceptarlos. */
 export function PedidosCaja() {
   const { data: pedidos = [], isSuccess, isError } = useGetPedidosPendientesQuery(undefined, { pollingInterval: 4000 });
   const [abierto, setAbierto] = useState(false);
+  const [ventaLista, setVentaLista] = useState<Venta | null>(null);
+  const navigate = useNavigate();
   const vistos = useRef<Set<string> | null>(null);
   const toast = useToast();
 
@@ -69,16 +72,30 @@ export function PedidosCaja() {
         ) : (
           <ul className="space-y-3">
             {pedidos.map((p) => (
-              <TarjetaPedido key={p.id + p.enviadoAt} pedido={p} onCerrar={() => setAbierto(false)} />
+              <TarjetaPedido key={p.id + p.enviadoAt} pedido={p} onCerrar={() => setAbierto(false)} onAceptado={setVentaLista} />
             ))}
           </ul>
         )}
       </Modal>
+      {/* La misma pantalla que al vender en caja, para imprimir la boleta al momento */}
+      <VentaDetalle
+        venta={ventaLista}
+        onClose={() => setVentaLista(null)}
+        recienCreada
+        siguiente={{
+          texto: n ? `Ver ${n === 1 ? 'el pedido pendiente' : `los ${n} pedidos pendientes`}` : 'Nueva venta',
+          ir: () => {
+            setVentaLista(null);
+            if (n) setAbierto(true);
+            else navigate('/nueva-venta');
+          },
+        }}
+      />
     </>
   );
 }
 
-function TarjetaPedido({ pedido: p, onCerrar }: { pedido: Pedido; onCerrar: () => void }) {
+function TarjetaPedido({ pedido: p, onCerrar, onAceptado }: { pedido: Pedido; onCerrar: () => void; onAceptado: (v: Venta) => void }) {
   const { data: sistema } = useGetConfigQuery('sistema');
   const { username } = useAppSelector((s) => s.auth);
   const [aceptar, { isLoading: aceptando }] = useAceptarPedidoMutation();
@@ -103,7 +120,8 @@ function TarjetaPedido({ pedido: p, onCerrar }: { pedido: Pedido; onCerrar: () =
           total: p.total,
         },
       }).unwrap();
-      toast(`Venta ${r.numeroComprobante} registrada`);
+      onCerrar();
+      onAceptado(r.venta);
     } catch (e) {
       toast(mensajeError(e), 'err');
     }

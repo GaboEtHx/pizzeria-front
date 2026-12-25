@@ -101,11 +101,6 @@ export function dibujar(doc: Lienzo, v: Venta, cfg: ComprobanteCfg, moneda: stri
   linea();
 
   if (cfg.leyenda) centro(cfg.leyenda);
-  if (v.sunatEstado === 'PENDIENTE') {
-    y += 1.5;
-    fuente(7);
-    centro('Documento interno. Comprobante pendiente de envío a SUNAT.');
-  }
   return y;
 }
 
