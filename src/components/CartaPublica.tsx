@@ -37,7 +37,7 @@ export function CartaPublica() {
             aria-pressed={c.id === actual.id}
             onClick={() => setElegida(c.id)}
             className={`shrink-0 min-h-11 px-4 rounded-full text-sm font-bold border transition-colors ${
-              c.id === actual.id ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-300 hover:border-slate-500'
+              c.id === actual.id ? 'bg-tinta text-sobre-tinta border-tinta' : 'bg-white text-slate-700 border-slate-300 hover:border-slate-500'
             }`}
           >
             {c.icon} {c.nombre}

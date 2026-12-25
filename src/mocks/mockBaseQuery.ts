@@ -288,6 +288,7 @@ export const mockBaseQuery: BaseQueryFn<ApiArgs, unknown, { status: number; data
       if (method === 'GET' && parts.length === 1) return { data: Object.values(db.jornadas).sort((a, b) => b.fecha.localeCompare(a.fecha)) };
       if (method === 'GET' && parts.length === 2) return { data: { fecha: parts[1], jornada: db.jornadas[parts[1]] || null, resumen: resumenDia(db, parts[1]) } };
       if (method === 'POST' && parts[2] === 'cerrar') {
+        if (session.role !== 'jefe') return err(403, { message: 'No tienes permisos para realizar esta acción' });
         if (cerrada(parts[1])) return errCerrada();
         const r = resumenDia(db, parts[1]);
         const efectivoEsperado = redondear(body.fondoInicial + (r.porMetodo.efectivo || 0) - body.gastosEfectivo);

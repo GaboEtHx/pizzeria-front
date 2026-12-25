@@ -7,7 +7,7 @@ export const tarjeta = 'bg-white rounded-2xl border border-slate-200';
 
 const VARIANTES = {
   primario: 'bg-blue-600 hover:bg-blue-700 text-white',
-  secundario: 'bg-white hover:bg-slate-50 text-slate-700 border border-slate-300',
+  secundario: 'bg-white hover:bg-realce text-slate-700 border border-slate-300',
   peligro: 'bg-white hover:bg-red-50 text-red-600 border border-red-200',
   cobrar: 'bg-emerald-600 hover:bg-emerald-700 text-white',
 };
@@ -66,7 +66,7 @@ export function Opciones<T extends string>({
           aria-pressed={valor === o.id}
           onClick={() => onChange(o.id)}
           className={`min-h-10 px-3.5 rounded-lg text-sm font-semibold whitespace-nowrap inline-flex items-center justify-center gap-2 transition-colors ${llenar ? 'flex-1' : 'shrink-0'} ${
-            valor === o.id ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+            valor === o.id ? 'bg-white dark:bg-slate-100 text-blue-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'
           }`}
         >
           {o.texto}

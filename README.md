@@ -52,7 +52,7 @@ src/
     ├── VentasPage.tsx              (historial, compartido por rol)
     ├── EstadisticasPage.tsx        (gráficos, jefe/admin)
     ├── GastosPage.tsx              (gastos/compras del día)
-    ├── CierreCajaPage.tsx          (cuadre de efectivo y cierre del día, todos los roles)
+    ├── CierreCajaPage.tsx          (cuadre de efectivo y cierre del día; cierra solo el jefe, el cajero no la ve)
     └── admin/
         ├── CategoriasProductosPage.tsx
         ├── UsuariosPage.tsx
@@ -102,3 +102,11 @@ del proyecto en Railway (pestaña **Database** del servicio MySQL).
 - Las listas son tablas desde 768 px y tarjetas en pantallas menores.
 - El pedido sin cobrar se conserva en la pestaña (`src/utils/borrador.ts`) y se borra al cobrar o cerrar sesión.
 - Se puede instalar con "Agregar a pantalla de inicio" (`public/manifest.webmanifest`).
+
+## Modo oscuro
+
+- El botón de sol o luna está en la cabecera, en el login y en la página pública. Mientras nadie lo toque, sigue el tema del equipo; la elección se recuerda en cada navegador.
+- Los colores de ambos temas están en `src/index.css`. Las clases de siempre (`bg-white`, `text-slate-800`...) ya cambian solas; no hace falta escribir `dark:`.
+- Para una ventana encima de otra superficie usa `bg-elevado`; para resaltar una fila al pasar el mouse, `hover:bg-realce`; para una opción elegida, `bg-tinta text-sobre-tinta`.
+- Si agregas un tono nuevo de color, decláralo en `src/index.css` y en `tailwind.config.js`; si no, se verá igual en los dos temas.
+- `public/tema.js` aplica el tema antes de cargar la app para que no parpadee en blanco.

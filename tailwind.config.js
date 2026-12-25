@@ -1,3 +1,7 @@
+// Colores definidos en src/index.css, con un valor para cada tema
+const v = (nombre) => `rgb(var(--${nombre}) / <alpha-value>)`;
+const tonos = (color, ...n) => Object.fromEntries(n.map((x) => [x, v(`${color}-${x}`)]));
+
 /** @type {import('tailwindcss').Config} */
 export default {
   darkMode: 'class',
@@ -14,6 +18,39 @@ export default {
       },
       fontFamily: {
         sans: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', '-apple-system', 'sans-serif'],
+      },
+      // Solo los tonos que cambian en modo oscuro; el resto sigue siendo el de Tailwind
+      backgroundColor: {
+        white: v('f-white'),
+        slate: tonos('f-slate', 50, 100, 200),
+        blue: tonos('f-blue', 50, 100),
+        red: tonos('f-red', 50, 100),
+        amber: tonos('f-amber', 50, 100),
+        emerald: tonos('f-emerald', 50, 600, 700),
+        green: tonos('f-green', 600),
+        elevado: v('elevado'),
+        realce: v('realce'),
+        tinta: { DEFAULT: v('tinta'), fuerte: v('tinta-fuerte') },
+      },
+      gradientColorStops: {
+        blue: tonos('f-blue', 50),
+        amber: tonos('f-amber', 50),
+      },
+      borderColor: {
+        slate: tonos('b-slate', 100, 200, 300, 500),
+        blue: tonos('b-blue', 100, 200, 600),
+        red: tonos('b-red', 200),
+        amber: tonos('b-amber', 200),
+        emerald: tonos('b-emerald', 600),
+        tinta: v('tinta'),
+      },
+      textColor: {
+        slate: tonos('t-slate', 400, 500, 600, 700, 800, 900),
+        blue: tonos('t-blue', 600, 700),
+        red: tonos('t-red', 600, 700, 800),
+        amber: tonos('t-amber', 600, 700, 800),
+        emerald: tonos('t-emerald', 700, 800),
+        'sobre-tinta': v('sobre-tinta'),
       },
       colors: {
         // Misma paleta oficial del sistema original (inspirada en el logo)

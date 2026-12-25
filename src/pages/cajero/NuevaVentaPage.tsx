@@ -246,7 +246,7 @@ export default function NuevaVentaPage() {
                     window.scrollTo(0, 0);
                   }}
                   className={`shrink-0 min-h-10 px-3.5 rounded-full text-sm font-semibold border transition-colors ${
-                    categoria === c.id ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-300'
+                    categoria === c.id ? 'bg-tinta text-sobre-tinta border-tinta' : 'bg-white text-slate-700 border-slate-300'
                   }`}
                 >
                   {c.icon} {c.nombre.replace(/^Pizzas\s+/i, '')}
@@ -346,7 +346,7 @@ export default function NuevaVentaPage() {
                           value={item.cantidad}
                           onFocus={(e) => e.target.select()}
                           onChange={(e) => changeCantidad(idx, parseInt(e.target.value) || 1)}
-                          className="w-10 h-11 text-center text-sm font-bold focus:outline-none focus:bg-blue-50 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+                          className="w-10 h-11 bg-transparent text-center text-sm font-bold focus:outline-none focus:bg-blue-50 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
                         />
                         <BotonIcono label="Uno más" onClick={() => changeCantidad(idx, item.cantidad + 1)} className="rounded-none">
                           <Plus size={18} />

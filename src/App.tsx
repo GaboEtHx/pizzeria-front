@@ -20,7 +20,7 @@ const CIERRE: TabDef = { to: '/cierre', icon: Lock, label: 'Cierre de Caja', cor
 const ESTADISTICAS: TabDef = { to: '/estadisticas', icon: BarChart3, label: 'Estadísticas' };
 const GASTOS: TabDef = { to: '/gastos', icon: Wallet, label: 'Gastos y compras', corto: 'Gastos' };
 
-const TABS_CAJERO: TabDef[] = [{ to: '/nueva-venta', icon: ShoppingBasket, label: 'Nueva venta', corto: 'Vender' }, VENTAS, CIERRE];
+const TABS_CAJERO: TabDef[] = [{ to: '/nueva-venta', icon: ShoppingBasket, label: 'Nueva venta', corto: 'Vender' }, VENTAS];
 
 const TABS_JEFE: TabDef[] = [ESTADISTICAS, VENTAS, GASTOS, CIERRE];
 
@@ -43,7 +43,6 @@ function Dashboard() {
         <Routes>
           <Route path="/nueva-venta" element={<NuevaVentaPage />} />
           <Route path="/ventas" element={<VentasPage />} />
-          <Route path="/cierre" element={<CierreCajaPage />} />
           <Route path="*" element={<Navigate to="/nueva-venta" replace />} />
         </Routes>
       </Layout>

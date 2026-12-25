@@ -33,7 +33,7 @@ export function Modal({
   if (!open) return null;
   return (
     <div
-      className="fixed inset-0 bg-slate-900/50 z-[60] flex items-end sm:items-center justify-center sm:p-4"
+      className="fixed inset-0 bg-slate-900/50 dark:bg-black/70 z-[60] flex items-end sm:items-center justify-center sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -43,7 +43,7 @@ export function Modal({
         tabIndex={-1}
         role="dialog"
         aria-modal="true"
-        className={`hoja bg-white shadow-2xl w-full rounded-t-3xl sm:rounded-2xl outline-none ${
+        className={`hoja bg-elevado shadow-2xl w-full rounded-t-3xl sm:rounded-2xl outline-none ${
           wide ? 'sm:max-w-2xl' : 'sm:max-w-lg'
         } p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] max-h-[92dvh] overflow-y-auto overscroll-contain`}
       >

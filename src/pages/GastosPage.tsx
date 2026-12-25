@@ -123,7 +123,7 @@ export default function GastosPage() {
             </thead>
             <tbody>
               {delDia.map((g) => (
-                <tr key={g.id} className="border-b border-slate-100 last:border-0 hover:bg-slate-50">
+                <tr key={g.id} className="border-b border-slate-100 last:border-0 hover:bg-realce">
                   <td className="px-4 py-2 text-slate-600">{g.hora}</td>
                   <td className="px-4 py-2 font-semibold text-slate-800">{g.insumo}</td>
                   <td className="px-4 py-2 text-slate-600">{g.cantidad || '—'}</td>

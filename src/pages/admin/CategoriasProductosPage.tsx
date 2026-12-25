@@ -145,7 +145,7 @@ export default function CategoriasProductosPage() {
               aria-pressed={filtro === c.id}
               onClick={() => setFiltro(c.id)}
               className={`shrink-0 min-h-10 px-3.5 rounded-full text-sm font-semibold border transition-colors ${
-                filtro === c.id ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-300'
+                filtro === c.id ? 'bg-tinta text-sobre-tinta border-tinta' : 'bg-white text-slate-700 border-slate-300'
               }`}
             >
               {c.icon} {c.nombre.replace(/^Pizzas\s+/i, '')}
@@ -186,7 +186,7 @@ export default function CategoriasProductosPage() {
             {prods.length === 0 ? (
               <Vacio>Sin productos en esta categoría</Vacio>
             ) : (
-              <ul className="grid sm:grid-cols-2 pc:grid-cols-3 gap-px bg-slate-100">
+              <ul className="grid sm:grid-cols-2 pc:grid-cols-3 gap-px bg-slate-100 dark:bg-slate-50">
                 {prods.map((p) => (
                   <li key={p.id} className="flex items-center bg-white pl-4 pr-1 py-1">
                     <div className="min-w-0 flex-1">

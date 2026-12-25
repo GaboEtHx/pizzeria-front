@@ -4,8 +4,27 @@ import { useGetConfigQuery, useGetVentasQuery } from '../services/api';
 import { nombreMetodo, pagosDe } from '../utils/formato';
 import { Titulo, tarjeta } from '../components/ui';
 import { Spinner } from '../components/Modal';
+import { useOscuro } from '../utils/tema';
 
-const COLORS = ['#1d4ed8', '#d97706', '#dc2626', '#059669', '#7c3aed'];
+// Recharts no usa clases: sus colores se eligen aquí. En oscuro son más claros para que resalten.
+const CLARO = {
+  series: ['#1d4ed8', '#d97706', '#dc2626', '#059669', '#7c3aed'],
+  fondo: '#ffffff',
+  ventana: '#ffffff',
+  rejilla: '#f1f5f9',
+  eje: '#64748b',
+  texto: '#1e293b',
+  cursor: '#f1f5f9',
+};
+const OSCURO: typeof CLARO = {
+  series: ['#60a5fa', '#fbbf24', '#f87171', '#34d399', '#a78bfa'],
+  fondo: '#172033',
+  ventana: '#1d2840',
+  rejilla: '#2d3a55',
+  eje: '#a0aec4',
+  texto: '#e4eaf2',
+  cursor: '#202b43',
+};
 
 function startOf(period: 'hoy' | 'semana' | 'mes' | 'anio') {
   const d = new Date();
@@ -25,6 +44,12 @@ export default function EstadisticasPage() {
   const { data: ventas = [], isLoading } = useGetVentasQuery();
   const { data: sistemaCfg } = useGetConfigQuery('sistema');
   const currency = sistemaCfg?.currency || 'S/';
+  const c = useOscuro() ? OSCURO : CLARO;
+  const ventana = {
+    contentStyle: { background: c.ventana, border: `1px solid ${c.rejilla}`, borderRadius: 12 },
+    labelStyle: { color: c.texto },
+    itemStyle: { color: c.texto },
+  };
 
   const stats = useMemo(() => {
     const now = new Date();
@@ -111,11 +136,11 @@ export default function EstadisticasPage() {
           <h3 className="font-bold text-slate-800 mb-4">Ventas últimos 7 días</h3>
           <ResponsiveContainer width="100%" height={240}>
             <BarChart data={stats.dias} margin={{ top: 4, right: 4, bottom: 0, left: -12 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-              <XAxis dataKey="label" tick={{ fontSize: 12 }} />
-              <YAxis tick={{ fontSize: 12 }} />
-              <Tooltip formatter={(v: number) => [`${currency} ${v.toFixed(2)}`, 'Total']} />
-              <Bar dataKey="total" fill="#1d4ed8" radius={[6, 6, 0, 0]} />
+              <CartesianGrid strokeDasharray="3 3" stroke={c.rejilla} />
+              <XAxis dataKey="label" stroke={c.eje} tick={{ fontSize: 12, fill: c.eje }} />
+              <YAxis stroke={c.eje} tick={{ fontSize: 12, fill: c.eje }} />
+              <Tooltip {...ventana} cursor={{ fill: c.cursor }} formatter={(v: number) => [`${currency} ${v.toFixed(2)}`, 'Total']} />
+              <Bar dataKey="total" fill={c.series[0]} radius={[6, 6, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -123,7 +148,7 @@ export default function EstadisticasPage() {
         <div className={`${tarjeta} p-4 min-w-0`}>
           <h3 className="font-bold text-slate-800 mb-4">Top 5 productos más vendidos</h3>
           {stats.topProductos.length === 0 ? (
-            <p className="text-sm text-slate-400 py-10 text-center">Aún no hay ventas registradas</p>
+            <p className="text-sm text-slate-500 py-10 text-center">Aún no hay ventas registradas</p>
           ) : (
             <div className="space-y-2.5">
               {stats.topProductos.map((p, i) => (
@@ -151,13 +176,13 @@ export default function EstadisticasPage() {
           <h3 className="font-bold text-slate-800 mb-4">Delivery vs. Local</h3>
           <ResponsiveContainer width="100%" height={220}>
             <PieChart>
-              <Pie data={stats.deliveryVsLocal} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={70} label>
+              <Pie data={stats.deliveryVsLocal} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={70} stroke={c.fondo} label>
                 {stats.deliveryVsLocal.map((_, i) => (
-                  <Cell key={i} fill={COLORS[i % COLORS.length]} />
+                  <Cell key={i} fill={c.series[i % c.series.length]} />
                 ))}
               </Pie>
               <Legend />
-              <Tooltip />
+              <Tooltip {...ventana} />
             </PieChart>
           </ResponsiveContainer>
         </div>
@@ -166,13 +191,13 @@ export default function EstadisticasPage() {
           <h3 className="font-bold text-slate-800 mb-4">Distribución por método de pago</h3>
           <ResponsiveContainer width="100%" height={220}>
             <PieChart>
-              <Pie data={stats.porMetodo} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={70} label>
+              <Pie data={stats.porMetodo} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={70} stroke={c.fondo} label>
                 {stats.porMetodo.map((_, i) => (
-                  <Cell key={i} fill={COLORS[i % COLORS.length]} />
+                  <Cell key={i} fill={c.series[i % c.series.length]} />
                 ))}
               </Pie>
               <Legend />
-              <Tooltip formatter={(v: number) => `${currency} ${v.toFixed(2)}`} />
+              <Tooltip {...ventana} formatter={(v: number) => `${currency} ${v.toFixed(2)}`} />
             </PieChart>
           </ResponsiveContainer>
         </div>

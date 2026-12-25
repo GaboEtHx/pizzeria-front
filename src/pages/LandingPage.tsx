@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { BotonTema } from '../components/BotonTema';
 import { CartaPublica } from '../components/CartaPublica';
 import { HORARIO, useAbierto } from '../utils/horario';
 
@@ -39,9 +40,9 @@ export default function LandingPage() {
   const abierto = useAbierto();
 
   return (
-    <div className="min-h-screen bg-white text-slate-800">
+    <div className="min-h-screen bg-white dark:bg-slate-50 text-slate-800">
       {/* ── Navbar ───────────────────────────────────────────── */}
-      <header className="sticky top-0 z-50 bg-white/85 backdrop-blur-md border-b border-slate-200/70">
+      <header className="sticky top-0 z-50 bg-white/85 dark:bg-slate-50/85 backdrop-blur-md border-b border-slate-200/70">
         <div className="h-1 w-full bg-gradient-to-r from-blue-600 via-amber-400 to-red-500" />
         <nav className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           <a href="#top" className="flex items-center gap-2.5 shrink-0">
@@ -60,6 +61,7 @@ export default function LandingPage() {
           </div>
 
           <div className="flex items-center gap-2">
+            <BotonTema />
             <Link
               to="/login"
               className="hidden sm:inline-flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold px-4 py-2 rounded-xl transition-all shadow-sm hover:shadow"
@@ -85,7 +87,7 @@ export default function LandingPage() {
                 key={l.href}
                 href={l.href}
                 onClick={() => setMenuOpen(false)}
-                className="px-2 py-2.5 rounded-lg text-sm font-semibold text-slate-600 hover:bg-slate-50"
+                className="px-2 py-2.5 rounded-lg text-sm font-semibold text-slate-600 hover:bg-realce"
               >
                 {l.label}
               </a>
@@ -114,7 +116,7 @@ export default function LandingPage() {
             </span>
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight text-slate-900 leading-[1.05]">
               Fresca, abundante y{' '}
-              <span className="bg-gradient-to-r from-blue-600 via-amber-500 to-red-600 bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-blue-600 via-amber-500 to-red-600 dark:from-blue-400 dark:via-amber-400 dark:to-red-400 bg-clip-text text-transparent">
                 crujiente desde 2005
               </span>
             </h1>
@@ -126,7 +128,7 @@ export default function LandingPage() {
             <div className="mt-8 flex flex-wrap gap-3">
               <a
                 href="#menu"
-                className="inline-flex items-center gap-2 bg-slate-900 hover:bg-slate-800 text-white font-bold px-6 py-3.5 rounded-xl transition-all shadow-sm hover:shadow"
+                className="inline-flex items-center gap-2 bg-tinta hover:bg-tinta-fuerte text-sobre-tinta font-bold px-6 py-3.5 rounded-xl transition-all shadow-sm hover:shadow"
               >
                 Ver el menú 🍕
               </a>
@@ -134,7 +136,7 @@ export default function LandingPage() {
                 href={MAPS_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 bg-white hover:bg-slate-50 text-slate-700 font-bold px-6 py-3.5 rounded-xl border border-slate-200 transition-all"
+                className="inline-flex items-center gap-2 bg-white hover:bg-realce text-slate-700 font-bold px-6 py-3.5 rounded-xl border border-slate-200 transition-all"
               >
                 📍 Cómo llegar
               </a>
@@ -156,14 +158,14 @@ export default function LandingPage() {
                 <img src="/brand/logo-wordmark.png" alt="Pizzería Gabriel" className="w-4/5 object-contain" />
               </div>
             </div>
-            <div className="absolute -bottom-4 -left-4 bg-white rounded-2xl shadow-xl border border-slate-100 px-4 py-3 flex items-center gap-2.5">
+            <div className="absolute -bottom-4 -left-4 bg-elevado rounded-2xl shadow-xl border border-slate-100 dark:border-slate-200 px-4 py-3 flex items-center gap-2.5">
               <span className="text-2xl">⭐</span>
               <div className="leading-tight">
                 <div className="text-sm font-black text-slate-800">86% recomendado</div>
                 <div className="text-[11px] text-slate-400 font-medium">7 opiniones en Google</div>
               </div>
             </div>
-            <div className="absolute -top-4 -right-4 bg-white rounded-2xl shadow-xl border border-slate-100 px-4 py-3 flex items-center gap-2.5">
+            <div className="absolute -top-4 -right-4 bg-elevado rounded-2xl shadow-xl border border-slate-100 dark:border-slate-200 px-4 py-3 flex items-center gap-2.5">
               <span className="text-2xl">🕒</span>
               <div className="leading-tight">
                 <div className="text-sm font-black text-slate-800">{abierto ? 'Abierto ahora' : 'Cerrado por ahora'}</div>
@@ -175,7 +177,7 @@ export default function LandingPage() {
       </section>
 
       {/* ── Nosotros ─────────────────────────────────────────── */}
-      <section id="nosotros" className="py-20 bg-slate-50 scroll-mt-16">
+      <section id="nosotros" className="py-20 bg-slate-50 dark:bg-white scroll-mt-16">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <div className="grid lg:grid-cols-2 gap-12 items-center mb-16">
             <div>
@@ -203,7 +205,7 @@ export default function LandingPage() {
             {FEATURES.map((f) => (
               <div
                 key={f.title}
-                className="bg-white rounded-2xl border border-slate-200/80 p-6 hover:shadow-lg hover:-translate-y-0.5 transition-all"
+                className="bg-white dark:bg-elevado rounded-2xl border border-slate-200/80 p-6 hover:shadow-lg hover:-translate-y-0.5 transition-all"
               >
                 <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-50 to-amber-50 flex items-center justify-center text-2xl mb-4">
                   {f.icon}
@@ -230,7 +232,7 @@ export default function LandingPage() {
       </section>
 
       {/* ── Contacto ─────────────────────────────────────────── */}
-      <section id="contacto" className="py-20 bg-slate-900 text-white scroll-mt-16">
+      <section id="contacto" className="py-20 bg-slate-900 dark:border-t border-slate-200 text-white scroll-mt-16">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 grid lg:grid-cols-2 gap-12 items-center">
           <div>
             <span className="text-xs font-bold uppercase tracking-wider text-amber-400">Visítanos</span>
@@ -262,7 +264,7 @@ export default function LandingPage() {
               href={MAPS_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-6 inline-flex items-center gap-2 bg-white text-slate-900 font-bold text-sm px-5 py-2.5 rounded-xl hover:bg-slate-100 transition-all"
+              className="mt-6 inline-flex items-center gap-2 bg-[#fff] text-[#0f172a] font-bold text-sm px-5 py-2.5 rounded-xl hover:bg-[#e2e8f0] transition-all"
             >
               Ver en Google Maps →
             </a>

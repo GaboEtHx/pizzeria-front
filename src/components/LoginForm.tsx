@@ -47,7 +47,7 @@ export function LoginForm() {
           🍕
         </div>
         <h2 className="text-xl font-black text-slate-800 tracking-tight">Acceso al sistema</h2>
-        <p className="text-slate-400 text-xs font-medium mt-1">Panel interno · Solo personal autorizado</p>
+        <p className="text-slate-500 text-xs font-medium mt-1">Panel interno · Solo personal autorizado</p>
       </div>
 
       {error && (

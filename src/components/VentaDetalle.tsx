@@ -112,7 +112,7 @@ function Contenido({ venta: v, onClose, recienCreada }: { venta: Venta; onClose:
         <Dato key={p.metodo} k={`Pago ${nombreMetodo(p.metodo).toLowerCase()}`} valor={m(p.monto)} />
       ))}
 
-      <div className="sticky bottom-[calc(-1.25rem-env(safe-area-inset-bottom))] sm:-bottom-6 -mx-5 sm:-mx-6 px-5 sm:px-6 mt-3 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 -mb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:-mb-6 bg-white space-y-2">
+      <div className="sticky bottom-[calc(-1.25rem-env(safe-area-inset-bottom))] sm:-bottom-6 -mx-5 sm:-mx-6 px-5 sm:px-6 mt-3 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 -mb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:-mb-6 bg-elevado space-y-2">
       <div className="grid grid-cols-2 gap-2">
         <Boton variante={recienCreada ? 'secundario' : 'primario'} disabled={!cfg || ocupado} onClick={() => generar(imprimirComprobante)}>
           {movil ? <Share2 size={18} /> : <Printer size={18} />} {movil ? 'Compartir' : 'Imprimir'}

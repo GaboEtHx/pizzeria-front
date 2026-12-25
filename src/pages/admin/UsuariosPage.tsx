@@ -131,7 +131,7 @@ export default function UsuariosPage() {
             </thead>
             <tbody>
               {usuarios.map((u) => (
-                <tr key={u.id} className="border-b border-slate-100 last:border-0 hover:bg-slate-50">
+                <tr key={u.id} className="border-b border-slate-100 last:border-0 hover:bg-realce">
                   <td className="px-4 py-2 font-semibold text-slate-800">{u.nombre}</td>
                   <td className="px-4 py-2 text-slate-600">{u.username}</td>
                   <td className="px-4 py-2">{rolDe(u)}</td>

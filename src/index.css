@@ -2,6 +2,118 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * Colores que cambian con el tema. tailwind.config.js conecta con estas variables
+ * las clases de siempre (bg-white, text-slate-800, border-slate-200...), así que una
+ * pantalla nueva sale bien en los dos temas sin escribir `dark:`.
+ * En oscuro la profundidad se marca con luz: página < tarjeta < ventana.
+ */
+:root {
+  color-scheme: light;
+  /* Fondos */
+  --f-white: 255 255 255;
+  --f-slate-50: 248 250 252;
+  --f-slate-100: 241 245 249;
+  --f-slate-200: 226 232 240;
+  --f-blue-50: 239 246 255;
+  --f-blue-100: 219 234 254;
+  --f-red-50: 254 242 242;
+  --f-red-100: 254 226 226;
+  --f-amber-50: 255 251 235;
+  --f-amber-100: 254 243 199;
+  --f-emerald-50: 236 253 245;
+  --f-emerald-600: 5 150 105;
+  --f-emerald-700: 4 120 87;
+  --f-green-600: 22 163 74;
+  /* Bordes */
+  --b-slate-100: 241 245 249;
+  --b-slate-200: 226 232 240;
+  --b-slate-300: 203 213 225;
+  --b-slate-500: 100 116 139;
+  --b-blue-100: 219 234 254;
+  --b-blue-200: 191 219 254;
+  --b-blue-600: 37 99 235;
+  --b-red-200: 254 202 202;
+  --b-amber-200: 253 230 138;
+  --b-emerald-600: 5 150 105;
+  /* Textos */
+  --t-slate-400: 148 163 184;
+  --t-slate-500: 100 116 139;
+  --t-slate-600: 71 85 105;
+  --t-slate-700: 51 65 85;
+  --t-slate-800: 30 41 59;
+  --t-slate-900: 15 23 42;
+  --t-blue-600: 37 99 235;
+  --t-blue-700: 29 78 216;
+  --t-red-600: 220 38 38;
+  --t-red-700: 185 28 28;
+  --t-red-800: 153 27 27;
+  --t-amber-600: 217 119 6;
+  --t-amber-700: 180 83 9;
+  --t-amber-800: 146 64 14;
+  --t-emerald-700: 4 120 87;
+  --t-emerald-800: 6 95 70;
+  /* Propios */
+  --elevado: 255 255 255;
+  --realce: 248 250 252;
+  --tinta: 15 23 42;
+  --tinta-fuerte: 30 41 59;
+  --sobre-tinta: 255 255 255;
+}
+.dark {
+  color-scheme: dark;
+  /* Fondos */
+  --f-white: 23 32 51;
+  --f-slate-50: 13 19 33;
+  --f-slate-100: 42 54 80;
+  --f-slate-200: 10 15 27;
+  --f-blue-50: 27 48 92;
+  --f-blue-100: 33 62 122;
+  --f-red-50: 69 29 38;
+  --f-red-100: 69 29 38;
+  --f-amber-50: 62 44 18;
+  --f-amber-100: 74 52 18;
+  --f-emerald-50: 15 60 50;
+  --f-emerald-600: 4 120 87;
+  --f-emerald-700: 6 95 70;
+  --f-green-600: 21 128 61;
+  /* Bordes */
+  --b-slate-100: 35 46 69;
+  --b-slate-200: 45 58 85;
+  --b-slate-300: 92 108 137;
+  --b-slate-500: 148 163 184;
+  --b-blue-100: 44 75 138;
+  --b-blue-200: 44 75 138;
+  --b-blue-600: 96 165 250;
+  --b-red-200: 127 52 62;
+  --b-amber-200: 115 82 28;
+  --b-emerald-600: 16 185 129;
+  /* Textos */
+  --t-slate-400: 139 154 179;
+  --t-slate-500: 160 174 196;
+  --t-slate-600: 185 197 214;
+  --t-slate-700: 208 217 229;
+  --t-slate-800: 228 234 242;
+  --t-slate-900: 244 247 251;
+  --t-blue-600: 125 176 255;
+  --t-blue-700: 147 190 255;
+  --t-red-600: 252 148 148;
+  --t-red-700: 253 170 170;
+  --t-red-800: 254 190 190;
+  --t-amber-600: 251 191 36;
+  --t-amber-700: 252 204 77;
+  --t-amber-800: 253 220 130;
+  --t-emerald-700: 94 224 176;
+  --t-emerald-800: 134 239 200;
+  /* Propios */
+  --elevado: 29 40 64;
+  --realce: 32 43 67;
+  --tinta: 232 238 246;
+  --tinta-fuerte: 255 255 255;
+  --sobre-tinta: 15 23 42;
+}
+.sin-transicion *, .sin-transicion *::before, .sin-transicion *::after { transition: none !important; }
+
 html {
   scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;
@@ -16,7 +128,7 @@ html {
 }
 
 button, a, select, label { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+:focus-visible { outline: 2px solid rgb(var(--b-blue-600)); outline-offset: 2px; }
 
 /* iOS amplía la página al enfocar campos con letra menor de 16px */
 @media (pointer: coarse) {

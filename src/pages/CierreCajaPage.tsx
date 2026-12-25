@@ -59,7 +59,7 @@ export default function CierreCajaPage() {
           <ul className="divide-y divide-slate-100 -mx-4 -mb-2">
             {cierres.map((j) => (
               <li key={j.fecha}>
-                <button onClick={() => verDia(j.fecha)} className="w-full text-left px-4 py-3 active:bg-slate-50">
+                <button onClick={() => verDia(j.fecha)} className="w-full text-left px-4 py-3 active:bg-realce">
                   <span className="flex justify-between gap-3 text-sm">
                     <span className="font-bold text-slate-800">{fechaCorta(j.fecha)}</span>
                     <Diferencia n={j.datos!.diferencia} m={m} />
@@ -88,7 +88,7 @@ export default function CierreCajaPage() {
               </thead>
               <tbody>
                 {cierres.map((j) => (
-                  <tr key={j.fecha} onClick={() => verDia(j.fecha)} className="border-b border-slate-100 last:border-0 hover:bg-slate-50 cursor-pointer">
+                  <tr key={j.fecha} onClick={() => verDia(j.fecha)} className="border-b border-slate-100 last:border-0 hover:bg-realce cursor-pointer">
                     <td className="py-2 pr-3">
                       <button className="font-semibold text-blue-700">{fechaCorta(j.fecha)}</button>
                     </td>
@@ -224,11 +224,14 @@ function Dia({ dia, m }: { dia: JornadaDia; m: (n: number) => string }) {
               <Diferencia n={datos.diferencia} m={m} />
             </Fila>
             {datos.observaciones && <p className="text-sm text-slate-600 bg-slate-50 rounded-xl p-3 mt-3 whitespace-pre-wrap">{datos.observaciones}</p>}
-            {role !== 'cajero' && (
-              <Boton variante="secundario" onClick={onReabrir} disabled={reabriendo} className="mt-4 w-full sm:w-auto">
-                Reabrir caja
-              </Boton>
-            )}
+            <Boton variante="secundario" onClick={onReabrir} disabled={reabriendo} className="mt-4 w-full sm:w-auto">
+              Reabrir caja
+            </Boton>
+          </>
+        ) : role !== 'jefe' ? (
+          <>
+            <h3 className="font-bold text-slate-800 mb-1">Caja abierta</h3>
+            <p className="text-sm text-slate-600">Solo el jefe puede contar el efectivo y cerrar la caja.</p>
           </>
         ) : (
           <div className="space-y-3">

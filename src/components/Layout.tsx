@@ -6,6 +6,7 @@ import { loggedOut } from '../features/auth/authSlice';
 import { api } from '../services/api';
 import { borrarBorrador } from '../utils/borrador';
 import { useBloquearScroll } from '../utils/pantalla';
+import { BotonTema } from './BotonTema';
 import { BotonIcono } from './ui';
 
 export interface TabDef {
@@ -65,13 +66,13 @@ export function Layout({ tabs, children }: { tabs: TabDef[]; children: ReactNode
     <div className="min-h-dvh">
       {/* Menú lateral (celular y tablet) */}
       <div
-        className={`pc:hidden fixed inset-0 bg-slate-900/50 z-[55] transition-opacity ${menu ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
+        className={`pc:hidden fixed inset-0 bg-slate-900/50 dark:bg-black/70 z-[55] transition-opacity ${menu ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
         onClick={() => setMenu(false)}
       />
       <aside
         {...(menu ? {} : ({ inert: '' } as object))} // React 18 aún no tipa `inert`; fuera de vista no debe recibir foco
         aria-label="Menú"
-        className={`pc:hidden fixed inset-y-0 left-0 w-[min(20rem,85vw)] bg-white z-[56] transition-[transform,visibility] duration-200 flex flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] ${
+        className={`pc:hidden fixed inset-y-0 left-0 w-[min(20rem,85vw)] bg-elevado z-[56] transition-[transform,visibility] duration-200 flex flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] ${
           menu ? 'translate-x-0 shadow-2xl' : '-translate-x-full invisible'
         }`}
       >
@@ -133,11 +134,12 @@ export function Layout({ tabs, children }: { tabs: TabDef[]; children: ReactNode
               </NavLink>
             ))}
           </nav>
-          <div className="ml-auto pc:ml-0 flex items-center gap-1 min-w-0 pr-2 pc:pr-0">
+          <div className="ml-auto pc:ml-0 flex items-center gap-1 min-w-0">
             <span className="text-right leading-tight min-w-0 hidden sm:block">
               <span className="block text-[13px] font-semibold text-slate-700 truncate max-w-40">{nombre}</span>
               <span className="block text-xs text-slate-500">{ROL[role || 'cajero']}</span>
             </span>
+            <BotonTema />
             <BotonIcono label="Cerrar sesión" onClick={salir} className="hidden pc:inline-flex">
               <LogOut size={18} />
             </BotonIcono>

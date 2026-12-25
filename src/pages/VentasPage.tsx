@@ -161,7 +161,7 @@ export default function VentasPage() {
             </thead>
             <tbody>
               {visibles.map((v) => (
-                <tr key={v.id} className="border-b border-slate-100 last:border-0 hover:bg-slate-50">
+                <tr key={v.id} className="border-b border-slate-100 last:border-0 hover:bg-realce">
                   <td className="px-4 py-2 font-semibold text-slate-800 whitespace-nowrap">
                     {v.numeroComprobante}
                     {v.delivery && <span className="block mt-0.5">{etiquetaDelivery}</span>}
@@ -190,7 +190,7 @@ export default function VentasPage() {
         <ul className={`${tarjeta} divide-y divide-slate-100 overflow-hidden`}>
           {visibles.map((v) => (
             <li key={v.id} className="flex items-center">
-              <button onClick={() => setDetalle(v)} aria-label={`Ver ${v.numeroComprobante}`} className="flex-1 min-w-0 text-left pl-4 pr-2 py-3 active:bg-slate-50 flex items-center gap-2">
+              <button onClick={() => setDetalle(v)} aria-label={`Ver ${v.numeroComprobante}`} className="flex-1 min-w-0 text-left pl-4 pr-2 py-3 active:bg-realce flex items-center gap-2">
                 <span className="flex-1 min-w-0">
                   <span className="flex items-baseline justify-between gap-3">
                     <span className="font-bold text-slate-800 text-sm truncate">{v.clienteNombre || 'Cliente sin nombre'}</span>
