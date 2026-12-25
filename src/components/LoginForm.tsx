@@ -43,9 +43,7 @@ export function LoginForm() {
       <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-blue-600 via-amber-400 to-red-500" />
 
       <div className="text-center mb-6 pt-2">
-        <div className="w-14 h-14 mx-auto mb-3 rounded-2xl bg-gradient-to-br from-blue-600 via-amber-400 to-red-500 shadow flex items-center justify-center text-3xl">
-          🍕
-        </div>
+        <img src="/brand/logo-circular.png" alt="Pizzería Gabriel" className="w-20 h-20 mx-auto mb-3 rounded-full object-cover shadow" />
         <h2 className="text-xl font-black text-slate-800 tracking-tight">Acceso al sistema</h2>
         <p className="text-slate-500 text-xs font-medium mt-1">Panel interno · Solo personal autorizado</p>
       </div>
