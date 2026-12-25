@@ -1,5 +1,5 @@
 import type { ComprobanteCfg, Venta } from '../types';
-import { ANCHO, dibujar, type Lienzo } from './comprobantePdf';
+import { ANCHO, dibujar, type Hoja, type Lienzo } from './comprobantePdf';
 
 /** Programa instalado en la PC de caja (carpeta impresion-directa). Solo atiende a esta misma computadora. */
 const SERVICIO = 'http://127.0.0.1:9177';
@@ -52,7 +52,7 @@ function lienzo(c: CanvasRenderingContext2D): Lienzo {
 }
 
 /** Ticket en blanco y negro puro, con el ancho exacto del cabezal. */
-export function ticketEnPuntos(v: Venta, cfg: ComprobanteCfg, moneda: string, igv: number): HTMLCanvasElement {
+function ticketEnPuntos(hoja: Hoja, v: Venta, cfg: ComprobanteCfg, moneda: string, igv: number): HTMLCanvasElement {
   const preparar = (alto: number) => {
     const canvas = document.createElement('canvas');
     canvas.width = (ANCHO - BORDE_MM * 2) * PUNTOS_MM;
@@ -65,9 +65,9 @@ export function ticketEnPuntos(v: Venta, cfg: ComprobanteCfg, moneda: string, ig
     c.translate(-BORDE_MM * PUNTOS_MM, 0);
     return { canvas, c };
   };
-  const alto = dibujar(lienzo(preparar(1).c), v, cfg, moneda, igv);
+  const alto = dibujar(hoja, lienzo(preparar(1).c), v, cfg, moneda, igv);
   const { canvas, c } = preparar(Math.ceil(alto * PUNTOS_MM));
-  dibujar(lienzo(c), v, cfg, moneda, igv);
+  dibujar(hoja, lienzo(c), v, cfg, moneda, igv);
   const img = c.getImageData(0, 0, canvas.width, canvas.height);
   for (let i = 0; i < img.data.length; i += 4) img.data[i] = img.data[i + 1] = img.data[i + 2] = img.data[i] < 150 ? 0 : 255;
   c.putImageData(img, 0, 0);
@@ -75,7 +75,7 @@ export function ticketEnPuntos(v: Venta, cfg: ComprobanteCfg, moneda: string, ig
 }
 
 /** Órdenes para impresoras de tickets Epson (ESC/POS): imagen, avance y corte. */
-export function aEscPos(canvas: HTMLCanvasElement): Uint8Array {
+function aEscPos(canvas: HTMLCanvasElement): Uint8Array {
   const { width, height } = canvas;
   const { data } = canvas.getContext('2d')!.getImageData(0, 0, width, height);
   const porFila = width / 8;
@@ -97,9 +97,9 @@ export function aEscPos(canvas: HTMLCanvasElement): Uint8Array {
 
 /**
  * Imprime sin preguntar en la impresora predeterminada de esta PC y devuelve su nombre.
- * Devuelve null si el programa no está instalado; si falla al imprimir, lanza el error.
+ * Cada hoja sale cortada aparte. Devuelve null si el programa no está instalado; si falla al imprimir, lanza el error.
  */
-export async function imprimirDirecto(v: Venta, cfg: ComprobanteCfg, moneda: string, igv: number): Promise<string | null> {
+export async function imprimirDirecto(v: Venta, cfg: ComprobanteCfg, moneda: string, igv: number, hojas: Hoja[] = ['boleta']): Promise<string | null> {
   let estado: { impresora: string; tickets: boolean };
   try {
     // La primera vez Chrome pregunta si la web puede usar este programa; por eso la espera es larga
@@ -110,9 +110,13 @@ export async function imprimirDirecto(v: Venta, cfg: ComprobanteCfg, moneda: str
     return null;
   }
   if (!estado.impresora) throw new Error('Windows no tiene una impresora predeterminada');
-  const canvas = ticketEnPuntos(v, cfg, moneda, igv);
-  const cuerpo = estado.tickets ? new Blob([aEscPos(canvas) as BlobPart]) : await new Promise<Blob>((ok) => canvas.toBlob((b) => ok(b!), 'image/png'));
-  const r = await fetch(`${SERVICIO}/imprimir/${estado.tickets ? 'ticket' : 'imagen'}`, { method: 'POST', body: cuerpo, signal: AbortSignal.timeout(30_000) });
-  if (!r.ok) throw new Error((await r.text()) || 'La impresora no respondió');
+  const dibujos = hojas.map((hoja) => ticketEnPuntos(hoja, v, cfg, moneda, igv));
+  const enviar = async (ruta: string, cuerpo: Blob) => {
+    const r = await fetch(`${SERVICIO}/imprimir/${ruta}`, { method: 'POST', body: cuerpo, signal: AbortSignal.timeout(30_000) });
+    if (!r.ok) throw new Error((await r.text()) || 'La impresora no respondió');
+  };
+  // En la ticketera va todo en un solo envío, para que otra impresión no se meta en medio
+  if (estado.tickets) await enviar('ticket', new Blob(dibujos.map((d) => aEscPos(d) as BlobPart)));
+  else for (const d of dibujos) await enviar('imagen', await new Promise<Blob>((ok) => d.toBlob((b) => ok(b!), 'image/png')));
   return estado.impresora;
 }

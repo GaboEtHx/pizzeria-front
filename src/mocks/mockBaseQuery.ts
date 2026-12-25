@@ -233,6 +233,7 @@ export const mockBaseQuery: BaseQueryFn<ApiArgs, unknown, { status: number; data
         clienteRazonSocial: body.clienteRazonSocial,
         cajero: session.username,
         mozo,
+        mesa: body.mesa || null,
         sunatEstado: 'PENDIENTE',
         items: detallar(body.items),
         total: Number(body.total),

@@ -57,6 +57,8 @@ export interface Venta {
   cajero?: string;
   /** Mozo que tomó el pedido; vacío si se vendió directo en caja. */
   mozo?: string | null;
+  /** Mesa o referencia, para la cocina */
+  mesa?: string | null;
   sunatEstado: string;
   items: VentaItem[];
   total: number;
@@ -70,6 +72,7 @@ export interface Venta {
 /** Lo que se manda al cobrar. Precio, cajero y número los pone el servidor. */
 export type NuevaVenta = Pick<Venta, 'tipoComprobante' | 'metodoPago' | 'delivery' | 'total'> &
   Partial<Pick<Venta, 'deliveryDireccion' | 'deliveryContacto' | 'clienteDocumento' | 'clienteNombre' | 'pagos'>> & {
+    mesa?: string;
     items: { productId: string; cantidad: number }[];
   };
 
@@ -81,7 +84,7 @@ export interface Pedido {
   estado: EstadoPedido;
   mesa?: string | null;
   mozo: string;
-  datos: Omit<NuevaVenta, 'items' | 'total' | 'pagos'> & { pagos?: PagoVenta[] | null };
+  datos: Omit<NuevaVenta, 'items' | 'total' | 'pagos' | 'mesa'> & { pagos?: PagoVenta[] | null };
   items: VentaItem[];
   total: number;
   motivoDevolucion?: string | null;
@@ -90,7 +93,6 @@ export interface Pedido {
 }
 
 export interface GuardarPedido extends NuevaVenta {
-  mesa?: string;
   enviar: boolean;
 }
 

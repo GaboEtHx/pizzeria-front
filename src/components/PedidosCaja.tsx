@@ -118,6 +118,7 @@ function TarjetaPedido({ pedido: p, onCerrar, onAceptado }: { pedido: Pedido; on
           pagos: metodo === 'mixto' ? d.pagos || undefined : undefined,
           items: p.items.map(({ productId, cantidad }) => ({ productId, cantidad })),
           total: p.total,
+          mesa: p.mesa || '',
         },
       }).unwrap();
       onCerrar();

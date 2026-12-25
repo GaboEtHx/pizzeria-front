@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { CheckCircle2, Download, Printer, Settings2, Share2, X } from 'lucide-react';
+import { CheckCircle2, ChefHat, Download, Printer, Settings2, Share2, X } from 'lucide-react';
 import { useGetConfigQuery } from '../services/api';
 import type { Venta } from '../types';
-import { descargarComprobante, imprimirComprobante, prepararPdf } from '../utils/comprobantePdf';
+import { descargarComprobante, imprimirComprobante, prepararPdf, vaACocina, type Hoja } from '../utils/comprobantePdf';
 import { imprimirDirecto } from '../utils/impresionDirecta';
 import { desglosarIgv, fechaHora, mensajeError, nombreMetodo, pagosDe } from '../utils/formato';
 import { esMovil } from '../utils/pantalla';
@@ -41,10 +41,15 @@ function Contenido({ venta: v, onClose, recienCreada = false, siguiente }: Props
   const { base, igv } = desglosarIgv(v.total, tasa);
   const m = (n: number) => `${moneda} ${n.toFixed(2)}`;
 
-  const generar = async (accion: typeof descargarComprobante) => {
+  // La cocina recibe su ticket al registrar la venta. Al reimprimir desde Ventas va aparte,
+  // para no pedir dos veces el mismo plato.
+  const cocina = vaACocina(v);
+  const hojas: Hoja[] = recienCreada && cocina ? ['boleta', 'cocina'] : ['boleta'];
+
+  const generar = async (accion: typeof imprimirComprobante, cuales?: Hoja[]) => {
     setOcupado(true);
     try {
-      await accion(v, cfg, moneda, igvActual);
+      await accion(v, cfg, moneda, igvActual, cuales);
     } catch (e) {
       toast('No se pudo generar el comprobante: ' + mensajeError(e), 'err');
     } finally {
@@ -53,7 +58,7 @@ function Contenido({ venta: v, onClose, recienCreada = false, siguiente }: Props
   };
 
   /** Directo a la predeterminada. Sin el programa instalado, abre la ventana del navegador. */
-  const imprimir: typeof descargarComprobante = async (...datos) => {
+  const imprimir: typeof imprimirComprobante = async (...datos) => {
     const impresora = await imprimirDirecto(...datos);
     if (impresora) return toast(`Enviado a ${impresora}`);
     toast('Esta PC no tiene la impresión directa. Se abrió la ventana del navegador');
@@ -93,6 +98,7 @@ function Contenido({ venta: v, onClose, recienCreada = false, siguiente }: Props
       <Dato k="Fecha" valor={fechaHora(v.createdAt)} />
       <Dato k="Cajero" valor={v.cajero} />
       <Dato k="Mozo" valor={v.mozo || undefined} />
+      <Dato k="Mesa" valor={v.mesa || undefined} />
       <Dato k="Cliente" valor={v.clienteNombre} />
       <Dato k={v.tipoComprobante === 'factura' ? 'RUC' : 'DNI'} valor={v.clienteDocumento} />
       {v.delivery && <Dato k="Entregar en" valor={v.deliveryDireccion} />}
@@ -125,17 +131,22 @@ function Contenido({ venta: v, onClose, recienCreada = false, siguiente }: Props
 
       <div className="sticky bottom-[calc(-1.25rem-env(safe-area-inset-bottom))] sm:-bottom-6 -mx-5 sm:-mx-6 px-5 sm:px-6 mt-3 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 -mb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:-mb-6 bg-elevado space-y-2">
       {!movil && (
-        <Boton disabled={!cfg || ocupado} onClick={() => generar(imprimir)} className="w-full min-h-12 text-base">
-          <Printer size={19} /> Imprimir
+        <Boton disabled={!cfg || ocupado} onClick={() => generar(imprimir, hojas)} className="w-full min-h-12 text-base">
+          <Printer size={19} /> {hojas.length > 1 ? 'Imprimir boleta y cocina' : 'Imprimir'}
         </Boton>
       )}
       <div className="grid grid-cols-2 gap-2">
-        <Boton variante={movil && !recienCreada ? 'primario' : 'secundario'} disabled={!cfg || ocupado} onClick={() => generar(imprimirComprobante)}>
+        <Boton variante={movil && !recienCreada ? 'primario' : 'secundario'} disabled={!cfg || ocupado} onClick={() => generar(imprimirComprobante, movil ? undefined : hojas)}>
           {movil ? <Share2 size={18} /> : <Settings2 size={18} />} <span className="whitespace-nowrap">{movil ? 'Compartir' : 'Elegir impresora'}</span>
         </Boton>
         <Boton variante="secundario" disabled={!cfg || ocupado} onClick={() => generar(descargarComprobante)}>
           <Download size={18} /> <span className="whitespace-nowrap">Descargar PDF</span>
         </Boton>
+        {!movil && !recienCreada && cocina && (
+          <Boton variante="secundario" disabled={!cfg || ocupado} onClick={() => generar(imprimir, ['cocina'])} className="col-span-2">
+            <ChefHat size={18} /> Imprimir ticket de cocina
+          </Boton>
+        )}
       </div>
       {recienCreada && (
         <Boton variante={movil ? 'primario' : 'secundario'} onClick={siguiente?.ir || onClose} className="w-full">

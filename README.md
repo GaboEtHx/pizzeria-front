@@ -108,6 +108,7 @@ del proyecto en Railway (pestaña **Database** del servicio MySQL).
 ## Impresión
 
 - **Imprimir** manda el ticket sin preguntar a la impresora predeterminada de Windows; **Elegir impresora** abre la ventana del navegador.
+- Al registrar una venta se imprimen dos hojas, cortadas aparte: la boleta y el **ticket de cocina** (número de boleta, mesa o delivery, cliente y platos en grande, sin precios). Si la venta es solo de bebidas, no sale el de cocina. Desde Ventas se reimprimen por separado.
 - Un navegador no puede imprimir sin preguntar por su cuenta. Para eso está `impresion-directa/`: en la PC de caja, instala el driver de la ticketera y abre `Configurar impresion directa.bat` (`Quitar.bat` lo desinstala). Si no está instalado, Imprimir también abre la ventana.
 - El programa solo escucha en `127.0.0.1:9177` y solo acepta la web de la pizzería. Si cambia la dirección de la web, cámbiala en ese mismo `.bat` (al final está el código del programa) y vuelve a abrirlo.
 

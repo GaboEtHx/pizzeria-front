@@ -236,9 +236,10 @@ export default function NuevaVentaPage() {
         clienteNombre: clienteNombre || undefined,
         items: items.map(({ productId, cantidad }) => ({ productId, cantidad })),
         total,
+        mesa: mesa.trim(),
       };
       if (esMozo) {
-        await guardarPedido({ id: pedido?.id, data: { ...data, mesa: mesa.trim() || undefined, enviar } }).unwrap();
+        await guardarPedido({ id: pedido?.id, data: { ...data, enviar } }).unwrap();
         toast(enviar ? 'Pedido enviado a caja' : 'Pedido guardado en Mis pedidos');
       } else {
         const res = pedido ? await aceptarPedido({ id: pedido.id, data }).unwrap() : await createVenta(data).unwrap();
@@ -402,12 +403,10 @@ export default function NuevaVentaPage() {
           )}
 
           <div className="p-4 space-y-5 border-t border-slate-200 bg-slate-50">
-            {esMozo && (
-              <label className="block">
-                <span className={etiqueta}>Mesa o referencia</span>
-                <input value={mesa} onChange={(e) => setMesa(e.target.value)} maxLength={60} autoComplete="off" placeholder="Ej.: Mesa 4" className={campo} />
-              </label>
-            )}
+            <label className="block">
+              <span className={etiqueta}>Mesa o referencia (sale en cocina)</span>
+              <input value={mesa} onChange={(e) => setMesa(e.target.value)} maxLength={60} autoComplete="off" placeholder="Ej.: Mesa 4" className={campo} />
+            </label>
             <div className="space-y-2">
               <span className={etiqueta}>Entrega</span>
               <Opciones

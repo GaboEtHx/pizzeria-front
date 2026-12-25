@@ -1,7 +1,7 @@
 import type { jsPDF as JsPDF } from 'jspdf';
-import type { ComprobanteCfg, Venta } from '../types';
+import type { ComprobanteCfg, Venta, VentaItem } from '../types';
 import { esMovil } from './pantalla';
-import { desglosarIgv, fechaHora, nombreMetodo, pagosDe } from './formato';
+import { desglosarIgv, fechaHora, horaLima, nombreMetodo, pagosDe } from './formato';
 
 export const ANCHO = 80; // papel térmico de 80 mm
 const MARGEN = 5;
@@ -21,7 +21,19 @@ export interface Lienzo {
   line(x1: number, y1: number, x2: number, y2: number): unknown;
 }
 
-export function dibujar(doc: Lienzo, v: Venta, cfg: ComprobanteCfg, moneda: string, igvActual: number): number {
+/** boleta: el comprobante del cliente. cocina: qué preparar y para quién, sin precios. */
+export type Hoja = 'boleta' | 'cocina';
+
+const esBebida = (it: VentaItem) => !!it.control?.startsWith('bebida') || /bebida|gaseosa/i.test(it.categoria || '');
+
+/** Una venta de solo bebidas o anulada no tiene nada que preparar. */
+export const vaACocina = (v: Venta) => !v.anuladaAt && v.items.some((it) => !esBebida(it));
+
+export function dibujar(hoja: Hoja, doc: Lienzo, v: Venta, cfg: ComprobanteCfg, moneda: string, igvActual: number): number {
+  return hoja === 'cocina' ? dibujarCocina(doc, v) : dibujarBoleta(doc, v, cfg, moneda, igvActual);
+}
+
+function trazos(doc: Lienzo) {
   let y = 7;
   const fuente = (tam: number, negrita = false) => {
     doc.setFont('helvetica', negrita ? 'bold' : 'normal');
@@ -51,6 +63,64 @@ export function dibujar(doc: Lienzo, v: Venta, cfg: ComprobanteCfg, moneda: stri
     doc.line(MARGEN, y, DER, y);
     y += 4;
   };
+  /** Cantidad a la izquierda y nombre grande, con las líneas siguientes alineadas al nombre. */
+  const plato = (cantidad: number, nombre: string) => {
+    const cant = `${cantidad} x`;
+    const sangria = cantidad > 9 ? 19 : 14;
+    doc.text(cant, MARGEN, y);
+    for (const l of doc.splitTextToSize(limpio(nombre), DER - MARGEN - sangria)) {
+      doc.text(l, MARGEN + sangria, y);
+      y += alto();
+    }
+  };
+  const saltar = (mm: number) => (y += mm);
+  return { fuente, centro, izquierda, fila, linea, plato, saltar, fin: () => y };
+}
+
+/** Lo esencial en grande para leerlo de lejos. El número lo une con la boleta de caja. */
+function dibujarCocina(doc: Lienzo, v: Venta): number {
+  const { fuente, centro, izquierda, linea, plato, saltar, fin } = trazos(doc);
+  fuente(10, true);
+  centro('COCINA');
+  saltar(3);
+  fuente(20, true);
+  centro(v.numeroComprobante);
+  fuente(10);
+  centro(`${horaLima(v.createdAt)} - ${v.mozo ? `Mozo: ${v.mozo}` : `Caja: ${v.cajero || ''}`}`);
+  linea();
+
+  saltar(3);
+  fuente(18, true);
+  if (v.delivery) centro('DELIVERY');
+  if (v.mesa) centro(v.mesa);
+  if (!v.delivery && !v.mesa) centro('EN LOCAL');
+  fuente(12, true);
+  if (v.clienteNombre) centro(v.clienteNombre);
+  if (v.delivery) {
+    fuente(10.5);
+    if (v.deliveryDireccion) centro(v.deliveryDireccion);
+    if (v.deliveryContacto) centro(v.deliveryContacto);
+  }
+  linea();
+
+  saltar(3);
+  for (const it of v.items.filter((i) => !esBebida(i))) {
+    fuente(18, true);
+    plato(it.cantidad, it.producto.replace(/^pizza\s+/i, ''));
+    saltar(3);
+  }
+  const bebidas = v.items.filter(esBebida);
+  if (bebidas.length) {
+    saltar(-3);
+    linea();
+    fuente(10);
+    izquierda(`Bebidas: ${bebidas.map((b) => `${b.cantidad} ${b.producto}`).join(', ')}`);
+  }
+  return fin();
+}
+
+function dibujarBoleta(doc: Lienzo, v: Venta, cfg: ComprobanteCfg, moneda: string, igvActual: number): number {
+  const { fuente, centro, izquierda, fila, linea, saltar, fin } = trazos(doc);
   const m = (n: number) => `${moneda} ${n.toFixed(2)}`;
 
   fuente(12, true);
@@ -84,7 +154,7 @@ export function dibujar(doc: Lienzo, v: Venta, cfg: ComprobanteCfg, moneda: stri
     izquierda(it.producto);
     fuente(8.5);
     fila(`${it.cantidad} x ${it.precio.toFixed(2)}`, (it.cantidad * it.precio).toFixed(2));
-    y += 0.6;
+    saltar(0.6);
   }
   linea();
 
@@ -94,23 +164,30 @@ export function dibujar(doc: Lienzo, v: Venta, cfg: ComprobanteCfg, moneda: stri
   fila('Op. gravada', m(base));
   fila(`IGV (${tasa}%)`, m(igv));
   fuente(12, true);
-  y += 1.2;
+  saltar(1.2);
   fila('TOTAL', m(v.total));
   fuente(8.5);
   for (const p of pagosDe(v)) fila(`Pago ${nombreMetodo(p.metodo).toLowerCase()}`, m(p.monto));
   linea();
 
   if (cfg.leyenda) centro(cfg.leyenda);
-  return y;
+  return fin();
 }
 
-async function crear(v: Venta, cfg: ComprobanteCfg, moneda: string, igv: number): Promise<JsPDF> {
+/** Una página por hoja, cada una con el papel a su medida. */
+async function crear(v: Venta, cfg: ComprobanteCfg, moneda: string, igv: number, hojas: Hoja[] = ['boleta']): Promise<JsPDF> {
   const { jsPDF } = await import('jspdf'); // se descarga solo al usarlo
   // Primera pasada para medir el alto; segunda con el papel a la medida
-  const alto = dibujar(new jsPDF({ unit: 'mm', format: [ANCHO, 2000] }), v, cfg, moneda, igv);
-  const doc = new jsPDF({ unit: 'mm', format: [ANCHO, Math.max(alto + 4, ANCHO + 1)] });
+  const papel = (hoja: Hoja) => {
+    const alto = dibujar(hoja, new jsPDF({ unit: 'mm', format: [ANCHO, 2000] }), v, cfg, moneda, igv);
+    return [ANCHO, Math.max(alto + 4, ANCHO + 1)];
+  };
+  const doc = new jsPDF({ unit: 'mm', format: papel(hojas[0]) });
   doc.setProperties({ title: v.numeroComprobante });
-  dibujar(doc, v, cfg, moneda, igv);
+  hojas.forEach((hoja, i) => {
+    if (i) doc.addPage(papel(hoja));
+    dibujar(hoja, doc, v, cfg, moneda, igv);
+  });
   return doc;
 }
 
@@ -136,8 +213,8 @@ async function compartir(doc: JsPDF, nombre: string) {
 }
 
 /** En PC abre la ventana de impresión del navegador, donde se elige la impresora; en celular y tablet, el menú de compartir. */
-export async function imprimirComprobante(v: Venta, cfg: ComprobanteCfg, moneda: string, igv: number) {
-  const doc = await crear(v, cfg, moneda, igv);
+export async function imprimirComprobante(v: Venta, cfg: ComprobanteCfg, moneda: string, igv: number, hojas?: Hoja[]): Promise<void> {
+  const doc = await crear(v, cfg, moneda, igv, hojas);
   if (esMovil()) return compartir(doc, `${v.numeroComprobante}.pdf`);
   const url = URL.createObjectURL(doc.output('blob'));
   document.getElementById('pz-impresion')?.remove();
