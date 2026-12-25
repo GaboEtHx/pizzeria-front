@@ -1,6 +1,7 @@
 import type { BaseQueryFn } from '@reduxjs/toolkit/query';
 import { fechaLima, horaLima, pagosDe, redondear } from '../utils/formato';
 import type { MockDbShape } from './mockDb';
+import { deducirControl, stockDia } from './mockStock';
 import { loadDb, persist } from './mockDb';
 
 // ID simple para registros nuevos creados desde el mock
@@ -174,11 +175,13 @@ export const mockBaseQuery: BaseQueryFn<ApiArgs, unknown, { status: number; data
     }
 
     // ── PRODUCTOS ──
+    const quitarPromo = () => db.productos.forEach((p) => p.control === 'bebida_promo' && (p.control = 'bebida'));
     if (parts[0] === 'productos') {
       if (method === 'GET' && parts.length === 1) return { data: db.productos };
       if (!requireAdmin()) return err(403, { detail: 'Solo el administrador puede realizar esta acción' });
       if (method === 'POST' && parts.length === 1) {
-        const prod = { id: uid(), nombre: body.nombre, precio: Number(body.precio), categoryId: body.categoryId };
+        const prod = { id: uid(), nombre: body.nombre, precio: Number(body.precio), categoryId: body.categoryId, control: body.control !== undefined ? body.control : deducirControl(body.nombre, db.categorias.find((c) => c.id === body.categoryId)?.nombre) };
+        if (prod.control === 'bebida_promo') quitarPromo();
         db.productos.push(prod);
         persist();
         return { data: { ok: true, id: prod.id } };
@@ -189,6 +192,8 @@ export const mockBaseQuery: BaseQueryFn<ApiArgs, unknown, { status: number; data
           p.nombre = body.nombre;
           p.precio = Number(body.precio);
           p.categoryId = body.categoryId;
+          if (body.control === 'bebida_promo') quitarPromo();
+          if (body.control !== undefined) p.control = body.control;
         }
         persist();
         return { data: { ok: true } };
@@ -229,7 +234,7 @@ export const mockBaseQuery: BaseQueryFn<ApiArgs, unknown, { status: number; data
           sunatEstado: 'PENDIENTE',
           items: body.items.map((i: any) => {
             const p = db.productos.find((x) => x.id === i.productId)!;
-            return { ...i, producto: p.nombre, precio: p.precio, categoryId: p.categoryId, categoria: db.categorias.find((c) => c.id === p.categoryId)?.nombre };
+            return { ...i, producto: p.nombre, precio: p.precio, categoryId: p.categoryId, control: p.control ?? null, categoria: db.categorias.find((c) => c.id === p.categoryId)?.nombre };
           }),
           total: Number(body.total),
           createdAt: new Date().toISOString(),
@@ -262,6 +267,8 @@ export const mockBaseQuery: BaseQueryFn<ApiArgs, unknown, { status: number; data
           monto: Number(body.monto),
           hora: body.hora || horaLima(),
           registradoPor: session.username,
+          productoId: body.productoId || null,
+          unidades: body.productoId ? Number(body.unidades) : null,
           createdAt: now.toISOString(),
         };
         db.gastos.push(gasto);
@@ -285,20 +292,26 @@ export const mockBaseQuery: BaseQueryFn<ApiArgs, unknown, { status: number; data
 
     // ── JORNADAS ──
     if (parts[0] === 'jornadas') {
+      if (!requireAdminOrJefe()) return err(403, { message: 'No tienes permisos para realizar esta acción' });
       if (method === 'GET' && parts.length === 1) return { data: Object.values(db.jornadas).sort((a, b) => b.fecha.localeCompare(a.fecha)) };
-      if (method === 'GET' && parts.length === 2) return { data: { fecha: parts[1], jornada: db.jornadas[parts[1]] || null, resumen: resumenDia(db, parts[1]) } };
+      if (method === 'GET' && parts.length === 2) return { data: { fecha: parts[1], jornada: db.jornadas[parts[1]] || null, resumen: resumenDia(db, parts[1]), stock: stockDia(db, parts[1]) } };
+      if (method === 'PUT' && parts[2] === 'stock') {
+        if (cerrada(parts[1])) return errCerrada();
+        db.ingresos[parts[1]] = { ...db.ingresos[parts[1]], ...Object.fromEntries(body.ingresos.map((i: any) => [i.clave, i.cantidad])) };
+        persist();
+        return { data: { ok: true } };
+      }
       if (method === 'POST' && parts[2] === 'cerrar') {
         if (session.role !== 'jefe') return err(403, { message: 'No tienes permisos para realizar esta acción' });
         if (cerrada(parts[1])) return errCerrada();
         const r = resumenDia(db, parts[1]);
         const efectivoEsperado = redondear(body.fondoInicial + (r.porMetodo.efectivo || 0) - body.gastosEfectivo);
-        const datos = { ...r, ...body, efectivoEsperado, diferencia: redondear(body.efectivoContado - efectivoEsperado), cerradoPor: session.username };
+        const datos = { ...r, ...body, efectivoEsperado, diferencia: redondear(body.efectivoContado - efectivoEsperado), cerradoPor: session.username, stock: stockDia(db, parts[1]) };
         db.jornadas[parts[1]] = { fecha: parts[1], estado: 'finalizada', finalizadoAt: new Date().toISOString(), datos };
         persist();
         return { data: { ok: true } };
       }
       if (method === 'POST' && parts[2] === 'reabrir') {
-        if (!requireAdminOrJefe()) return err(403, { message: 'No tienes permisos para realizar esta acción' });
         Object.assign(db.jornadas[parts[1]], { estado: 'abierta', reabiertoAt: new Date().toISOString(), reabiertoPor: session.username });
         persist();
         return { data: { ok: true } };

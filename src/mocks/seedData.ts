@@ -1,4 +1,5 @@
 import { fechaLima } from '../utils/formato';
+import { deducirControl } from './mockStock';
 import type { Categoria, ComprobanteCfg, Gasto, Producto, SistemaCfg, Usuario, Venta } from '../types';
 
 // Mismos datos de demostración que siembra el backend NestJS (database/seed.service.ts)
@@ -27,6 +28,7 @@ const CATS_DEF: Array<[string, string]> = [
   ['Pizzas Clásicas', '🍕'],
   ['Pizzas Especiales', '⭐'],
   ['Pastas', '🍝'],
+  ['Extra Grandes', '🧀'],
   ['Bebidas', '🥤'],
   ['Postres', '🍰'],
   ['Entradas', '🥗'],
@@ -45,27 +47,30 @@ function catId(nombre: string) {
 
 const PRODS_DEF: Array<[string, string, number]> = [
   ['Pizza Margherita Personal', 'Pizzas Clásicas', 18],
-  ['Pizza Margherita Familiar', 'Pizzas Clásicas', 32],
+  ['Pizza Margherita Grande', 'Pizzas Clásicas', 32],
   ['Pizza Napolitana Personal', 'Pizzas Clásicas', 20],
-  ['Pizza Napolitana Familiar', 'Pizzas Clásicas', 36],
+  ['Pizza Napolitana Grande', 'Pizzas Clásicas', 36],
   ['Pizza Mozzarella Personal', 'Pizzas Clásicas', 19],
   ['Pizza Cuatro Quesos Personal', 'Pizzas Especiales', 25],
-  ['Pizza Cuatro Quesos Familiar', 'Pizzas Especiales', 45],
+  ['Pizza Cuatro Quesos Grande', 'Pizzas Especiales', 45],
   ['Pizza Hawaiana Personal', 'Pizzas Especiales', 22],
-  ['Pizza Hawaiana Familiar', 'Pizzas Especiales', 40],
+  ['Pizza Hawaiana Grande', 'Pizzas Especiales', 40],
   ['Pizza BBQ Chicken Personal', 'Pizzas Especiales', 27],
-  ['Pizza BBQ Chicken Familiar', 'Pizzas Especiales', 48],
+  ['Pizza BBQ Chicken Grande', 'Pizzas Especiales', 48],
   ['Pizza Pepperoni Personal', 'Pizzas Especiales', 24],
-  ['Pizza Pepperoni Familiar', 'Pizzas Especiales', 42],
+  ['Pizza Pepperoni Grande', 'Pizzas Especiales', 42],
   ['Pasta Fettuccini Alfredo', 'Pastas', 22],
   ['Pasta Fettuccini Bolognesa', 'Pastas', 22],
   ['Pasta Penne Arrabbiata', 'Pastas', 20],
   ['Pasta Carbonara', 'Pastas', 24],
-  ['Gaseosa Personal', 'Bebidas', 4],
-  ['Gaseosa 1.5L', 'Bebidas', 8],
-  ['Agua Mineral', 'Bebidas', 3],
-  ['Jugo Natural', 'Bebidas', 7],
-  ['Cerveza', 'Bebidas', 7],
+  ['Ginebra', 'Extra Grandes', 55],
+  ['Italiana', 'Extra Grandes', 55],
+  ['Agua', 'Bebidas', 2.5],
+  ['Pepsi Pequeña', 'Bebidas', 2],
+  ['Pepsi Mediana', 'Bebidas', 4],
+  ['Pepsi Gordita', 'Bebidas', 6],
+  ['Pepsi Litro', 'Bebidas', 8],
+  ['Pepsi Litro y Medio', 'Bebidas', 10],
   ['Tiramisú', 'Postres', 12],
   ['Brownie con Helado', 'Postres', 10],
   ['Panna Cotta', 'Postres', 10],
@@ -79,6 +84,7 @@ export const PRODUCTOS_SEED: Producto[] = PRODS_DEF.map(([nombre, catNombre, pre
   nombre,
   precio,
   categoryId: catId(catNombre),
+  control: deducirControl(nombre, catNombre),
 }));
 
 function diasAtras(n: number) {
@@ -96,6 +102,7 @@ function ventaDemo(diasAtrasN: number, horaH: number, total: number, metodo: str
     producto: p.nombre,
     precio: p.precio,
     categoryId: p.categoryId,
+    control: p.control,
     cantidad: 1 + Math.floor(Math.random() * 2),
   }));
   const totalReal = items.reduce((s, i) => s + i.precio * i.cantidad, 0);

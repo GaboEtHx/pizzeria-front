@@ -14,7 +14,7 @@ import { Spinner } from '../../components/Modal';
 import { useToast } from '../../components/Toast';
 import { VentaDetalle } from '../../components/VentaDetalle';
 import { Boton, BotonIcono, Opciones, Vacio, campo, etiqueta, tarjeta } from '../../components/ui';
-import { agruparCarta, normalizar, type GrupoCarta } from '../../utils/carta';
+import { agruparCarta, columnas, normalizar, type GrupoCarta } from '../../utils/carta';
 import { guardarBorrador, leerBorrador } from '../../utils/borrador';
 import { useBloquearScroll, useDosColumnas } from '../../utils/pantalla';
 import { mensajeError, nombreMetodo, redondear } from '../../utils/formato';
@@ -497,7 +497,7 @@ function TarjetaCarta({ grupo, enPedido, onAgregar }: { grupo: GrupoCarta; enPed
         {grupo.nombre}
         {unico && grupo.opciones[0].tamano && <span className="block text-xs font-medium text-slate-500 mt-0.5">{grupo.opciones[0].tamano}</span>}
       </p>
-      <div className={unico ? 'shrink-0' : 'grid grid-cols-4 gap-1.5'}>
+      <div className={unico ? 'shrink-0' : `grid ${columnas(grupo)} gap-1.5`}>
         {grupo.opciones.map(({ tamano, producto: p }) => {
           const n = enPedido[p.id] || 0;
           return (

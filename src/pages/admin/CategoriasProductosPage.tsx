@@ -10,13 +10,25 @@ import {
   useUpdateProductoMutation,
 } from '../../services/api';
 import { Pencil, Plus, Search, Trash2 } from 'lucide-react';
-import { Boton, BotonIcono, Titulo, Vacio, campo, tarjeta } from '../../components/ui';
+import { Boton, BotonIcono, Titulo, Vacio, campo, etiqueta, tarjeta } from '../../components/ui';
 import { normalizar } from '../../utils/carta';
 import { Modal, Spinner } from '../../components/Modal';
 import { mensajeError } from '../../utils/formato';
 import { useToast } from '../../components/Toast';
 
 const ICONOS = ['🍕', '⭐', '🍝', '🥤', '🍰', '🥗', '🍔', '🌮', '🍟', '🥙'];
+
+/** Qué se descuenta en Cierre de caja al vender el producto. 'auto' solo existe al crear. */
+const CONTROLES = [
+  ['', 'Nada'],
+  ['personal', 'Una masa personal'],
+  ['pequena', 'Una masa pequeña'],
+  ['mediana', 'Una masa mediana'],
+  ['grande', 'Una masa grande'],
+  ['extra_grande', 'Una masa extra grande y la gaseosa gratis'],
+  ['bebida', 'Una gaseosa o bebida'],
+  ['bebida_promo', 'Una gaseosa: la gratis de las extra grandes'],
+];
 
 export default function CategoriasProductosPage() {
   const { data: categorias = [], isLoading: loadingCats } = useGetCategoriasQuery();
@@ -41,10 +53,13 @@ export default function CategoriasProductosPage() {
   const [prodPrecio, setProdPrecio] = useState('');
   const [prodCategoryId, setProdCategoryId] = useState('');
 
+  const [prodControl, setProdControl] = useState('auto');
+
   const openNuevoProducto = (categoryId?: string) => {
     setProdNombre('');
     setProdPrecio('');
     setProdCategoryId(categoryId || categorias[0]?.id || '');
+    setProdControl('auto');
     setProdModal({});
   };
 
@@ -52,6 +67,7 @@ export default function CategoriasProductosPage() {
     setProdNombre(p.nombre);
     setProdPrecio(String(p.precio));
     setProdCategoryId(p.categoryId);
+    setProdControl(p.control || '');
     setProdModal({ id: p.id });
   };
 
@@ -70,7 +86,7 @@ export default function CategoriasProductosPage() {
   const guardarProducto = async () => {
     if (!prodNombre.trim() || !prodPrecio || !prodCategoryId) return toast('Completa todos los campos', 'err');
     try {
-      const body = { nombre: prodNombre, precio: Number(prodPrecio), categoryId: prodCategoryId };
+      const body = { nombre: prodNombre, precio: Number(prodPrecio), categoryId: prodCategoryId, control: prodControl === 'auto' ? undefined : prodControl || null };
       if (prodModal?.id) {
         await updateProducto({ id: prodModal.id, ...body }).unwrap();
         toast('✅ Producto actualizado');
@@ -280,6 +296,17 @@ export default function CategoriasProductosPage() {
               </option>
             ))}
           </select>
+          <label className="block">
+            <span className={etiqueta}>Al venderlo se descuenta</span>
+            <select value={prodControl} onChange={(e) => setProdControl(e.target.value)} className={campo}>
+              {!prodModal?.id && <option value="auto">Automático, según nombre y categoría</option>}
+              {CONTROLES.map(([id, texto]) => (
+                <option key={id} value={id}>
+                  {texto}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
         <div className="flex gap-3">
           <Boton variante="secundario" onClick={() => setProdModal(null)} className="flex-1">

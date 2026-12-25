@@ -1,6 +1,6 @@
 import type { Producto } from '../types';
 
-const TAMANOS = ['Personal', 'Pequeña', 'Mediana', 'Grande'];
+const TAMANOS = ['Personal', 'Pequeña', 'Mediana', 'Grande', 'Gordita', 'Litro', 'Litro y Medio'];
 
 export interface GrupoCarta {
   clave: string;
@@ -28,6 +28,9 @@ export function agruparCarta(productos: Producto[]): GrupoCarta[] {
   for (const g of lista) g.opciones.sort((a, b) => TAMANOS.indexOf(a.tamano) - TAMANOS.indexOf(b.tamano));
   return lista.sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
 }
+
+/** Hasta 4 tamaños en una fila; con más (gaseosas), de 3 en 3. */
+export const columnas = (g: GrupoCarta) => (g.opciones.length > 4 ? 'grid-cols-3' : 'grid-cols-4');
 
 /** Para buscar sin importar tildes ni mayúsculas. */
 export const normalizar = (t: string) =>

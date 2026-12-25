@@ -21,6 +21,8 @@ export interface Producto {
   nombre: string;
   precio: number;
   categoryId: string;
+  /** Qué stock descuenta: un tamaño de masa, 'bebida', 'bebida_promo' o nada. */
+  control?: string | null;
 }
 
 export interface VentaItem {
@@ -30,6 +32,7 @@ export interface VentaItem {
   categoryId?: string;
   categoria?: string;
   cantidad: number;
+  control?: string | null;
 }
 
 export interface PagoVenta {
@@ -76,6 +79,9 @@ export interface Gasto {
   monto: number;
   hora?: string;
   registradoPor?: string;
+  /** Solo en compras de gaseosas: suman al stock del día. */
+  productoId?: string | null;
+  unidades?: number | null;
   createdAt: string;
 }
 
@@ -126,12 +132,33 @@ export interface DatosCierre extends ResumenDia, CierreInput {
   efectivoEsperado: number;
   diferencia: number;
   cerradoPor: string;
+  /** Los cierres anteriores al control de stock no lo tienen. */
+  stock?: StockDia;
+}
+
+/** Una masa o gaseosa en un día: ayer + ingreso + comprado − vendido − promo = queda. */
+export interface FilaStock {
+  clave: string;
+  nombre: string;
+  ayer: number;
+  ingreso: number;
+  comprado: number;
+  vendido: number;
+  promo: number;
+  queda: number;
+  esPromo?: boolean;
+}
+
+export interface StockDia {
+  masas: FilaStock[];
+  gaseosas: FilaStock[];
 }
 
 export interface JornadaDia {
   fecha: string;
   jornada: Jornada | null;
   resumen: ResumenDia;
+  stock?: StockDia;
 }
 
 export interface LoginResponse {

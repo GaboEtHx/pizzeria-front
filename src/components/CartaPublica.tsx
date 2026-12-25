@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useGetCartaQuery } from '../services/api';
-import { agruparCarta } from '../utils/carta';
+import { agruparCarta, columnas } from '../utils/carta';
 import { Spinner } from './Modal';
 
 /** Carta de la página pública. Sale de la misma base que usa la caja, así los precios siempre coinciden. */
@@ -54,7 +54,7 @@ export function CartaPublica() {
               {unico ? (
                 <span className="font-bold text-slate-900 whitespace-nowrap">S/ {g.opciones[0].producto.precio.toFixed(2)}</span>
               ) : (
-                <dl className="grid grid-cols-4 gap-2 mt-2">
+                <dl className={`grid ${columnas(g)} gap-2 mt-2`}>
                   {g.opciones.map((o) => (
                     <div key={o.producto.id}>
                       <dt className="text-xs text-slate-500">{o.tamano || 'Única'}</dt>

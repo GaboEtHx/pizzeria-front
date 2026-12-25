@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useCerrarJornadaMutation, useGetConfigQuery, useGetJornadaQuery, useGetJornadasQuery, useReabrirJornadaMutation } from '../services/api';
 import { useAppSelector } from '../app/hooks';
 import { Boton, Titulo, Vacio, campo as campoCls, etiqueta, tarjeta } from '../components/ui';
+import { ControlStock } from '../components/ControlStock';
 import { useCabeTabla } from '../utils/pantalla';
 import { Spinner } from '../components/Modal';
 import { useToast } from '../components/Toast';
@@ -134,6 +135,11 @@ function Dia({ dia, m }: { dia: JornadaDia; m: (n: number) => string }) {
   const datos = jornada?.datos as DatosCierre | undefined;
   const r = cerrada && datos ? datos : dia.resumen;
 
+  const stock = cerrada ? datos?.stock : dia.stock;
+  const [masasSinGuardar, setMasasSinGuardar] = useState(false);
+  const [gaseosasSinGuardar, setGaseosasSinGuardar] = useState(false);
+  const sinGuardar = [masasSinGuardar && 'las masas', gaseosasSinGuardar && 'las gaseosas'].filter(Boolean).join(' y ');
+
   const [fondo, setFondo] = useState(datos ? String(datos.fondoInicial) : '');
   const [gastosTxt, setGastosTxt] = useState<string | null>(null); // null = todos los gastos del día
   const [contado, setContado] = useState('');
@@ -159,7 +165,7 @@ function Dia({ dia, m }: { dia: JornadaDia; m: (n: number) => string }) {
     }
   };
   const onReabrir = async () => {
-    if (!confirm(`¿Reabrir la caja del ${fechaCorta(fecha)}? Tendrás que volver a cerrarla.`)) return;
+    if (!confirm(`¿Reabrir la caja del ${fechaCorta(fecha)}? Tendrás que volver a cerrarla.${fecha < fechaLima() ? ' Si corriges masas o gaseosas, reabre y cierra también los días siguientes para que se actualicen.' : ''}`)) return;
     try {
       await reabrir(fecha).unwrap();
       toast('Caja reabierta');
@@ -189,7 +195,7 @@ function Dia({ dia, m }: { dia: JornadaDia; m: (n: number) => string }) {
   );
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
       <div className={`${tarjeta} p-4`}>
         <h3 className="font-bold text-slate-800 mb-2">Movimiento del {fechaCorta(fecha)}</h3>
         {Object.entries(r.porMetodo).map(([k, v]) => (
@@ -266,12 +272,20 @@ function Dia({ dia, m }: { dia: JornadaDia; m: (n: number) => string }) {
               placeholder="Observaciones (opcional)"
               className={campoCls}
             />
-            <Boton onClick={onCerrar} disabled={cerrando || contado === '' || excede} className="w-full min-h-12">
+            {sinGuardar && <p className="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">Antes de cerrar, guarda {sinGuardar}.</p>}
+            <Boton onClick={onCerrar} disabled={cerrando || contado === '' || excede || !!sinGuardar} className="w-full min-h-12">
               {cerrando ? 'Cerrando...' : 'Cerrar caja'}
             </Boton>
           </div>
         )}
       </div>
+
+      {stock && (
+        <>
+          <ControlStock tipo="masas" fecha={fecha} filas={stock.masas} cerrada={cerrada} onPendiente={setMasasSinGuardar} />
+          <ControlStock tipo="gaseosas" fecha={fecha} filas={stock.gaseosas} cerrada={cerrada} onPendiente={setGaseosasSinGuardar} />
+        </>
+      )}
     </div>
   );
 }

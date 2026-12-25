@@ -105,17 +105,17 @@ export const api = createApi({
       query: () => ({ url: 'productos' }),
       providesTags: ['Productos'],
     }),
-    createProducto: builder.mutation<{ ok: boolean; id: string }, { nombre: string; precio: number; categoryId: string }>({
+    createProducto: builder.mutation<{ ok: boolean; id: string }, { nombre: string; precio: number; categoryId: string; control?: string | null }>({
       query: (body) => ({ url: 'productos', method: 'POST', body }),
-      invalidatesTags: ['Productos'],
+      invalidatesTags: ['Productos', 'Jornadas'],
     }),
-    updateProducto: builder.mutation<{ ok: boolean }, { id: string; nombre: string; precio: number; categoryId: string }>({
+    updateProducto: builder.mutation<{ ok: boolean }, { id: string; nombre: string; precio: number; categoryId: string; control?: string | null }>({
       query: ({ id, ...body }) => ({ url: `productos/${id}`, method: 'PUT', body }),
-      invalidatesTags: ['Productos'],
+      invalidatesTags: ['Productos', 'Jornadas'],
     }),
     deleteProducto: builder.mutation<{ ok: boolean }, string>({
       query: (id) => ({ url: `productos/${id}`, method: 'DELETE' }),
-      invalidatesTags: ['Productos'],
+      invalidatesTags: ['Productos', 'Jornadas'],
     }),
 
     // ── VENTAS ──
@@ -163,6 +163,11 @@ export const api = createApi({
     getJornada: builder.query<JornadaDia, string>({
       query: (fecha) => ({ url: `jornadas/${fecha}` }),
       providesTags: ['Jornadas'],
+    }),
+    /** Masas y gaseosas con las que empieza el día */
+    guardarStock: builder.mutation<{ ok: boolean }, { fecha: string; ingresos: { clave: string; cantidad: number }[] }>({
+      query: ({ fecha, ingresos }) => ({ url: `jornadas/${fecha}/stock`, method: 'PUT', body: { ingresos } }),
+      invalidatesTags: ['Jornadas'],
     }),
     cerrarJornada: builder.mutation<{ ok: boolean }, { fecha: string; data: CierreInput }>({
       query: ({ fecha, data }) => ({ url: `jornadas/${fecha}/cerrar`, method: 'POST', body: data }),
@@ -229,6 +234,7 @@ export const {
   useDeleteGastoMutation,
   useGetJornadasQuery,
   useGetJornadaQuery,
+  useGuardarStockMutation,
   useCerrarJornadaMutation,
   useReabrirJornadaMutation,
   useGetConfigQuery,

@@ -1,0 +1,245 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { Plus } from 'lucide-react';
+import { useCreateGastoMutation, useGuardarStockMutation } from '../services/api';
+import type { FilaStock } from '../types';
+import { mensajeError } from '../utils/formato';
+import { useCabeTabla } from '../utils/pantalla';
+import { Boton, campo, etiqueta, tarjeta } from './ui';
+import { useToast } from './Toast';
+
+const inputCorto = `${campo} !w-20 text-center [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none`;
+
+/** Stock del día de masas o de gaseosas: lo de ayer + lo que entra hoy − lo que sale. */
+export function ControlStock({
+  tipo,
+  fecha,
+  filas,
+  cerrada,
+  onPendiente,
+}: {
+  tipo: 'masas' | 'gaseosas';
+  fecha: string;
+  filas: FilaStock[];
+  cerrada: boolean;
+  /** Avisa si hay cantidades escritas sin guardar. */
+  onPendiente: (pendiente: boolean) => void;
+}) {
+  const [guardar, { isLoading: guardando }] = useGuardarStockMutation();
+  const [escrito, setEscrito] = useState<Record<string, string>>({});
+  const [comprando, setComprando] = useState(false);
+  const cabeTabla = useCabeTabla();
+  const toast = useToast();
+
+  const gaseosas = tipo === 'gaseosas';
+  const valor = (f: FilaStock) => escrito[f.clave] ?? (f.ingreso ? String(f.ingreso) : '');
+  const ingreso = (f: FilaStock) => (cerrada ? f.ingreso : Number(valor(f)) || 0);
+  const queda = (f: FilaStock) => f.queda - f.ingreso + ingreso(f);
+  const cambios = cerrada ? [] : filas.filter((f) => ingreso(f) !== f.ingreso);
+  const pendiente = cambios.length > 0;
+  useEffect(() => onPendiente(pendiente), [pendiente, onPendiente]);
+
+  const enviar = async (e: FormEvent) => {
+    e.preventDefault();
+    try {
+      await guardar({ fecha, ingresos: cambios.map((f) => ({ clave: f.clave, cantidad: ingreso(f) })) }).unwrap();
+      setEscrito({});
+      toast(gaseosas ? '✅ Gaseosas guardadas' : '✅ Masas guardadas');
+    } catch (err) {
+      toast(mensajeError(err), 'err');
+    }
+  };
+
+  const casilla = (f: FilaStock) =>
+    cerrada ? (
+      f.ingreso
+    ) : (
+      <input
+        type="number"
+        inputMode="numeric"
+        min={0}
+        max={9999}
+        step={1}
+        placeholder="0"
+        aria-label={`${f.nombre}: ${gaseosas ? 'ingresaron hoy' : 'preparadas hoy'}`}
+        value={valor(f)}
+        onFocus={(e) => e.target.select()}
+        onChange={(e) => setEscrito({ ...escrito, [f.clave]: e.target.value.replace(/\D/g, '') })}
+        className={inputCorto}
+      />
+    );
+  const resultado = (f: FilaStock) => {
+    const n = queda(f);
+    return n < 0 ? <span className="font-bold text-red-600 whitespace-nowrap">Faltan {-n}</span> : <span className="font-extrabold text-slate-900">{n}</span>;
+  };
+
+  const colIngreso = gaseosas ? 'Ingresaron hoy' : 'Preparadas hoy';
+  const colFinal = cerrada ? 'Pasan a mañana' : 'Quedan';
+  const faltan = filas.some((f) => queda(f) < 0);
+  const promo = filas.find((f) => f.esPromo);
+  const th = 'py-2 px-2 font-semibold text-right';
+  const td = 'py-1.5 px-2 text-right text-slate-600';
+
+  return (
+    <section className={`${tarjeta} p-4 lg:col-span-2 pc:col-span-1`}>
+      <h3 className="font-bold text-slate-800">{gaseosas ? 'Control de gaseosas' : 'Control de masas'}</h3>
+      {!cerrada && (
+        <p className="text-sm text-slate-500 mt-0.5 mb-2">
+          Escribe solo las {gaseosas ? 'que ingresaron' : 'preparadas'} hoy. Las que sobraron de ayer ya están sumadas.
+        </p>
+      )}
+
+      {filas.length === 0 ? (
+        <p className="text-sm text-slate-600 py-4">No hay gaseosas en la carta. El administrador puede agregarlas en Categorías y productos.</p>
+      ) : (
+        <form onSubmit={enviar}>
+          {cabeTabla ? (
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-xs text-slate-500 border-b border-slate-200">
+                  <th className="py-2 pr-2 font-semibold text-left">{gaseosas ? 'Gaseosa' : 'Tamaño'}</th>
+                  <th className={th}>De ayer</th>
+                  <th className={th}>{colIngreso}</th>
+                  {gaseosas && <th className={th}>Compradas</th>}
+                  <th className={th}>Vendidas</th>
+                  {gaseosas && <th className={th}>Gratis</th>}
+                  <th className={`${th} pr-0`}>{colFinal}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filas.map((f) => (
+                  <tr key={f.clave} className="border-b border-slate-100 last:border-0">
+                    <td className="py-1.5 pr-2 font-semibold text-slate-800">{f.nombre}</td>
+                    <td className={td}>{f.ayer}</td>
+                    <td className={td}>{casilla(f)}</td>
+                    {gaseosas && <td className={td}>{f.comprado}</td>}
+                    <td className={td}>{f.vendido}</td>
+                    {gaseosas && <td className={td}>{f.esPromo || f.promo ? f.promo : '—'}</td>}
+                    <td className={`${td} pr-0`}>{resultado(f)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <ul className="divide-y divide-slate-100">
+              {filas.map((f) => (
+                <li key={f.clave} className="flex items-center gap-3 py-2.5">
+                  <div className="flex-1 min-w-0">
+                    <p className="font-bold text-slate-800 text-sm">{f.nombre}</p>
+                    <p className="text-[13px] text-slate-500 mt-0.5">
+                      {[
+                        `De ayer ${f.ayer}`,
+                        cerrada && `${gaseosas ? 'ingresaron' : 'preparadas'} ${f.ingreso}`,
+                        gaseosas && f.comprado > 0 && `compradas ${f.comprado}`,
+                        `vendidas ${f.vendido}`,
+                        f.promo > 0 && `gratis ${f.promo}`,
+                      ]
+                        .filter(Boolean)
+                        .join(', ')}
+                    </p>
+                  </div>
+                  {!cerrada && (
+                    <div className="text-center">
+                      <span className="block text-[11px] text-slate-500 mb-0.5">Hoy</span>
+                      {casilla(f)}
+                    </div>
+                  )}
+                  <div className="w-[4.5rem] text-right">
+                    <span className="block text-[11px] text-slate-500 leading-tight">{colFinal}</span>
+                    <span className="text-base">{resultado(f)}</span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {faltan && (
+            <p className="text-[13px] text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2 mt-2">
+              {cerrada
+                ? 'Se vendió más de lo registrado. Al día siguiente pasa 0.'
+                : `Se vendió más de lo registrado. Revisa las cantidades de hoy${gaseosas ? ' o registra la compra' : ''}.`}
+            </p>
+          )}
+          {gaseosas && (
+            <p className="text-[13px] text-slate-500 mt-2">
+              {promo
+                ? `Con cada pizza extra grande se descuenta 1 ${promo.nombre} gratis.`
+                : 'Ninguna gaseosa está marcada como promoción de la pizza extra grande. Se elige al editar el producto.'}
+            </p>
+          )}
+
+          {!cerrada && (
+            <div className="flex flex-col sm:flex-row gap-2 mt-3">
+              <Boton type="submit" disabled={!pendiente || guardando}>
+                {guardando ? 'Guardando...' : gaseosas ? 'Guardar gaseosas' : 'Guardar masas'}
+              </Boton>
+              {gaseosas && !comprando && (
+                <Boton type="button" variante="secundario" onClick={() => setComprando(true)}>
+                  <Plus size={18} /> Compré más gaseosas
+                </Boton>
+              )}
+            </div>
+          )}
+        </form>
+      )}
+      {!cerrada && comprando && <Compra fecha={fecha} filas={filas} onListo={() => setComprando(false)} />}
+    </section>
+  );
+}
+
+/** Compra de emergencia: suma al stock y queda como gasto del día. */
+function Compra({ fecha, filas, onListo }: { fecha: string; filas: FilaStock[]; onListo: () => void }) {
+  const [crear, { isLoading }] = useCreateGastoMutation();
+  const [clave, setClave] = useState((filas.find((f) => f.queda < 0) || filas.find((f) => f.esPromo) || filas[0]).clave);
+  const [unidades, setUnidades] = useState('');
+  const [monto, setMonto] = useState('');
+  const toast = useToast();
+
+  const enviar = async (e: FormEvent) => {
+    e.preventDefault();
+    const n = Number(unidades);
+    if (!Number.isInteger(n) || n < 1 || !(Number(monto) > 0)) return toast('Escribe cuántas compraste y cuánto pagaste', 'err');
+    try {
+      const insumo = filas.find((f) => f.clave === clave)!.nombre;
+      await crear({ fecha, insumo, cantidad: `${n} ${n === 1 ? 'unidad' : 'unidades'}`, monto: Number(monto), productoId: clave, unidades: n }).unwrap();
+      toast('✅ Compra registrada en Gastos');
+      onListo();
+    } catch (err) {
+      toast(mensajeError(err), 'err');
+    }
+  };
+
+  return (
+    <form onSubmit={enviar} className="mt-4 pt-4 border-t border-slate-200">
+      <h4 className="font-bold text-slate-800 text-sm">Compra de gaseosas</h4>
+      <p className="text-[13px] text-slate-500 mb-3">Se suma al stock y se anota sola en los gastos del día.</p>
+      <div className="grid grid-cols-2 md:grid-cols-[2fr_1fr_1fr] gap-3">
+        <label className="col-span-2 md:col-span-1">
+          <span className={etiqueta}>Gaseosa</span>
+          <select value={clave} onChange={(e) => setClave(e.target.value)} className={campo}>
+            {filas.map((f) => (
+              <option key={f.clave} value={f.clave}>
+                {f.nombre}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          <span className={etiqueta}>Unidades</span>
+          <input value={unidades} onChange={(e) => setUnidades(e.target.value)} type="number" inputMode="numeric" min={1} max={999} step={1} placeholder="0" className={campo} />
+        </label>
+        <label>
+          <span className={etiqueta}>Total pagado</span>
+          <input value={monto} onChange={(e) => setMonto(e.target.value)} type="number" inputMode="decimal" min={0} step="any" placeholder="0.00" className={campo} />
+        </label>
+      </div>
+      <div className="flex gap-2 mt-3">
+        <Boton type="submit" disabled={isLoading}>
+          {isLoading ? 'Guardando...' : 'Registrar compra'}
+        </Boton>
+        <Boton type="button" variante="secundario" onClick={onListo}>
+          Cancelar
+        </Boton>
+      </div>
+    </form>
+  );
+}

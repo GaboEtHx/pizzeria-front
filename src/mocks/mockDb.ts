@@ -11,7 +11,7 @@ import {
   VENTAS_SEED,
 } from './seedData';
 
-const STORAGE_KEY = 'pz_mock_db_v2';
+const STORAGE_KEY = 'pz_mock_db_v3';
 
 export interface MockDbShape {
   usuarios: Usuario[];
@@ -21,6 +21,8 @@ export interface MockDbShape {
   ventas: Venta[];
   gastos: Gasto[];
   jornadas: Record<string, Jornada>;
+  /** fecha -> masa o bebida -> cantidad puesta ese día */
+  ingresos: Record<string, Record<string, number>>;
   config: { boleta: any; factura: any; sistema: any };
   tokenConfigurado?: boolean;
 }
@@ -34,6 +36,7 @@ function seedFresh(): MockDbShape {
     ventas: structuredClone(VENTAS_SEED),
     gastos: structuredClone(GASTOS_SEED),
     jornadas: {},
+    ingresos: {},
     config: {
       boleta: structuredClone(BOLETA_CFG_SEED),
       factura: structuredClone(FACTURA_CFG_SEED),

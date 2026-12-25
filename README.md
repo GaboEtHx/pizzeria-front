@@ -52,7 +52,8 @@ src/
     ├── VentasPage.tsx              (historial, compartido por rol)
     ├── EstadisticasPage.tsx        (gráficos, jefe/admin)
     ├── GastosPage.tsx              (gastos/compras del día)
-    ├── CierreCajaPage.tsx          (cuadre de efectivo y cierre del día; cierra solo el jefe, el cajero no la ve)
+    ├── CierreCajaPage.tsx          (cuadre de efectivo y cierre del día; cierra solo el jefe, el cajero no la ve;
+    │                               incluye el control de masas y gaseosas: components/ControlStock.tsx)
     └── admin/
         ├── CategoriasProductosPage.tsx
         ├── UsuariosPage.tsx
