@@ -32,7 +32,9 @@ const METODOS_MIXTO = ['efectivo', 'yape', 'plin', 'tarjeta'];
 
 export default function NuevaVentaPage() {
   const { data: categorias = [] } = useGetCategoriasQuery();
-  const { data: productos = [], isLoading: cargandoCarta, isError: errorCarta, refetch: recargarCarta } = useGetProductosQuery();
+  const { data: carta, isLoading: cargandoCarta, isError: errorCarta, refetch: recargarCarta } = useGetProductosQuery();
+  // La gaseosa de regalo de las extra grandes no se vende sola
+  const productos = useMemo(() => (carta || []).filter((p) => p.control !== 'bebida_promo'), [carta]);
   const { data: sistemaCfg } = useGetConfigQuery('sistema');
   const [createVenta, { isLoading: guardando }] = useCreateVentaMutation();
   const [consultarDni] = useLazyConsultarDniQuery();

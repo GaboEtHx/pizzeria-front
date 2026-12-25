@@ -4,12 +4,18 @@ import type { MockDbShape } from './mockDb';
 
 // Copia simplificada de backend/src/jornadas/stock.service.ts y catalogo/control-stock.ts
 const MASAS = [
-  { clave: 'personal', nombre: 'Personal' },
   { clave: 'pequena', nombre: 'Pequeña' },
   { clave: 'mediana', nombre: 'Mediana' },
   { clave: 'grande', nombre: 'Grande' },
-  { clave: 'extra_grande', nombre: 'Extra grande' },
 ];
+const CONSUMO: Record<string, [masa: string, cantidad: number]> = {
+  personal: ['grande', 1 / 8],
+  pequena: ['pequena', 1],
+  mediana: ['mediana', 1],
+  grande: ['grande', 1],
+  extra_grande: ['grande', 1],
+};
+const pasa = (queda: number) => Math.max(0, Math.floor(queda)) + (queda - Math.floor(queda));
 const esBebida = (c?: string | null) => c === 'bebida' || c === 'bebida_promo';
 
 export function deducirControl(nombre: string, categoria = ''): string | null {
@@ -17,7 +23,8 @@ export function deducirControl(nombre: string, categoria = ''): string | null {
   if (/extra\s*grande/i.test(categoria)) return 'extra_grande';
   if (/bebida|gaseosa/i.test(categoria)) return /pepsi.*(litro y medio|1[.,]5)/.test(n) ? 'bebida_promo' : 'bebida';
   if (!/^pizza/i.test(categoria) && !n.startsWith('pizza ')) return null;
-  return MASAS.find((x) => n.endsWith(' ' + x.nombre.toLowerCase()))?.clave ?? null;
+  const tamano = ['personal', 'pequeña', 'mediana', 'grande'].find((t) => n.endsWith(' ' + t));
+  return tamano ? tamano.replace('ñ', 'n') : null;
 }
 
 export function stockDia(db: MockDbShape, fecha: string): StockDia {
@@ -42,13 +49,16 @@ export function stockDia(db: MockDbShape, fecha: string): StockDia {
         ayer: sobra[x.clave] || 0,
         ingreso: db.ingresos[f]?.[x.clave] || 0,
         comprado: db.gastos.reduce((s, g) => (g.fecha === f && g.productoId === x.clave ? s + (g.unidades || 0) : s), 0),
-        vendido: contar((c, id) => (esBebida(c) ? id : c) === x.clave),
+        vendido: esBebida(db.productos.find((p) => p.id === x.clave)?.control)
+          ? contar((_, id) => id === x.clave)
+          : Object.entries(CONSUMO).reduce((s, [c, [masa, n]]) => (masa === x.clave ? s + n * contar((k) => k === c) : s), 0),
         promo: x.esPromo ? contar((c) => c === 'extra_grande') : 0,
+        ...(x.clave === 'grande' && { extraGrandes: contar((c) => c === 'extra_grande'), personales: contar((c) => c === 'personal') }),
       };
       return { ...r, queda: r.ayer + r.ingreso + r.comprado - r.vendido - r.promo };
     });
     const cerrado = f < fecha && db.jornadas[f]?.estado === 'finalizada' ? db.jornadas[f].datos?.stock : undefined;
     if (f >= fecha) return { masas: hoy.slice(0, MASAS.length), gaseosas: hoy.slice(MASAS.length) };
-    sobra = Object.fromEntries((cerrado ? [...cerrado.masas, ...cerrado.gaseosas] : hoy).map((x) => [x.clave, Math.max(0, x.queda)]));
+    sobra = Object.fromEntries((cerrado ? [...cerrado.masas, ...cerrado.gaseosas] : hoy).map((x) => [x.clave, pasa(x.queda)]));
   }
 }

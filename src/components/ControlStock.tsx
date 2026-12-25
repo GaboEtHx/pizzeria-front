@@ -9,6 +9,27 @@ import { useToast } from './Toast';
 
 const inputCorto = `${campo} !w-20 text-center [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none`;
 
+/** 3.625 → "3 y 5 tajadas". Solo la masa grande tiene tajadas: de cada una salen 8 personales. */
+const partes = (n: number) => ({ enteras: Math.floor(n), tajadas: Math.round((n - Math.floor(n)) * 8) });
+const tajadasTxt = (t: number) => `${t} ${t === 1 ? 'tajada' : 'tajadas'}`;
+function cantidad(n: number) {
+  const { enteras, tajadas } = partes(n);
+  if (!tajadas) return String(enteras);
+  return enteras ? `${enteras} y ${tajadasTxt(tajadas)}` : tajadasTxt(tajadas);
+}
+/** De qué pizzas salió lo vendido de la masa grande. */
+function detalle(f: FilaStock) {
+  if (!f.personales && !f.extraGrandes) return '';
+  const grandes = f.vendido - (f.extraGrandes || 0) - (f.personales || 0) / 8;
+  return [
+    grandes > 0 && `${grandes} ${grandes === 1 ? 'grande' : 'grandes'}`,
+    f.extraGrandes ? `${f.extraGrandes} extra ${f.extraGrandes === 1 ? 'grande' : 'grandes'}` : '',
+    f.personales ? `${f.personales} ${f.personales === 1 ? 'personal' : 'personales'}` : '',
+  ]
+    .filter(Boolean)
+    .join(', ');
+}
+
 /** Stock del día de masas o de gaseosas: lo de ayer + lo que entra hoy − lo que sale. */
 export function ControlStock({
   tipo,
@@ -68,8 +89,14 @@ export function ControlStock({
       />
     );
   const resultado = (f: FilaStock) => {
-    const n = queda(f);
-    return n < 0 ? <span className="font-bold text-red-600 whitespace-nowrap">Faltan {-n}</span> : <span className="font-extrabold text-slate-900">{n}</span>;
+    const { enteras, tajadas } = partes(queda(f));
+    if (enteras >= 0) return <span className="font-extrabold text-slate-900">{cantidad(queda(f))}</span>;
+    return (
+      <>
+        <span className="font-bold text-red-600 whitespace-nowrap">Faltan {-enteras}</span>
+        {tajadas > 0 && <span className="block text-xs text-slate-500">y {tajadas === 1 ? 'queda' : 'quedan'} {tajadasTxt(tajadas)}</span>}
+      </>
+    );
   };
 
   const colIngreso = gaseosas ? 'Ingresaron hoy' : 'Preparadas hoy';
@@ -109,10 +136,13 @@ export function ControlStock({
                 {filas.map((f) => (
                   <tr key={f.clave} className="border-b border-slate-100 last:border-0">
                     <td className="py-1.5 pr-2 font-semibold text-slate-800">{f.nombre}</td>
-                    <td className={td}>{f.ayer}</td>
+                    <td className={td}>{cantidad(f.ayer)}</td>
                     <td className={td}>{casilla(f)}</td>
                     {gaseosas && <td className={td}>{f.comprado}</td>}
-                    <td className={td}>{f.vendido}</td>
+                    <td className={td}>
+                      {cantidad(f.vendido)}
+                      {detalle(f) && <span className="block text-xs text-slate-500">{detalle(f)}</span>}
+                    </td>
                     {gaseosas && <td className={td}>{f.esPromo || f.promo ? f.promo : '—'}</td>}
                     <td className={`${td} pr-0`}>{resultado(f)}</td>
                   </tr>
@@ -127,10 +157,10 @@ export function ControlStock({
                     <p className="font-bold text-slate-800 text-sm">{f.nombre}</p>
                     <p className="text-[13px] text-slate-500 mt-0.5">
                       {[
-                        `De ayer ${f.ayer}`,
+                        `De ayer ${cantidad(f.ayer)}`,
                         cerrada && `${gaseosas ? 'ingresaron' : 'preparadas'} ${f.ingreso}`,
                         gaseosas && f.comprado > 0 && `compradas ${f.comprado}`,
-                        `vendidas ${f.vendido}`,
+                        `vendidas ${cantidad(f.vendido)}${detalle(f) ? ` (${detalle(f)})` : ''}`,
                         f.promo > 0 && `gratis ${f.promo}`,
                       ]
                         .filter(Boolean)
@@ -143,7 +173,7 @@ export function ControlStock({
                       {casilla(f)}
                     </div>
                   )}
-                  <div className="w-[4.5rem] text-right">
+                  <div className="w-20 text-right">
                     <span className="block text-[11px] text-slate-500 leading-tight">{colFinal}</span>
                     <span className="text-base">{resultado(f)}</span>
                   </div>
@@ -155,14 +185,17 @@ export function ControlStock({
           {faltan && (
             <p className="text-[13px] text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2 mt-2">
               {cerrada
-                ? 'Se vendió más de lo registrado. Al día siguiente pasa 0.'
+                ? 'Se vendió más de lo registrado. Lo que falta no se descuenta al día siguiente.'
                 : `Se vendió más de lo registrado. Revisa las cantidades de hoy${gaseosas ? ' o registra la compra' : ''}.`}
             </p>
+          )}
+          {!gaseosas && !filas.some((f) => f.clave === 'personal') && (
+            <p className="text-[13px] text-slate-500 mt-2">Cada pizza personal gasta 1 de las 8 tajadas de una masa grande. Cada extra grande gasta 1 masa grande.</p>
           )}
           {gaseosas && (
             <p className="text-[13px] text-slate-500 mt-2">
               {promo
-                ? `Con cada pizza extra grande se descuenta 1 ${promo.nombre} gratis.`
+                ? `Con cada pizza extra grande sale 1 ${promo.nombre} de regalo. Esa gaseosa no se vende sola.`
                 : 'Ninguna gaseosa está marcada como promoción de la pizza extra grande. Se elige al editar el producto.'}
             </p>
           )}

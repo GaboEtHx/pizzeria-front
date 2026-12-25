@@ -21,13 +21,13 @@ const ICONOS = ['🍕', '⭐', '🍝', '🥤', '🍰', '🥗', '🍔', '🌮', '
 /** Qué se descuenta en Cierre de caja al vender el producto. 'auto' solo existe al crear. */
 const CONTROLES = [
   ['', 'Nada'],
-  ['personal', 'Una masa personal'],
+  ['personal', 'Una tajada de masa grande (personal)'],
   ['pequena', 'Una masa pequeña'],
   ['mediana', 'Una masa mediana'],
   ['grande', 'Una masa grande'],
-  ['extra_grande', 'Una masa extra grande y la gaseosa gratis'],
+  ['extra_grande', 'Una masa grande y la gaseosa de regalo (extra grande)'],
   ['bebida', 'Una gaseosa o bebida'],
-  ['bebida_promo', 'Una gaseosa: la gratis de las extra grandes'],
+  ['bebida_promo', 'Gaseosa de regalo de las extra grandes (no se vende sola)'],
 ];
 
 export default function CategoriasProductosPage() {

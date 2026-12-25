@@ -136,14 +136,17 @@ export interface DatosCierre extends ResumenDia, CierreInput {
   stock?: StockDia;
 }
 
-/** Una masa o gaseosa en un día: ayer + ingreso + comprado − vendido − promo = queda. */
+/** Una masa o gaseosa en un día. Las tajadas sueltas de masa grande van como octavos. ayer + ingreso + comprado − vendido − promo = queda. */
 export interface FilaStock {
   clave: string;
   nombre: string;
   ayer: number;
   ingreso: number;
   comprado: number;
+  /** En la masa grande puede tener octavos: cada personal gasta una tajada de 8. */
   vendido: number;
+  extraGrandes?: number;
+  personales?: number;
   promo: number;
   queda: number;
   esPromo?: boolean;
