@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Bike, ChevronRight, FileText, Minus, Plus, Receipt, Search, Send, ShoppingBasket, Store, Trash2, X } from 'lucide-react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, Bike, ChevronRight, Minus, Plus, Search, Send, ShoppingBasket, Store, Trash2, X } from 'lucide-react';
 import {
   useGetCategoriasQuery,
   useGetProductosQuery,
   useCreateVentaMutation,
   useAceptarPedidoMutation,
+  useEditarVentaMutation,
   useGuardarPedidoMutation,
   useGetConfigQuery,
   useLazyConsultarDniQuery,
@@ -19,8 +20,8 @@ import { Boton, BotonIcono, Opciones, Vacio, campo, etiqueta, tarjeta } from '..
 import { agruparCarta, columnas, normalizar, type GrupoCarta } from '../../utils/carta';
 import { guardarBorrador, leerBorrador } from '../../utils/borrador';
 import { useBloquearScroll, useDosColumnas } from '../../utils/pantalla';
-import { mensajeError, nombreMetodo, redondear } from '../../utils/formato';
-import type { Producto, Venta, VentaItem } from '../../types';
+import { mensajeError, nombreComprobante, nombreMetodo, redondear } from '../../utils/formato';
+import type { Producto, TipoComprobante, Venta, VentaItem } from '../../types';
 
 const METODOS_PAGO = [
   { id: 'efectivo', label: 'Efectivo' },
@@ -41,7 +42,9 @@ export default function NuevaVentaPage() {
   const [createVenta, { isLoading: vendiendo }] = useCreateVentaMutation();
   const [aceptarPedido, { isLoading: aceptando }] = useAceptarPedidoMutation();
   const [guardarPedido, { isLoading: mandando }] = useGuardarPedidoMutation();
-  const guardando = vendiendo || aceptando || mandando;
+  const [editarVenta, { isLoading: editando }] = useEditarVentaMutation();
+  const guardando = vendiendo || aceptando || mandando || editando;
+  const navigate = useNavigate();
   const [consultarDni] = useLazyConsultarDniQuery();
   const [consultarRuc] = useLazyConsultarRucQuery();
   const { username, role } = useAppSelector((s) => s.auth);
@@ -55,7 +58,7 @@ export default function NuevaVentaPage() {
   const [items, setItems] = useState<VentaItem[]>(borrador.items || []);
   const [search, setSearch] = useState('');
   const [categoria, setCategoria] = useState('');
-  const [tipoComprobante, setTipoComprobante] = useState<'boleta' | 'factura'>(borrador.tipoComprobante || 'boleta');
+  const [tipoComprobante, setTipoComprobante] = useState<TipoComprobante>(borrador.tipoComprobante || 'boleta');
   const [clienteDocumento, setClienteDocumento] = useState(borrador.clienteDocumento || '');
   const [clienteNombre, setClienteNombre] = useState(borrador.clienteNombre || '');
   const [metodoPago, setMetodoPago] = useState(borrador.metodoPago || 'efectivo');
@@ -67,6 +70,7 @@ export default function NuevaVentaPage() {
   const [costoTxt, setCostoTxt] = useState(borrador.costoDelivery || '');
   const [mesa, setMesa] = useState(borrador.mesa || '');
   const [pedido, setPedido] = useState(borrador.pedido || null);
+  const [venta, setVenta] = useState(borrador.venta || null); // ya registrada, se está cambiando
   const [buscandoCliente, setBuscandoCliente] = useState(false);
   // Con un borrador recuperado, el nombre ya viene puesto: no volver a consultar
   const ultimoDocConsultado = useRef(borrador.clienteNombre ? borrador.clienteDocumento || '' : '');
@@ -94,8 +98,9 @@ export default function NuevaVentaPage() {
       costoDelivery: costoTxt,
       mesa,
       pedido,
+      venta,
     });
-  }, [username, items, tipoComprobante, clienteDocumento, clienteNombre, metodoPago, montos, esDelivery, deliveryDireccion, deliveryContacto, costoTxt, mesa, pedido]);
+  }, [username, items, tipoComprobante, clienteDocumento, clienteNombre, metodoPago, montos, esDelivery, deliveryDireccion, deliveryContacto, costoTxt, mesa, pedido, venta]);
 
   // Un pedido guardado puede traer precios viejos: manda la carta de hoy
   useEffect(() => {
@@ -115,7 +120,7 @@ export default function NuevaVentaPage() {
   // clientes ya buscados y usa el token de ApisPerú, que nunca llega aquí.
   useEffect(() => {
     const doc = clienteDocumento;
-    const esDni = tipoComprobante === 'boleta';
+    const esDni = tipoComprobante !== 'factura';
     const longitudEsperada = esDni ? 8 : 11;
 
     if (doc.length !== longitudEsperada) {
@@ -202,9 +207,18 @@ export default function NuevaVentaPage() {
     setTipoComprobante('boleta');
     setMesa('');
     setPedido(null);
+    setVenta(null);
+  };
+  const cerrarVenta = () => {
+    if (ventaLista?.cambios) navigate('/ventas');
+    setVentaLista(null);
   };
   const limpiarConAviso = () => {
-    if (pedido) {
+    if (venta) {
+      if (!confirm(`¿Dejar de editar ${venta.numero}? Quedará como estaba.`)) return;
+      vaciar();
+      navigate('/ventas');
+    } else if (pedido) {
       const donde = esMozo ? 'Mis pedidos' : 'los pedidos por aceptar';
       if (confirm(`¿Dejar de editar este pedido? Seguirá en ${donde} como estaba.`)) vaciar();
     } else if (confirm('¿Quitar todos los productos del pedido?')) setItems([]);
@@ -229,6 +243,10 @@ export default function NuevaVentaPage() {
       toast('Para la factura ingresa el RUC (11 dígitos) y la razón social', 'err');
       return;
     }
+    if (tipoComprobante === 'simple' && !clienteNombre.trim()) {
+      toast('Ingresa un nombre de referencia para el pedido simple', 'err');
+      return;
+    }
     if (metodoPago === 'mixto' && (pagos.length < 2 || falta !== 0)) {
       toast(pagos.length < 2 ? 'Reparte el pago en al menos dos métodos' : 'Los montos del pago mixto no suman el total', 'err');
       return;
@@ -251,6 +269,9 @@ export default function NuevaVentaPage() {
       if (esMozo) {
         await guardarPedido({ id: pedido?.id, data: { ...data, enviar } }).unwrap();
         toast(enviar ? 'Pedido enviado a caja' : 'Pedido guardado en Mis pedidos');
+      } else if (venta) {
+        const res = await editarVenta({ id: venta.id, data }).unwrap();
+        setVentaLista({ ...res.venta, cambios: res.cambios });
       } else {
         const res = pedido ? await aceptarPedido({ id: pedido.id, data }).unwrap() : await createVenta(data).unwrap();
         setVentaLista(res.venta);
@@ -258,11 +279,12 @@ export default function NuevaVentaPage() {
       cerrarPedido();
       vaciar();
     } catch (e: any) {
-      toast((esMozo ? 'No se pudo guardar el pedido: ' : 'Error al procesar la venta: ') + mensajeError(e), 'err');
+      toast((esMozo || venta ? 'No se pudo guardar el pedido: ' : 'Error al procesar la venta: ') + mensajeError(e), 'err');
     }
   };
 
   const m = (n: number) => `${currency} ${n.toFixed(2)}`;
+  const rotuloNombre = { boleta: 'Nombre del cliente', factura: 'Razón social', simple: 'Nombre de referencia' }[tipoComprobante];
 
   return (
     <div className="tablet:grid tablet:grid-cols-[minmax(0,1fr)_21rem] pc:grid-cols-[minmax(0,1fr)_26rem] tablet:gap-4 pc:gap-6 tablet:items-start">
@@ -358,11 +380,11 @@ export default function NuevaVentaPage() {
             <ArrowLeft size={22} />
           </BotonIcono>
           <h2 className="font-extrabold text-slate-900 min-w-0 truncate">
-            {!pedido ? 'Pedido actual' : esMozo ? 'Editar pedido' : `Pedido de ${pedido.mozo}${mesa ? `, ${mesa}` : ''}`}
+            {venta ? `Editar ${venta.numero}` : !pedido ? 'Pedido actual' : esMozo ? 'Editar pedido' : `Pedido de ${pedido.mozo}${mesa ? `, ${mesa}` : ''}`}
           </h2>
-          {(items.length > 0 || pedido) && (
+          {(items.length > 0 || pedido || venta) && (
             <button onClick={limpiarConAviso} className="ml-auto min-h-11 px-3 rounded-xl text-sm font-semibold text-red-600 hover:bg-red-50">
-              {pedido ? 'Soltar' : 'Limpiar'}
+              {pedido || venta ? 'Soltar' : 'Limpiar'}
             </button>
           )}
         </header>
@@ -458,17 +480,25 @@ export default function NuevaVentaPage() {
 
             <div className="space-y-2">
               <span className={etiqueta}>Comprobante</span>
-              <Opciones
-                label="Comprobante"
-                llenar
-                valor={tipoComprobante}
-                onChange={setTipoComprobante}
-                opciones={[
-                  { id: 'boleta', texto: <><Receipt size={17} /> Boleta</> },
-                  { id: 'factura', texto: <><FileText size={17} /> Factura</> },
-                ]}
-              />
-              <div className="relative">
+              {venta ? (
+                <p className="text-sm text-slate-700">{nombreComprobante(tipoComprobante)}, con el mismo número</p>
+              ) : (
+                <Opciones
+                  label="Comprobante"
+                  llenar
+                  valor={tipoComprobante}
+                  onChange={(t) => {
+                    setTipoComprobante(t);
+                    if (t === 'simple') setClienteDocumento('');
+                  }}
+                  opciones={[
+                    { id: 'boleta', texto: 'Boleta' },
+                    { id: 'factura', texto: 'Factura' },
+                    { id: 'simple', texto: 'Pedido simple' },
+                  ]}
+                />
+              )}
+              {tipoComprobante !== 'simple' && <div className="relative">
                 <input
                   value={clienteDocumento}
                   onChange={(e) => setClienteDocumento(e.target.value.replace(/\D/g, ''))}
@@ -480,19 +510,21 @@ export default function NuevaVentaPage() {
                   className={campo}
                 />
                 {buscandoCliente && <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-blue-600 bg-white pl-2">Buscando...</span>}
-              </div>
+              </div>}
               <input
                 value={clienteNombre}
                 onChange={(e) => setClienteNombre(e.target.value)}
                 autoComplete="off"
-                aria-label={tipoComprobante === 'boleta' ? 'Nombre del cliente' : 'Razón social'}
-                placeholder={tipoComprobante === 'boleta' ? 'Nombre del cliente' : 'Razón social'}
+                aria-label={rotuloNombre}
+                placeholder={rotuloNombre}
                 className={campo}
               />
             </div>
 
-            <div>
-              <span className={etiqueta}>Pago{esMozo && ' (caja lo confirma)'}</span>
+            {venta ? (
+              <p className="text-sm text-slate-600">El pago se confirma al guardar. Si ya había pagado, solo quedará pendiente lo que agregues.</p>
+            ) : <div>
+              <span className={etiqueta}>{esMozo ? 'Pago (caja lo confirma)' : '¿Cómo va a pagar?'}</span>
               <div role="group" aria-label="Pago" className="grid grid-cols-6 gap-2">
                 {METODOS_PAGO.map((x, i) => (
                   <button
@@ -529,7 +561,7 @@ export default function NuevaVentaPage() {
                   </p>
                 </div>
               )}
-            </div>
+            </div>}
           </div>
         </div>
 
@@ -548,13 +580,13 @@ export default function NuevaVentaPage() {
               </Boton>
             )}
             <Boton variante="cobrar" onClick={() => procesarVenta()} disabled={guardando || items.length === 0} className="flex-1 min-h-12 text-base">
-              {guardando ? 'Procesando...' : esMozo ? <><Send size={18} /> Enviar a caja</> : pedido ? 'Aceptar pedido' : 'Procesar venta'}
+              {guardando ? 'Procesando...' : esMozo ? <><Send size={18} /> Enviar a caja</> : venta ? 'Guardar cambios' : pedido ? 'Aceptar pedido' : 'Procesar venta'}
             </Boton>
           </div>
         </footer>
       </section>
 
-      <VentaDetalle venta={ventaLista} onClose={() => setVentaLista(null)} recienCreada />
+      <VentaDetalle venta={ventaLista} onClose={cerrarVenta} recienCreada siguiente={ventaLista?.cambios && { texto: 'Volver a Ventas', ir: cerrarVenta }} />
     </div>
   );
 }

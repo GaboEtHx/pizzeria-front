@@ -15,6 +15,9 @@ function useMedia(consulta: string) {
 /** Hay ancho para tablas; si no, las listas se muestran como tarjetas. */
 export const useCabeTabla = () => useMedia('(min-width: 768px)');
 
+/** Para tablas con muchos botones, como Ventas. */
+export const useCabeTablaAncha = () => useMedia('(min-width: 1024px)');
+
 /** Mismo criterio que `tablet:` en tailwind.config.js */
 export const useDosColumnas = () => useMedia('(min-width: 768px) and (min-height: 500px)');
 

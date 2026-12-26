@@ -18,6 +18,9 @@ import type {
   GuardarPedido,
   EstadoTelegram,
   Pedido,
+  CambiosVenta,
+  PagoVenta,
+  TipoComprobante,
 } from '../types';
 
 const USE_MOCKS = import.meta.env.VITE_USE_MOCKS !== 'false';
@@ -140,6 +143,22 @@ export const api = createApi({
       invalidatesTags: ['Ventas', 'Jornadas'],
     }),
 
+    /** Mismo número de comprobante; `cambios` es lo que hay que avisar a la cocina */
+    editarVenta: builder.mutation<{ ok: boolean; venta: Venta; cambios: CambiosVenta }, { id: string; data: NuevaVenta }>({
+      query: ({ id, data }) => ({ url: `ventas/${id}`, method: 'PUT', body: data }),
+      invalidatesTags: ['Ventas', 'Pedidos', 'Jornadas'],
+    }),
+    /** Cobra todo lo que falta */
+    cobrarVenta: builder.mutation<{ ok: boolean; venta: Venta }, { id: string; pagos: PagoVenta[] }>({
+      query: ({ id, pagos }) => ({ url: `ventas/${id}/cobro`, method: 'POST', body: { pagos } }),
+      invalidatesTags: ['Ventas', 'Jornadas'],
+    }),
+    /** Vuelve a pendiente de pago */
+    quitarCobro: builder.mutation<{ ok: boolean; venta: Venta }, string>({
+      query: (id) => ({ url: `ventas/${id}/cobro`, method: 'DELETE' }),
+      invalidatesTags: ['Ventas', 'Jornadas'],
+    }),
+
     /** avisado: el bot ya le escribió a quien atiende al cliente */
     marcarSalida: builder.mutation<{ ok: boolean; avisado: boolean }, string>({
       query: (id) => ({ url: `ventas/${id}/salio`, method: 'POST' }),
@@ -187,6 +206,17 @@ export const api = createApi({
       invalidatesTags: ['Telegram'],
     }),
 
+    /** Ids de los usuarios con Telegram vinculado. Solo administrador */
+    getConexiones: builder.query<string[], void>({
+      query: () => ({ url: 'telegram/conexiones' }),
+      providesTags: ['Telegram'],
+    }),
+    /** Sin id, los desvincula a todos */
+    desvincular: builder.mutation<{ ok: boolean }, string | void>({
+      query: (id) => ({ url: `telegram/conexiones${id ? `/${id}` : ''}`, method: 'DELETE' }),
+      invalidatesTags: ['Telegram'],
+    }),
+
     // ── GASTOS ──
     getGastos: builder.query<Gasto[], void>({
       query: () => ({ url: 'gastos' }),
@@ -229,11 +259,11 @@ export const api = createApi({
     }),
 
     // ── CONFIG ──
-    getConfig: builder.query<any, 'boleta' | 'factura' | 'sistema'>({
+    getConfig: builder.query<any, TipoComprobante | 'sistema'>({
       query: (tipo) => ({ url: `config/${tipo}` }),
       providesTags: ['Config'],
     }),
-    setConfig: builder.mutation<{ ok: boolean }, { tipo: 'boleta' | 'factura' | 'sistema'; data: ComprobanteCfg | SistemaCfg | any }>({
+    setConfig: builder.mutation<{ ok: boolean }, { tipo: TipoComprobante | 'sistema'; data: ComprobanteCfg | SistemaCfg | any }>({
       query: ({ tipo, data }) => ({ url: `config/${tipo}`, method: 'PUT', body: data }),
       invalidatesTags: ['Config'],
     }),
@@ -279,6 +309,9 @@ export const {
   useAnularVentaMutation,
   useGetVentasAnuladasQuery,
   useMarcarSalidaMutation,
+  useEditarVentaMutation,
+  useCobrarVentaMutation,
+  useQuitarCobroMutation,
   useGetMisPedidosQuery,
   useGuardarPedidoMutation,
   useAccionPedidoMutation,
@@ -288,6 +321,8 @@ export const {
   useGetTelegramQuery,
   useCodigoTelegramMutation,
   useDesconectarTelegramMutation,
+  useGetConexionesQuery,
+  useDesvincularMutation,
   useGetGastosQuery,
   useCreateGastoMutation,
   useUpdateGastoMutation,

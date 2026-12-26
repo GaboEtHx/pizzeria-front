@@ -1,5 +1,6 @@
 import type { BaseQueryFn } from '@reduxjs/toolkit/query';
-import { fechaLima, horaLima, pagosDe, redondear } from '../utils/formato';
+import type { TipoComprobante, VentaItem } from '../types';
+import { cobrosDe, fechaLima, horaLima, pagosDe, redondear, saldoDe } from '../utils/formato';
 import type { MockDbShape } from './mockDb';
 import { deducirControl, stockDia } from './mockStock';
 import { loadDb, persist } from './mockDb';
@@ -18,6 +19,8 @@ function resumenDia(db: MockDbShape, fecha: string) {
     cantidadVentas: ventas.length,
     totalVentas: redondear(ventas.reduce((s, v) => s + v.total, 0)),
     totalDelivery: redondear(ventas.reduce((s, v) => s + (v.costoDelivery || 0), 0)),
+    cantidadPendientes: ventas.filter((v) => saldoDe(v) > 0).length,
+    totalPendiente: redondear(ventas.reduce((s, v) => s + saldoDe(v), 0)),
     porMetodo,
     cantidadGastos: gastos.length,
     totalGastos: redondear(gastos.reduce((s, g) => s + g.monto, 0)),
@@ -214,8 +217,8 @@ export const mockBaseQuery: BaseQueryFn<ApiArgs, unknown, { status: number; data
         return { ...i, producto: p.nombre, precio: p.precio, categoryId: p.categoryId, control: p.control ?? null, categoria: db.categorias.find((c) => c.id === p.categoryId)?.nombre };
       });
     const vender = (id: string, mozo: string | null) => {
-      const tipo: 'boleta' | 'factura' = body.tipoComprobante === 'factura' ? 'factura' : 'boleta';
-      const cfg = db.config[tipo];
+      const tipo: TipoComprobante = body.tipoComprobante;
+      const cfg = (db.config[tipo] ??= { serie: 'P001', correlativo: 1 });
       const n = cfg.correlativo || 1;
       cfg.correlativo = n + 1;
       const venta = {
@@ -237,7 +240,9 @@ export const mockBaseQuery: BaseQueryFn<ApiArgs, unknown, { status: number; data
         cajero: session.username,
         mozo,
         mesa: body.mesa || null,
-        sunatEstado: 'PENDIENTE',
+        sunatEstado: tipo === 'simple' ? 'NO_APLICA' : 'PENDIENTE',
+        montoPagado: 0,
+        cobros: null,
         items: detallar(body.items),
         total: Number(body.total),
         createdAt: new Date().toISOString(),
@@ -248,6 +253,7 @@ export const mockBaseQuery: BaseQueryFn<ApiArgs, unknown, { status: number; data
     };
     if (session.role === 'mozo' && ['ventas', 'gastos'].includes(parts[0])) return err(403, { message: 'No tienes permisos para realizar esta acción' });
 
+    if (parts[0] === 'telegram' && parts[1] === 'conexiones') return { data: [] };
     if (parts[0] === 'telegram') return { data: { activo: false, autorizado: true, bot: '', conectados: 0, plantilla: '' } };
 
     // ── PEDIDOS DEL MOZO ──
@@ -286,11 +292,40 @@ export const mockBaseQuery: BaseQueryFn<ApiArgs, unknown, { status: number; data
     }
 
     if (parts[0] === 'ventas') {
-      if (method === 'GET' && parts.length === 1) return { data: db.ventas.filter((v) => !v.anuladaAt) };
-      if (method === 'GET' && parts[1] === 'anuladas') return { data: db.ventas.filter((v) => v.anuladaAt) };
+      if (method === 'GET' && parts.length === 1) return { data: structuredClone(db.ventas.filter((v) => !v.anuladaAt)) };
+      if (method === 'GET' && parts[1] === 'anuladas') return { data: structuredClone(db.ventas.filter((v) => v.anuladaAt)) };
       if (method === 'POST' && parts.length === 1) {
         if (cerrada(fechaLima())) return errCerrada();
         return vender(uid(), null);
+      }
+      if (method === 'PUT' || parts[2] === 'cobro') {
+        const v = db.ventas.find((x) => x.id === parts[1]);
+        if (!v || v.anuladaAt) return err(409, { message: 'La venta no existe o está anulada' });
+        if (cerrada(fechaLima(v.createdAt))) return errCerrada();
+        const ahora = new Date().toISOString();
+        const antes = v.items;
+        const poner = (pagos: { metodo: string; monto: number }[]) => {
+          const m = new Map<string, number>();
+          for (const p of pagos) if (p.monto > 0) m.set(p.metodo, redondear((m.get(p.metodo) || 0) + p.monto));
+          const lista = [...m].map(([metodo, monto]) => ({ metodo, monto }));
+          Object.assign(v, { metodoPago: lista.length === 1 ? lista[0].metodo : 'mixto', pagos: lista.length === 1 ? null : lista });
+          return lista;
+        };
+        if (method === 'DELETE') Object.assign(v, { montoPagado: 0, cobros: null, pagadoAt: null, pagadoPor: null });
+        else if (method === 'POST') Object.assign(v, { cobros: poner([...cobrosDe(v), ...body.pagos]), montoPagado: v.total, pagadoAt: ahora, pagadoPor: session.username });
+        else {
+          const cobrado = cobrosDe(v);
+          const pagado = redondear(cobrado.reduce((s, p) => s + p.monto, 0));
+          if (body.total < pagado) return err(400, { message: `El cliente ya pagó ${pagado.toFixed(2)}. Quita primero la marca de pagado` });
+          poner([...cobrado, { metodo: v.metodoPago === 'mixto' ? 'efectivo' : v.metodoPago, monto: redondear(body.total - pagado) }]);
+          const { mesa, delivery, deliveryDireccion, deliveryContacto, clienteDocumento, clienteNombre, total } = body;
+          Object.assign(v, { mesa: mesa || null, delivery, deliveryDireccion, deliveryContacto, clienteDocumento, clienteNombre, total, costoDelivery: delivery ? (body.costoDelivery ?? null) : null });
+          Object.assign(v, { items: detallar(body.items), montoPagado: pagado, cobros: cobrado, editadaAt: ahora, editadaPor: session.username });
+        }
+        const mas = (a: VentaItem[], b: VentaItem[]) =>
+          a.map((i) => ({ ...i, cantidad: i.cantidad - (b.find((x) => x.productId === i.productId)?.cantidad || 0) })).filter((i) => i.cantidad > 0);
+        persist();
+        return { data: structuredClone({ ok: true, venta: v, cambios: { agregados: mas(v.items, antes), quitados: mas(antes, v.items) } }) };
       }
       if (method === 'POST' && parts[2] === 'salio') {
         const v = db.ventas.find((x) => x.id === parts[1]);

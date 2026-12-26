@@ -111,6 +111,13 @@ del proyecto en Railway (pestaña **Database** del servicio MySQL).
 - El administrador autoriza a cada cajero o mozo en **Usuarios**, columna **Pedidos por Telegram**.
 - Cada persona autorizada conecta su Telegram con el ícono del avión de papel de la cabecera (`components/ConectarTelegram.tsx`). Ahí también está el mensaje para enviarle al cliente.
 
+## Pago y cambios en una venta
+
+- Toda venta nueva empieza **Pendiente de pago**. En Ventas se marca con **Marcar pagado** (`components/CobrarVenta.tsx`), eligiendo con qué pagó; se puede quitar la marca. Las ventas anteriores a este control figuran como pagadas.
+- **Editar pedido** (lápiz en Ventas, hasta 12 horas después y con la caja abierta) abre la venta en la pantalla de Vender y conserva el número. Si ya estaba pagada y se agrega algo, queda pendiente solo la diferencia. A la cocina le sale un ticket de **CAMBIO** con lo que se agregó o se quitó.
+- **Pedido simple** es de control interno: solo pide un nombre de referencia, usa la serie `P001` y no va a SUNAT.
+- El administrador desvincula los Telegram en **Usuarios**, de uno en uno o todos.
+
 ## Salida de los delivery
 
 - En Ventas, cada delivery reciente tiene **Salió del local**: queda etiquetado con la hora. Si llegó por WhatsApp, el bot le manda a quien lo pasó un botón que abre el chat del cliente con el aviso escrito. En los demás, ese botón está en el detalle de la venta.

@@ -1,4 +1,6 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import type { Venta } from '../types';
+import { saldoDe } from '../utils/formato';
 
 export const campo =
   'w-full min-h-11 border border-slate-300 rounded-xl px-3.5 py-2 text-sm bg-white text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600';
@@ -85,6 +87,14 @@ export function Origen({ venta: { mozo, origen } }: { venta: { mozo?: string | n
       {texto}
     </span>
   );
+}
+
+/** Pendiente, pagado, o cuánto falta si después de pagar se agregó algo. */
+export function EstadoPago({ venta }: { venta: Venta }) {
+  const saldo = saldoDe(venta);
+  const [texto, clase] =
+    saldo <= 0 ? ['Pagado', 'bg-emerald-50 text-emerald-700'] : [venta.montoPagado ? `Falta ${saldo.toFixed(2)}` : 'Pendiente de pago', 'bg-amber-50 text-amber-800'];
+  return <span className={`inline-block text-xs font-semibold px-2 py-0.5 rounded-md whitespace-nowrap ${clase}`}>{texto}</span>;
 }
 
 export function Titulo({ children, detalle, acciones }: { children: ReactNode; detalle?: ReactNode; acciones?: ReactNode }) {

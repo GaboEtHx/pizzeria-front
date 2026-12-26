@@ -5,7 +5,7 @@ import { useAppSelector } from '../app/hooks';
 import { useAceptarPedidoMutation, useDevolverPedidoMutation, useGetConfigQuery, useGetPedidosPendientesQuery } from '../services/api';
 import type { Pedido, Venta } from '../types';
 import { cargarEnVenta, leerBorrador } from '../utils/borrador';
-import { METODOS, horaLima, mensajeError, nombreMetodo, redondear } from '../utils/formato';
+import { METODOS, horaLima, mensajeError, nombreComprobante, nombreMetodo, redondear } from '../utils/formato';
 import { pitido, prepararSonido } from '../utils/sonido';
 import { Boton, BotonIcono, Origen, Vacio, campo, etiqueta, tarjeta } from './ui';
 import { Modal } from './Modal';
@@ -165,7 +165,7 @@ function TarjetaPedido({ pedido: p, onCerrar, onAceptado }: { pedido: Pedido; on
       </div>
       <ItemsPedido pedido={p} />
       <p className="text-[13px] text-slate-600">
-        {d.tipoComprobante === 'factura' ? 'Factura' : 'Boleta'}
+        {nombreComprobante(d.tipoComprobante)}
         {d.clienteNombre && `, ${d.clienteNombre}`}
         {d.clienteDocumento && ` (${d.clienteDocumento})`}
       </p>

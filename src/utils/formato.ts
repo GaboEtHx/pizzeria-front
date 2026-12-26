@@ -37,6 +37,18 @@ export function pagosDe(v: Venta): { metodo: string; monto: number }[] {
   return v.pagos?.length ? v.pagos : [{ metodo: v.metodoPago, monto: v.total }];
 }
 
+/** Lo que falta cobrar. Las ventas de antes de este control cuentan como pagadas. */
+export const saldoDe = (v: Venta) => redondear(v.total - (v.montoPagado ?? v.total));
+
+/** Lo ya cobrado, por método. */
+export function cobrosDe(v: Venta): { metodo: string; monto: number }[] {
+  if (v.cobros?.length) return v.cobros;
+  return saldoDe(v) <= 0 ? pagosDe(v) : [];
+}
+
+const DOCUMENTO = { boleta: 'Boleta de venta', factura: 'Factura', simple: 'Pedido simple' };
+export const nombreComprobante = (tipo: keyof typeof DOCUMENTO) => DOCUMENTO[tipo];
+
 /** Los precios de la carta ya incluyen IGV: aquí se separa. */
 export function desglosarIgv(total: number, tasa: number) {
   const base = redondear(total / (1 + tasa / 100));

@@ -42,10 +42,13 @@ export interface PagoVenta {
   monto: number;
 }
 
+/** simple: solo un nombre de referencia, sin DNI y sin pasar por SUNAT */
+export type TipoComprobante = 'boleta' | 'factura' | 'simple';
+
 export interface Venta {
   id: string;
   numeroComprobante: string;
-  tipoComprobante: 'boleta' | 'factura';
+  tipoComprobante: TipoComprobante;
   metodoPago: string;
   pagos?: PagoVenta[] | null;
   delivery: boolean;
@@ -76,6 +79,20 @@ export interface Venta {
   anuladaAt?: string | null;
   anuladaPor?: string | null;
   motivoAnulacion?: string | null;
+  /** Lo cobrado hasta ahora. Si es menor que `total`, está pendiente de pago */
+  montoPagado?: number | null;
+  cobros?: PagoVenta[] | null;
+  pagadoAt?: string | null;
+  pagadoPor?: string | null;
+  editadaAt?: string | null;
+  editadaPor?: string | null;
+  /** Solo al terminar de editar: qué avisar a la cocina */
+  cambios?: CambiosVenta;
+}
+
+export interface CambiosVenta {
+  agregados: VentaItem[];
+  quitados: VentaItem[];
 }
 
 /** Lo que se manda al cobrar. Precio, cajero y número los pone el servidor. */
@@ -161,6 +178,9 @@ export interface ResumenDia {
   totalVentas: number;
   /** Parte de totalVentas; los cierres antiguos no lo tienen */
   totalDelivery?: number;
+  /** Ventas sin cobrar del todo y cuánto falta */
+  cantidadPendientes?: number;
+  totalPendiente?: number;
   porMetodo: Record<string, number>;
   cantidadGastos: number;
   totalGastos: number;

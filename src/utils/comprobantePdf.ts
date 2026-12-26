@@ -1,7 +1,7 @@
 import type { jsPDF as JsPDF } from 'jspdf';
 import type { ComprobanteCfg, Venta, VentaItem } from '../types';
 import { esMovil } from './pantalla';
-import { desglosarIgv, fechaHora, horaLima, nombreMetodo, pagosDe } from './formato';
+import { cobrosDe, desglosarIgv, fechaHora, horaLima, nombreMetodo, saldoDe } from './formato';
 
 export const ANCHO = 80; // papel térmico de 80 mm
 const MARGEN = 5;
@@ -26,8 +26,9 @@ export type Hoja = 'boleta' | 'cocina';
 
 const esBebida = (it: VentaItem) => !!it.control?.startsWith('bebida') || /bebida|gaseosa/i.test(it.categoria || '');
 
-/** Una venta de solo bebidas o anulada no tiene nada que preparar. */
-export const vaACocina = (v: Venta) => !v.anuladaAt && v.items.some((it) => !esBebida(it));
+/** Una venta de solo bebidas o anulada no tiene nada que preparar. Recién editada, cuenta solo lo que cambió. */
+export const vaACocina = (v: Venta) =>
+  !v.anuladaAt && (v.cambios ? [...v.cambios.agregados, ...v.cambios.quitados] : v.items).some((it) => !esBebida(it));
 
 export function dibujar(hoja: Hoja, doc: Lienzo, v: Venta, cfg: ComprobanteCfg, moneda: string, igvActual: number): number {
   return hoja === 'cocina' ? dibujarCocina(doc, v) : dibujarBoleta(doc, v, cfg, moneda, igvActual);
@@ -81,12 +82,12 @@ function trazos(doc: Lienzo) {
 function dibujarCocina(doc: Lienzo, v: Venta): number {
   const { fuente, centro, izquierda, linea, plato, saltar, fin } = trazos(doc);
   fuente(10, true);
-  centro('COCINA');
+  centro(v.cambios ? 'COCINA - CAMBIO EN EL PEDIDO' : 'COCINA');
   saltar(3);
   fuente(20, true);
   centro(v.numeroComprobante);
   fuente(10);
-  centro(`${horaLima(v.createdAt)} - ${v.origen === 'whatsapp' ? 'WhatsApp' : v.mozo ? `Mozo: ${v.mozo}` : `Caja: ${v.cajero || ''}`}`);
+  centro(`${horaLima(v.cambios && v.editadaAt ? v.editadaAt : v.createdAt)} - ${v.origen === 'whatsapp' ? 'WhatsApp' : v.mozo ? `Mozo: ${v.mozo}` : `Caja: ${v.cajero || ''}`}`);
   linea();
 
   saltar(3);
@@ -103,36 +104,57 @@ function dibujarCocina(doc: Lienzo, v: Venta): number {
   }
   linea();
 
-  saltar(3);
-  for (const it of v.items.filter((i) => !esBebida(i))) {
-    fuente(18, true);
-    plato(it.cantidad, it.producto.replace(/^pizza\s+/i, ''));
-    saltar(3);
-  }
-  const bebidas = v.items.filter(esBebida);
-  if (bebidas.length) {
-    saltar(-3);
-    linea();
+  const listar = (items: VentaItem[], titulo = '') => {
+    if (!items.length) return;
+    if (titulo) {
+      saltar(1);
+      fuente(13, true);
+      centro(titulo);
+      saltar(3);
+    }
+    const platos = items.filter((i) => !esBebida(i));
+    for (const it of platos) {
+      fuente(18, true);
+      plato(it.cantidad, it.producto.replace(/^pizza\s+/i, ''));
+      saltar(3);
+    }
+    const bebidas = items.filter(esBebida);
+    if (!bebidas.length) return;
+    if (platos.length) {
+      saltar(-3);
+      linea();
+    }
     fuente(10);
     izquierda(`Bebidas: ${bebidas.map((b) => `${b.cantidad} ${b.producto}`).join(', ')}`);
-  }
+    saltar(2);
+  };
+  saltar(3);
+  if (v.cambios) {
+    listar(v.cambios.agregados, '*** AGREGAR ***');
+    if (v.cambios.agregados.length && v.cambios.quitados.length) {
+      saltar(-2);
+      linea();
+    }
+    listar(v.cambios.quitados, '*** YA NO PREPARAR ***');
+  } else listar(v.items);
   return fin();
 }
 
 function dibujarBoleta(doc: Lienzo, v: Venta, cfg: ComprobanteCfg, moneda: string, igvActual: number): number {
   const { fuente, centro, izquierda, fila, linea, saltar, fin } = trazos(doc);
   const m = (n: number) => `${moneda} ${n.toFixed(2)}`;
+  const simple = v.tipoComprobante === 'simple';
 
   fuente(12, true);
   centro(cfg.razonSocial);
   fuente(8.5);
-  if (cfg.ruc) centro(`RUC ${cfg.ruc}`);
+  if (cfg.ruc && !simple) centro(`RUC ${cfg.ruc}`);
   if (cfg.direccion) centro(cfg.direccion);
   if (cfg.telefono) centro(`Tel. ${cfg.telefono}`);
   linea();
 
   fuente(10.5, true);
-  centro(v.tipoComprobante === 'factura' ? 'FACTURA' : 'BOLETA DE VENTA');
+  centro({ boleta: 'BOLETA DE VENTA', factura: 'FACTURA', simple: 'PEDIDO' }[v.tipoComprobante]);
   centro(v.numeroComprobante);
   if (v.anuladaAt) centro('*** ANULADA ***');
   linea();
@@ -165,16 +187,25 @@ function dibujarBoleta(doc: Lienzo, v: Venta, cfg: ComprobanteCfg, moneda: strin
   const tasa = v.igv ?? igvActual;
   const { base, igv } = desglosarIgv(v.total, tasa);
   fuente(8.5);
-  fila('Op. gravada', m(base));
-  fila(`IGV (${tasa}%)`, m(igv));
+  if (!simple) {
+    fila('Op. gravada', m(base));
+    fila(`IGV (${tasa}%)`, m(igv));
+  }
   fuente(12, true);
   saltar(1.2);
   fila('TOTAL', m(v.total));
   fuente(8.5);
-  for (const p of pagosDe(v)) fila(`Pago ${nombreMetodo(p.metodo).toLowerCase()}`, m(p.monto));
+  for (const p of cobrosDe(v)) fila(`Pagado con ${nombreMetodo(p.metodo).toLowerCase()}`, m(p.monto));
+  const saldo = saldoDe(v);
+  if (saldo > 0) {
+    fuente(8.5, true);
+    fila(v.montoPagado ? 'Falta pagar' : `Por pagar (${nombreMetodo(v.metodoPago).toLowerCase()})`, m(saldo));
+    fuente(8.5);
+  }
   linea();
 
   if (cfg.leyenda) centro(cfg.leyenda);
+  if (simple) centro('Control interno, no es comprobante de pago');
   return fin();
 }
 

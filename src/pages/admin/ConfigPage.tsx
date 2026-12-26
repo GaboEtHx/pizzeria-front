@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useGetConfigQuery, useGetTokensApiQuery, useSetConfigMutation, useSetTokensApiMutation } from '../../services/api';
-import { FileText, KeyRound, Receipt, Settings } from 'lucide-react';
+import { ClipboardList, FileText, KeyRound, Receipt, Settings } from 'lucide-react';
 import { Boton, Opciones, Titulo, campo, etiqueta, tarjeta } from '../../components/ui';
 import { mensajeError } from '../../utils/formato';
 import { Spinner } from '../../components/Modal';
 import { useToast } from '../../components/Toast';
-import type { ComprobanteCfg, SistemaCfg } from '../../types';
+import type { ComprobanteCfg, SistemaCfg, TipoComprobante } from '../../types';
 
-type Seccion = 'boleta' | 'factura' | 'sistema' | 'apis';
+type Seccion = TipoComprobante | 'sistema' | 'apis';
 
 const DEFAULT_COMP: ComprobanteCfg = { ruc: '', razonSocial: '', direccion: '', telefono: '', email: '', serie: '', correlativo: 1, leyenda: '' };
 const DEFAULT_SIS: SistemaCfg = { pdfFolder: '', autoPrint: false, printerName: '', currency: 'S/', igv: 18 };
@@ -26,6 +26,7 @@ export default function ConfigPage() {
           opciones={[
             { id: 'boleta', texto: <><Receipt size={17} /> Boleta</> },
             { id: 'factura', texto: <><FileText size={17} /> Factura</> },
+            { id: 'simple', texto: <><ClipboardList size={17} /> Pedido simple</> },
             { id: 'sistema', texto: <><Settings size={17} /> Sistema</> },
             { id: 'apis', texto: <><KeyRound size={17} /> DNI/RUC</> },
           ]}
@@ -34,13 +35,14 @@ export default function ConfigPage() {
 
       {seccion === 'boleta' && <ComprobanteForm tipo="boleta" />}
       {seccion === 'factura' && <ComprobanteForm tipo="factura" />}
+      {seccion === 'simple' && <ComprobanteForm tipo="simple" />}
       {seccion === 'sistema' && <SistemaForm />}
       {seccion === 'apis' && <ApisForm />}
     </div>
   );
 }
 
-function ComprobanteForm({ tipo }: { tipo: 'boleta' | 'factura' }) {
+function ComprobanteForm({ tipo }: { tipo: TipoComprobante }) {
   const { data, isLoading } = useGetConfigQuery(tipo);
   const [setConfig, { isLoading: saving }] = useSetConfigMutation();
   const toast = useToast();
@@ -67,17 +69,22 @@ function ComprobanteForm({ tipo }: { tipo: 'boleta' | 'factura' }) {
 
   return (
     <div className={`${tarjeta} p-4 sm:p-5 max-w-2xl`}>
-      <h3 className="font-bold text-slate-800 mb-4">Datos de {tipo === 'boleta' ? 'Boleta' : 'Factura'}</h3>
+      <h3 className="font-bold text-slate-800 mb-4">Datos de {{ boleta: 'Boleta', factura: 'Factura', simple: 'Pedido simple' }[tipo]}</h3>
+      {tipo === 'simple' && <p className="text-sm text-slate-600 -mt-2 mb-4">Es de control interno: no se envía a SUNAT. El nombre, la dirección, el teléfono y la leyenda salen de Boleta.</p>}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        {field('ruc', 'RUC', 'text', 'numeric')}
-        {field('razonSocial', 'Razón Social')}
-        {field('direccion', 'Dirección')}
-        {field('telefono', 'Teléfono', 'tel')}
-        {field('email', 'Correo', 'email')}
+        {tipo !== 'simple' && (
+          <>
+            {field('ruc', 'RUC', 'text', 'numeric')}
+            {field('razonSocial', 'Razón Social')}
+            {field('direccion', 'Dirección')}
+            {field('telefono', 'Teléfono', 'tel')}
+            {field('email', 'Correo', 'email')}
+          </>
+        )}
         {field('serie', 'Serie')}
         {field('correlativo', 'Próximo correlativo', 'number', 'numeric')}
       </div>
-      <label className="block mt-4">
+      {tipo !== 'simple' && <label className="block mt-4">
         <span className={etiqueta}>Leyenda del comprobante</span>
         <textarea
           value={form.leyenda}
@@ -85,7 +92,7 @@ function ComprobanteForm({ tipo }: { tipo: 'boleta' | 'factura' }) {
           rows={2}
           className={campo}
         />
-      </label>
+      </label>}
       <Boton
         onClick={async () => {
           try {

@@ -1,4 +1,4 @@
-import type { Pedido, VentaItem } from '../types';
+import type { Pedido, TipoComprobante, Venta, VentaItem } from '../types';
 
 /**
  * Pedido sin cobrar. Se guarda en la pestaña porque en el celular es fácil
@@ -6,7 +6,7 @@ import type { Pedido, VentaItem } from '../types';
  */
 export interface Borrador {
   items: VentaItem[];
-  tipoComprobante: 'boleta' | 'factura';
+  tipoComprobante: TipoComprobante;
   clienteDocumento: string;
   clienteNombre: string;
   metodoPago: string;
@@ -18,6 +18,8 @@ export interface Borrador {
   mesa: string;
   /** Pedido de un mozo que se está corrigiendo o que caja va a aceptar */
   pedido: { id: string; mozo: string } | null;
+  /** Venta ya registrada que se está cambiando */
+  venta?: { id: string; numero: string } | null;
 }
 
 /** Avisa a la pantalla de venta, si está abierta, que lea el borrador otra vez. */
@@ -56,6 +58,26 @@ export function cargarEnVenta(usuario: string | null | undefined, p: Pedido, d: 
     costoDelivery: d.costoDelivery == null ? '' : String(d.costoDelivery),
     mesa: p.mesa || '',
     pedido: { id: p.id, mozo: p.mozo },
+  });
+  window.dispatchEvent(new Event(EVENTO_CARGA));
+}
+
+/** Pone una venta ya registrada en la pantalla de venta, para agregar o quitar cosas. */
+export function editarEnVenta(usuario: string | null | undefined, v: Venta) {
+  guardarBorrador(usuario, {
+    items: v.items,
+    tipoComprobante: v.tipoComprobante,
+    clienteDocumento: v.clienteDocumento || '',
+    clienteNombre: v.clienteNombre || '',
+    metodoPago: 'efectivo', // el pago se confirma aparte, en Ventas
+    montos: {},
+    esDelivery: v.delivery,
+    deliveryDireccion: v.deliveryDireccion || '',
+    deliveryContacto: v.deliveryContacto || '',
+    costoDelivery: v.costoDelivery == null ? '' : String(v.costoDelivery),
+    mesa: v.mesa || '',
+    pedido: null,
+    venta: { id: v.id, numero: v.numeroComprobante },
   });
   window.dispatchEvent(new Event(EVENTO_CARGA));
 }

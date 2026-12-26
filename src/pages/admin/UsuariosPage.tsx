@@ -2,10 +2,12 @@ import { useState } from 'react';
 import {
   useCreateUsuarioMutation,
   useDeleteUsuarioMutation,
+  useDesvincularMutation,
+  useGetConexionesQuery,
   useGetUsuariosQuery,
   useUpdateUsuarioMutation,
 } from '../../services/api';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { Pencil, Plus, Trash2, Unlink } from 'lucide-react';
 import { Boton, BotonIcono, Titulo, campo, etiqueta, tarjeta } from '../../components/ui';
 import { useCabeTabla } from '../../utils/pantalla';
 import { Modal, Spinner } from '../../components/Modal';
@@ -27,6 +29,8 @@ export default function UsuariosPage() {
   const [createUsuario] = useCreateUsuarioMutation();
   const [updateUsuario, { isLoading: guardando }] = useUpdateUsuarioMutation();
   const [deleteUsuario] = useDeleteUsuarioMutation();
+  const { data: conectados = [] } = useGetConexionesQuery();
+  const [desvincular, { isLoading: quitando }] = useDesvincularMutation();
   const toast = useToast();
 
   const [modal, setModal] = useState<{ editing?: Usuario } | null>(null);
@@ -103,7 +107,29 @@ export default function UsuariosPage() {
       toast('Error: ' + mensajeError(e), 'err');
     }
   };
-  const botDe = (u: Usuario) =>
+  const quitarTelegram = async (u?: Usuario) => {
+    const pregunta = u
+      ? `¿Desvincular el Telegram de ${u.nombre}? El bot dejará de aceptarle pedidos hasta que lo conecte otra vez.`
+      : `¿Desvincular los ${conectados.length} Telegram conectados? Cada persona tendrá que conectar el suyo otra vez.`;
+    if (!confirm(pregunta)) return;
+    try {
+      await desvincular(u?.id).unwrap();
+      toast(u ? `Telegram de ${u.nombre} desvinculado` : 'Todos los Telegram quedaron desvinculados');
+    } catch (e) {
+      toast('Error: ' + mensajeError(e), 'err');
+    }
+  };
+  const botDe = (u: Usuario) => (
+    <div className="flex flex-wrap items-center gap-x-3">
+      {permisoBot(u)}
+      {conectados.includes(u.id) && (
+        <button onClick={() => quitarTelegram(u)} disabled={quitando} aria-label={`Desvincular el Telegram de ${u.nombre}`} className="min-h-11 inline-flex items-center gap-1.5 text-[13px] font-semibold text-red-600">
+          <Unlink size={15} /> Desvincular
+        </button>
+      )}
+    </div>
+  );
+  const permisoBot = (u: Usuario) =>
     u.rol === 'admin' || u.rol === 'jefe' ? (
       <span className="text-[13px] text-slate-500">Siempre puede</span>
     ) : (
@@ -190,6 +216,17 @@ export default function UsuariosPage() {
             </li>
           ))}
         </ul>
+      )}
+
+      {conectados.length > 0 && (
+        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+          <p className="text-sm text-slate-600">
+            {conectados.length === 1 ? '1 usuario tiene' : `${conectados.length} usuarios tienen`} su Telegram conectado con el bot.
+          </p>
+          <Boton variante="peligro" onClick={() => quitarTelegram()} disabled={quitando}>
+            <Unlink size={17} /> Desvincular todos
+          </Boton>
+        </div>
       )}
 
       <Modal open={!!modal} onClose={() => setModal(null)}>

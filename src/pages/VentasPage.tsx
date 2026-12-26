@@ -1,13 +1,14 @@
 import { useMemo, useState } from 'react';
 import { useAnularVentaMutation, useGetConfigQuery, useGetVentasAnuladasQuery, useGetVentasQuery, useMarcarSalidaMutation } from '../services/api';
 import { useAppSelector } from '../app/hooks';
-import { Ban, Bike, CheckCircle2, ChevronRight, Eye, Search } from 'lucide-react';
-import { Boton, BotonIcono, Opciones, Origen, Titulo, Vacio, campo, etiqueta, tarjeta } from '../components/ui';
-import { useCabeTabla } from '../utils/pantalla';
+import { Ban, Bike, CheckCircle2, ChevronRight, Eye, Pencil, Search } from 'lucide-react';
+import { Boton, BotonIcono, EstadoPago, Opciones, Origen, Titulo, Vacio, campo, etiqueta, tarjeta } from '../components/ui';
+import { useCabeTablaAncha } from '../utils/pantalla';
 import { Modal, Spinner } from '../components/Modal';
-import { VentaDetalle } from '../components/VentaDetalle';
+import { CobrarVenta } from '../components/CobrarVenta';
+import { VentaDetalle, sePuedeEditar, useEditarVenta } from '../components/VentaDetalle';
 import { celularPeru } from '../utils/whatsapp';
-import { fechaHora, fechaLima, horaLima, mensajeError, nombreMetodo } from '../utils/formato';
+import { fechaHora, fechaLima, horaLima, mensajeError, nombreMetodo, saldoDe } from '../utils/formato';
 import type { Venta } from '../types';
 import { useToast } from '../components/Toast';
 
@@ -38,6 +39,9 @@ export default function VentasPage() {
   const validas = useGetVentasQuery();
   const anuladas = useGetVentasAnuladasQuery(undefined, { skip: !puedeAnular || !verAnuladas });
   const { data: ventas = [], isLoading } = verAnuladas ? anuladas : validas;
+  const [soloPendientes, setSoloPendientes] = useState(false);
+  const [porCobrar, setPorCobrar] = useState<Venta | null>(null);
+  const editar = useEditarVenta();
   const [porAnular, setPorAnular] = useState<Venta | null>(null);
   const [motivo, setMotivo] = useState('');
 
@@ -45,12 +49,12 @@ export default function VentasPage() {
   const [detalle, setDetalle] = useState<Venta | null>(null);
   const [busqueda, setBusqueda] = useState('');
   const [limite, setLimite] = useState(POR_PAGINA);
-  const cabeTabla = useCabeTabla();
+  const cabeTabla = useCabeTablaAncha();
 
   const currency = sistemaCfg?.currency || 'S/';
   const conBotonAnular = puedeAnular && !verAnuladas;
 
-  const filtradas = useMemo(() => {
+  const deLaBusqueda = useMemo(() => {
     const q = busqueda.toLowerCase().trim();
     return [...ventas]
       .filter((v) => dentroDeFiltro(v.createdAt, filtro))
@@ -66,6 +70,9 @@ export default function VentasPage() {
       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   }, [ventas, filtro, busqueda]);
 
+  const pendientes = verAnuladas ? [] : deLaBusqueda.filter((v) => saldoDe(v) > 0);
+  const filtradas = soloPendientes && !verAnuladas ? pendientes : deLaBusqueda;
+  const totalPendiente = pendientes.reduce((s, v) => s + saldoDe(v), 0);
   const totalFiltrado = filtradas.reduce((s, v) => s + v.total, 0);
 
   const pedirAnular = (v: Venta) => {
@@ -119,12 +126,20 @@ export default function VentasPage() {
     </Boton>
   );
 
+  const debe = (v: Venta) => !v.anuladaAt && saldoDe(v) > 0;
+  const botonPagado = (v: Venta, clase = '') => (
+    <Boton variante="cobrar" onClick={() => setPorCobrar(v)} className={`whitespace-nowrap ${clase}`}>
+      <CheckCircle2 size={17} /> Marcar pagado
+    </Boton>
+  );
+
   return (
     <div>
       <Titulo
         detalle={
           <>
             {filtradas.length} {filtradas.length === 1 ? 'venta' : 'ventas'}{verAnuladas && (filtradas.length === 1 ? ' anulada' : ' anuladas')}, <span className="font-bold text-slate-800">{m(totalFiltrado)}</span> en total
+            {pendientes.length > 0 && <>, <span className="font-bold text-amber-800">{m(totalPendiente)}</span> por cobrar</>}
           </>
         }
         acciones={
@@ -162,51 +177,70 @@ export default function VentasPage() {
         />
       </div>
 
-      {puedeAnular && (
-        <label className="flex items-center gap-2.5 min-h-11 -mt-2 mb-2 w-fit text-sm font-medium text-slate-700">
-          <input type="checkbox" className="w-5 h-5" checked={verAnuladas} onChange={(e) => setVerAnuladas(e.target.checked)} />
-          Ver solo las anuladas
-        </label>
-      )}
+      <div className="flex flex-wrap gap-x-6 -mt-2 mb-2 text-sm font-medium text-slate-700">
+        {!verAnuladas && (
+          <label className="flex items-center gap-2.5 min-h-11">
+            <input type="checkbox" className="w-5 h-5" checked={soloPendientes} onChange={(e) => setSoloPendientes(e.target.checked)} />
+            Ver solo las pendientes de pago ({pendientes.length})
+          </label>
+        )}
+        {puedeAnular && (
+          <label className="flex items-center gap-2.5 min-h-11">
+            <input type="checkbox" className="w-5 h-5" checked={verAnuladas} onChange={(e) => setVerAnuladas(e.target.checked)} />
+            Ver solo las anuladas
+          </label>
+        )}
+      </div>
 
       {filtradas.length === 0 ? (
         <div className={tarjeta}>
-          <Vacio>{busqueda ? 'Ninguna venta coincide con la búsqueda' : 'Sin ventas en este periodo'}</Vacio>
+          <Vacio>{busqueda ? 'Ninguna venta coincide con la búsqueda' : soloPendientes && !verAnuladas ? 'Todo está pagado en este periodo' : 'Sin ventas en este periodo'}</Vacio>
         </div>
       ) : cabeTabla ? (
         <div className={`${tarjeta} overflow-x-auto`}>
           <table className="w-full text-sm">
             <thead>
               <tr className="bg-slate-50 border-b border-slate-200 text-left text-xs text-slate-600">
-                <th className="px-4 py-3 font-semibold">Comprobante</th>
-                <th className="px-4 py-3 font-semibold">Fecha</th>
-                <th className="px-4 py-3 font-semibold">Cliente</th>
-                <th className="px-4 py-3 font-semibold">Pago</th>
-                <th className="px-4 py-3 font-semibold hidden lg:table-cell">Cajero</th>
-                <th className="px-4 py-3 font-semibold text-right">Total</th>
-                <th className="px-4 py-3 font-semibold text-right">Acciones</th>
+                <th className="px-3 xl:px-4 py-3 font-semibold">Comprobante</th>
+                <th className="px-3 xl:px-4 py-3 font-semibold">Fecha</th>
+                <th className="px-3 xl:px-4 py-3 font-semibold">Cliente</th>
+                <th className="px-3 xl:px-4 py-3 font-semibold">Pago</th>
+                <th className="px-3 xl:px-4 py-3 font-semibold hidden xl:table-cell">Cajero</th>
+                <th className="px-3 xl:px-4 py-3 font-semibold text-right">Total</th>
+                <th className="px-3 xl:px-4 py-3 font-semibold text-right">Acciones</th>
               </tr>
             </thead>
             <tbody>
               {visibles.map((v) => (
                 <tr key={v.id} className="border-b border-slate-100 last:border-0 hover:bg-realce">
-                  <td className="px-4 py-2 font-semibold text-slate-800 whitespace-nowrap">
+                  <td className="px-3 xl:px-4 py-2 font-semibold text-slate-800 whitespace-nowrap">
                     {v.numeroComprobante}
-                    <span className="flex gap-1 mt-0.5">
+                    <span className="flex flex-col xl:flex-row items-start gap-1 mt-0.5">
                       <Origen venta={v} />
                       {v.delivery && etiquetaDelivery(v)}
                     </span>
                   </td>
-                  <td className="px-4 py-2 text-slate-600 whitespace-nowrap">{fechaHora(v.createdAt)}</td>
-                  <td className="px-4 py-2 text-slate-700">{v.clienteNombre || '—'}</td>
-                  <td className="px-4 py-2 text-slate-600">{nombreMetodo(v.metodoPago)}</td>
-                  <td className="px-4 py-2 text-slate-600 hidden lg:table-cell">
+                  <td className="px-3 xl:px-4 py-2 text-slate-600 whitespace-nowrap">{fechaHora(v.createdAt)}</td>
+                  <td className="px-3 xl:px-4 py-2 text-slate-700">{v.clienteNombre || '—'}</td>
+                  <td className="px-3 xl:px-4 py-2 text-slate-600">
+                    {!v.anuladaAt && <EstadoPago venta={v} />}
+                    <span className="block">{nombreMetodo(v.metodoPago)}</span>
+                  </td>
+                  <td className="px-3 xl:px-4 py-2 text-slate-600 hidden xl:table-cell">
                     {v.cajero || '—'}
                     {v.mozo && <span className="block text-xs text-slate-500">{v.origen === 'whatsapp' ? 'Lo pasó' : 'Mozo'}: {v.mozo}</span>}
                   </td>
-                  <td className="px-4 py-2 text-right font-bold text-slate-900 whitespace-nowrap">{m(v.total)}</td>
+                  <td className="px-3 xl:px-4 py-2 text-right font-bold text-slate-900 whitespace-nowrap">{m(v.total)}</td>
                   <td className="px-2 py-1 text-right whitespace-nowrap">
-                    {porSalir(v) && botonSalio(v, 'mr-1')}
+                    <span className="inline-flex flex-col xl:flex-row gap-1 mr-1 align-middle">
+                      {porSalir(v) && botonSalio(v)}
+                      {debe(v) && botonPagado(v)}
+                    </span>
+                    {sePuedeEditar(v) && (
+                      <BotonIcono label={`Editar ${v.numeroComprobante}`} tono="azul" onClick={() => editar(v)}>
+                        <Pencil size={17} />
+                      </BotonIcono>
+                    )}
                     <BotonIcono label={`Ver ${v.numeroComprobante}`} tono="azul" onClick={() => setDetalle(v)}>
                       <Eye size={18} />
                     </BotonIcono>
@@ -234,7 +268,9 @@ export default function VentasPage() {
                   </span>
                   <span className="flex items-baseline justify-between gap-3 text-[13px] text-slate-500 mt-0.5">
                     <span className="truncate">{v.numeroComprobante}</span>
-                    <span className="whitespace-nowrap">{nombreMetodo(v.metodoPago)}</span>
+                    <span className="whitespace-nowrap">
+                      {nombreMetodo(v.metodoPago)} {!v.anuladaAt && <EstadoPago venta={v} />}
+                    </span>
                   </span>
                   <span className="flex items-center justify-between gap-3 text-[13px] text-slate-500 mt-0.5">
                     <span className="truncate">
@@ -255,7 +291,12 @@ export default function VentasPage() {
                 </BotonIcono>
               )}
               </div>
-              {porSalir(v) && <div className="px-4 pb-3">{botonSalio(v, 'w-full')}</div>}
+              {(debe(v) || porSalir(v)) && (
+                <div className="px-4 pb-3 flex flex-wrap gap-2">
+                  {debe(v) && botonPagado(v, 'flex-1')}
+                  {porSalir(v) && botonSalio(v, 'flex-1')}
+                </div>
+              )}
             </li>
           ))}
         </ul>
@@ -282,6 +323,18 @@ export default function VentasPage() {
             {anulando ? 'Anulando...' : 'Anular venta'}
           </Boton>
         </div>
+      </Modal>
+      <Modal open={!!porCobrar} onClose={() => setPorCobrar(null)}>
+        {porCobrar && (
+          <>
+            <h3 className="text-lg font-bold text-slate-800">Cobrar {porCobrar.numeroComprobante}</h3>
+            <p className="text-sm text-slate-600 mb-4">{[porCobrar.clienteNombre, porCobrar.mesa].filter(Boolean).join(', ') || 'Cliente sin nombre'}</p>
+            <CobrarVenta venta={porCobrar} onCobrada={() => setPorCobrar(null)} />
+            <Boton variante="secundario" onClick={() => setPorCobrar(null)} className="w-full mt-3">
+              Volver
+            </Boton>
+          </>
+        )}
       </Modal>
       <VentaDetalle venta={detalle && (ventas.find((v) => v.id === detalle.id) || detalle)} onClose={() => setDetalle(null)} />
     </div>

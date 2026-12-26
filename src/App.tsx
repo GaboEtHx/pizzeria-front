@@ -18,7 +18,7 @@ import GastosPage from './pages/GastosPage';
 import CategoriasProductosPage from './pages/admin/CategoriasProductosPage';
 import UsuariosPage from './pages/admin/UsuariosPage';
 import ConfigPage from './pages/admin/ConfigPage';
-import { EVENTO_CARGA } from './utils/borrador';
+import { EVENTO_CARGA, leerBorrador } from './utils/borrador';
 
 const VENTAS: TabDef = { to: '/ventas', icon: Receipt, label: 'Historial de ventas', corto: 'Ventas' };
 const CIERRE: TabDef = { to: '/cierre', icon: Lock, label: 'Cierre de Caja', corto: 'Cierre' };
@@ -55,6 +55,13 @@ function Vender() {
   return <NuevaVentaPage key={vez} />;
 }
 
+/** Jefe y administrador no venden, pero pueden corregir una venta desde Ventas. */
+function EditarVenta() {
+  const username = useAppSelector((s) => s.auth.username);
+  const [hay] = useState(() => !!leerBorrador(username).venta);
+  return hay ? <Vender /> : <Navigate to="/ventas" replace />;
+}
+
 function Dashboard() {
   const role = useAppSelector((s) => s.auth.role);
 
@@ -87,6 +94,7 @@ function Dashboard() {
       <Layout tabs={TABS_JEFE}>
         <Routes>
           <Route path="/estadisticas" element={<EstadisticasPage />} />
+          <Route path="/nueva-venta" element={<EditarVenta />} />
           <Route path="/ventas" element={<VentasPage />} />
           <Route path="/cierre" element={<CierreCajaPage />} />
           <Route path="/gastos" element={<GastosPage />} />
@@ -101,6 +109,7 @@ function Dashboard() {
     <Layout tabs={TABS_ADMIN}>
       <Routes>
         <Route path="/estadisticas" element={<EstadisticasPage />} />
+        <Route path="/nueva-venta" element={<EditarVenta />} />
         <Route path="/categorias" element={<CategoriasProductosPage />} />
         <Route path="/ventas" element={<VentasPage />} />
         <Route path="/cierre" element={<CierreCajaPage />} />

@@ -207,6 +207,7 @@ function Dia({ dia, m }: { dia: JornadaDia; m: (n: number) => string }) {
         <Fila k={`Total vendido (${r.cantidadVentas} ventas)`} fuerte>
           {m(r.totalVentas)}
         </Fila>
+        {!!r.totalPendiente && <Fila k={`De eso, sin cobrar todavía (${r.cantidadPendientes})`}>{m(r.totalPendiente)}</Fila>}
         {!!r.totalDelivery && <Fila k="De eso, cobrado por delivery">{m(r.totalDelivery)}</Fila>}
         <Fila k={`Gastos registrados (${r.cantidadGastos})`}>{m(r.totalGastos)}</Fila>
         <Fila k="Ventas menos gastos" fuerte>
@@ -274,6 +275,11 @@ function Dia({ dia, m }: { dia: JornadaDia; m: (n: number) => string }) {
               placeholder="Observaciones (opcional)"
               className={campoCls}
             />
+            {!!dia.resumen.totalPendiente && (
+              <p className="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+                {dia.resumen.cantidadPendientes === 1 ? 'Hay 1 venta pendiente' : `Hay ${dia.resumen.cantidadPendientes} ventas pendientes`} de pago por {m(dia.resumen.totalPendiente)}. Ya están sumadas en lo vendido: si son en efectivo y no las cobras, la caja mostrará que falta. Márcalas como pagadas en Ventas.
+              </p>
+            )}
             {porAceptar.length > 0 && fecha === fechaLima() && (
               <p className="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
                 {porAceptar.length === 1 ? 'Hay 1 pedido de mozo' : `Hay ${porAceptar.length} pedidos de mozos`} sin aceptar en caja. Si cierras ahora, no contará en el día.

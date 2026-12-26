@@ -1,13 +1,17 @@
 import { useEffect, useState } from 'react';
-import { CheckCircle2, ChefHat, Download, MessageCircle, Printer, Settings2, Share2, X } from 'lucide-react';
-import { useGetConfigQuery } from '../services/api';
+import { useNavigate } from 'react-router-dom';
+import { CheckCircle2, ChefHat, Download, MessageCircle, Pencil, Printer, Settings2, Share2, X } from 'lucide-react';
+import { useGetConfigQuery, useQuitarCobroMutation } from '../services/api';
+import { useAppSelector } from '../app/hooks';
 import type { Venta } from '../types';
 import { descargarComprobante, imprimirComprobante, prepararPdf, vaACocina, type Hoja } from '../utils/comprobantePdf';
 import { imprimirDirecto } from '../utils/impresionDirecta';
 import { celularPeru, enlaceWhatsapp, textoSalida } from '../utils/whatsapp';
-import { desglosarIgv, fechaHora, mensajeError, nombreMetodo, pagosDe } from '../utils/formato';
+import { editarEnVenta, leerBorrador } from '../utils/borrador';
+import { cobrosDe, desglosarIgv, fechaHora, mensajeError, nombreComprobante, nombreMetodo, saldoDe } from '../utils/formato';
 import { esMovil } from '../utils/pantalla';
-import { Boton, BotonIcono, Origen } from './ui';
+import { CobrarVenta } from './CobrarVenta';
+import { Boton, BotonIcono, EstadoPago, Origen } from './ui';
 import { Modal } from './Modal';
 import { useToast } from './Toast';
 
@@ -28,8 +32,28 @@ export function VentaDetalle({ venta, ...resto }: Omit<Props, 'venta'> & { venta
   );
 }
 
-function Contenido({ venta: v, onClose, recienCreada = false, siguiente }: Props) {
-  const { data: cfg } = useGetConfigQuery(v.tipoComprobante);
+/** Solo las del turno: una venta de otro día ya se entregó. */
+export const sePuedeEditar = (v: Venta) =>
+  !v.anuladaAt && ['PENDIENTE', 'NO_APLICA'].includes(v.sunatEstado) && Date.now() - new Date(v.createdAt).getTime() < 12 * 3600_000;
+
+/** Lleva la venta a la pantalla de venta para agregar o quitar productos. */
+export function useEditarVenta() {
+  const { username } = useAppSelector((s) => s.auth);
+  const navigate = useNavigate();
+  return (v: Venta) => {
+    if (leerBorrador(username).items?.length && !confirm('En Vender hay un pedido sin terminar. ¿Reemplazarlo por este?')) return;
+    editarEnVenta(username, v);
+    navigate('/nueva-venta');
+  };
+}
+
+function Contenido({ venta, onClose, recienCreada = false, siguiente }: Props) {
+  const [v, setV] = useState(venta);
+  useEffect(() => setV(venta), [venta]);
+  const [quitarCobro, { isLoading: quitando }] = useQuitarCobroMutation();
+  const editar = useEditarVenta();
+  // El pedido simple usa los datos del negocio de la boleta
+  const { data: cfg } = useGetConfigQuery(v.tipoComprobante === 'factura' ? 'factura' : 'boleta');
   const { data: sistema } = useGetConfigQuery('sistema');
   const [ocupado, setOcupado] = useState(false);
   const toast = useToast();
@@ -59,6 +83,16 @@ function Contenido({ venta: v, onClose, recienCreada = false, siguiente }: Props
     }
   };
 
+  const volverAPendiente = async () => {
+    if (!confirm('¿Quitar la marca de pagado? La venta volverá a "Pendiente de pago".')) return;
+    try {
+      const r = await quitarCobro(v.id).unwrap();
+      setV((x) => ({ ...r.venta, cambios: x.cambios }));
+    } catch (e) {
+      toast(mensajeError(e), 'err');
+    }
+  };
+
   /** Directo a la predeterminada. Sin el programa instalado, abre la ventana del navegador. */
   const imprimir: typeof imprimirComprobante = async (...datos) => {
     const impresora = await imprimirDirecto(...datos);
@@ -78,13 +112,16 @@ function Contenido({ venta: v, onClose, recienCreada = false, siguiente }: Props
   return (
     <div>
       {recienCreada && (
-        <p className="bg-emerald-50 text-emerald-800 rounded-xl px-3 py-2.5 text-sm font-bold mb-4 flex items-center gap-2"><CheckCircle2 size={18} /> Venta registrada</p>
+        <p className="bg-emerald-50 text-emerald-800 rounded-xl px-3 py-2.5 text-sm font-bold mb-4 flex items-center gap-2"><CheckCircle2 size={18} /> {v.cambios ? 'Pedido actualizado' : 'Venta registrada'}</p>
       )}
       <div className="flex items-start justify-between gap-3 mb-4">
         <div>
-          <p className="text-sm text-slate-500">{v.tipoComprobante === 'factura' ? 'Factura' : 'Boleta de venta'}</p>
+          <p className="text-sm text-slate-500">{nombreComprobante(v.tipoComprobante)}</p>
           <h3 className="text-xl font-extrabold text-slate-900 mb-1">{v.numeroComprobante}</h3>
-          <Origen venta={v} />
+          <span className="flex gap-1">
+            <Origen venta={v} />
+            {!v.anuladaAt && <EstadoPago venta={v} />}
+          </span>
         </div>
         <BotonIcono label="Cerrar" onClick={onClose} className="-mr-2 -mt-1">
           <X size={20} />
@@ -99,6 +136,7 @@ function Contenido({ venta: v, onClose, recienCreada = false, siguiente }: Props
 
       <Dato k="Fecha" valor={fechaHora(v.createdAt)} />
       <Dato k="Cajero" valor={v.cajero} />
+      {v.editadaAt && <Dato k="Editado" valor={`${fechaHora(v.editadaAt)}, ${v.editadaPor}`} />}
       <Dato k={v.origen === 'whatsapp' ? 'WhatsApp, lo pasó' : 'Mozo'} valor={v.mozo || undefined} />
       <Dato k="Mesa o nota" valor={v.mesa || undefined} />
       <Dato k="Cliente" valor={v.clienteNombre} />
@@ -133,20 +171,31 @@ function Contenido({ venta: v, onClose, recienCreada = false, siguiente }: Props
       </table>
       {v.delivery && v.costoDelivery != null && <Dato k="Delivery" valor={m(v.costoDelivery)} />}
 
-      <Dato k="Op. gravada" valor={m(base)} />
-      <Dato k={`IGV (${tasa}%)`} valor={m(igv)} />
+      {v.tipoComprobante !== 'simple' && <Dato k="Op. gravada" valor={m(base)} />}
+      {v.tipoComprobante !== 'simple' && <Dato k={`IGV (${tasa}%)`} valor={m(igv)} />}
       <div className="flex justify-between items-baseline py-1">
         <span className="font-bold text-slate-700">Total</span>
         <span className="text-xl font-extrabold text-slate-900">{m(v.total)}</span>
       </div>
-      {pagosDe(v).map((p) => (
-        <Dato key={p.metodo} k={`Pago ${nombreMetodo(p.metodo).toLowerCase()}`} valor={m(p.monto)} />
+      {cobrosDe(v).map((p) => (
+        <Dato key={p.metodo} k={`Pagado con ${nombreMetodo(p.metodo).toLowerCase()}`} valor={m(p.monto)} />
       ))}
+      {v.pagadoAt && <Dato k="Cobrado" valor={`${fechaHora(v.pagadoAt)}, ${v.pagadoPor}`} />}
+      {!v.anuladaAt && saldoDe(v) > 0 && (
+        <div className="mt-2">
+          <CobrarVenta key={saldoDe(v)} venta={v} onCobrada={(x) => setV((antes) => ({ ...x, cambios: antes.cambios }))} />
+        </div>
+      )}
+      {!v.anuladaAt && !!v.montoPagado && v.pagadoAt !== undefined && sePuedeEditar(v) && (
+        <button onClick={volverAPendiente} disabled={quitando} className="min-h-11 text-sm font-semibold text-slate-600 underline">
+          Quitar la marca de pagado
+        </button>
+      )}
 
       <div className="sticky bottom-[calc(-1.25rem-env(safe-area-inset-bottom))] sm:-bottom-6 -mx-5 sm:-mx-6 px-5 sm:px-6 mt-3 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 -mb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:-mb-6 bg-elevado space-y-2">
       {!movil && (
         <Boton disabled={!cfg || ocupado} onClick={() => generar(imprimir, hojas)} className="w-full min-h-12 text-base">
-          <Printer size={19} /> {hojas.length > 1 ? 'Imprimir boleta y cocina' : 'Imprimir'}
+          <Printer size={19} /> {hojas.length > 1 ? (v.tipoComprobante === 'simple' ? 'Imprimir pedido y cocina' : `Imprimir ${v.tipoComprobante} y cocina`) : 'Imprimir'}
         </Boton>
       )}
       <div className="grid grid-cols-2 gap-2">
@@ -157,8 +206,13 @@ function Contenido({ venta: v, onClose, recienCreada = false, siguiente }: Props
           <Download size={18} /> <span className="whitespace-nowrap">Descargar PDF</span>
         </Boton>
         {!movil && !recienCreada && cocina && (
-          <Boton variante="secundario" disabled={!cfg || ocupado} onClick={() => generar(imprimir, ['cocina'])} className="col-span-2">
-            <ChefHat size={18} /> Imprimir ticket de cocina
+          <Boton variante="secundario" disabled={!cfg || ocupado} onClick={() => generar(imprimir, ['cocina'])} className={sePuedeEditar(v) ? '' : 'col-span-2'}>
+            <ChefHat size={18} /> <span className="whitespace-nowrap">Ticket cocina</span>
+          </Boton>
+        )}
+        {!recienCreada && sePuedeEditar(v) && (
+          <Boton variante="secundario" onClick={() => editar(v)} className={!movil && cocina ? '' : 'col-span-2'}>
+            <Pencil size={17} /> Editar pedido
           </Boton>
         )}
       </div>

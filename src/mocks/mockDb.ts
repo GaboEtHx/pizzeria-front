@@ -24,7 +24,7 @@ export interface MockDbShape {
   jornadas: Record<string, Jornada>;
   /** fecha -> masa o bebida -> cantidad puesta ese día */
   ingresos: Record<string, Record<string, number>>;
-  config: { boleta: any; factura: any; sistema: any };
+  config: { boleta: any; factura: any; simple?: any; sistema: any };
   tokenConfigurado?: boolean;
 }
 
