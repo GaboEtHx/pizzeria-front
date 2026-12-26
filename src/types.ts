@@ -68,6 +68,9 @@ export interface Venta {
   total: number;
   igv?: number | null;
   createdAt: string;
+  /** Cuándo salió del local el delivery */
+  salioAt?: string | null;
+  salioPor?: string | null;
   anuladaAt?: string | null;
   anuladaPor?: string | null;
   motivoAnulacion?: string | null;

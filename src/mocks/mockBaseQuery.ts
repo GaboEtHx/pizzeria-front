@@ -291,6 +291,13 @@ export const mockBaseQuery: BaseQueryFn<ApiArgs, unknown, { status: number; data
         if (cerrada(fechaLima())) return errCerrada();
         return vender(uid(), null);
       }
+      if (method === 'POST' && parts[2] === 'salio') {
+        const v = db.ventas.find((x) => x.id === parts[1]);
+        if (!v?.delivery || v.salioAt || v.anuladaAt) return err(409, { message: 'Ese pedido ya salió, se anuló o no es delivery' });
+        Object.assign(v, { salioAt: new Date().toISOString(), salioPor: session.username });
+        persist();
+        return { data: { ok: true, avisado: false } };
+      }
       if (method === 'POST' && parts[2] === 'anular') {
         if (!requireAdminOrJefe()) return err(403, { detail: 'No tienes permisos para anular ventas' });
         const v0 = db.ventas.find((v) => v.id === parts[1]);

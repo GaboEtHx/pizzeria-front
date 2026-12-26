@@ -135,7 +135,7 @@ export function Layout({ tabs, avisos, children }: { tabs: TabDef[]; avisos?: Re
               </NavLink>
             ))}
           </nav>
-          <div className="ml-auto pc:ml-0 flex items-center gap-1 min-w-0">
+          <div className="ml-auto pc:ml-0 flex items-center sm:gap-1 min-w-0 shrink-0 sm:shrink">
             <span className="text-right leading-tight min-w-0 hidden sm:block">
               <span className="block text-[13px] font-semibold text-slate-700 truncate max-w-40">{nombre}</span>
               <span className="block text-xs text-slate-500">{ROL[role || 'cajero']}</span>

@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { CheckCircle2, ChefHat, Download, Printer, Settings2, Share2, X } from 'lucide-react';
+import { CheckCircle2, ChefHat, Download, MessageCircle, Printer, Settings2, Share2, X } from 'lucide-react';
 import { useGetConfigQuery } from '../services/api';
 import type { Venta } from '../types';
 import { descargarComprobante, imprimirComprobante, prepararPdf, vaACocina, type Hoja } from '../utils/comprobantePdf';
 import { imprimirDirecto } from '../utils/impresionDirecta';
+import { celularPeru, enlaceWhatsapp, textoSalida } from '../utils/whatsapp';
 import { desglosarIgv, fechaHora, mensajeError, nombreMetodo, pagosDe } from '../utils/formato';
 import { esMovil } from '../utils/pantalla';
 import { Boton, BotonIcono, Origen } from './ui';
@@ -43,6 +44,7 @@ function Contenido({ venta: v, onClose, recienCreada = false, siguiente }: Props
 
   // La cocina recibe su ticket al registrar la venta. Al reimprimir desde Ventas va aparte,
   // para no pedir dos veces el mismo plato.
+  const celular = celularPeru(v.deliveryContacto);
   const cocina = vaACocina(v);
   const hojas: Hoja[] = recienCreada && cocina ? ['boleta', 'cocina'] : ['boleta'];
 
@@ -103,6 +105,17 @@ function Contenido({ venta: v, onClose, recienCreada = false, siguiente }: Props
       <Dato k={v.tipoComprobante === 'factura' ? 'RUC' : 'DNI'} valor={v.clienteDocumento} />
       {v.delivery && <Dato k="Entregar en" valor={v.deliveryDireccion} />}
       {v.delivery && <Dato k="Contacto" valor={v.deliveryContacto} />}
+      {v.salioAt && <Dato k="Salió del local" valor={`${fechaHora(v.salioAt)}, ${v.salioPor}`} />}
+      {v.salioAt && celular && (
+        <a
+          href={enlaceWhatsapp(celular, textoSalida(v))}
+          target="_blank"
+          rel="noreferrer"
+          className="w-full min-h-11 mt-2 rounded-xl bg-emerald-700 text-white font-bold text-sm inline-flex items-center justify-center gap-2"
+        >
+          <MessageCircle size={18} /> Avisar al cliente por WhatsApp
+        </a>
+      )}
 
       <table className="w-full text-sm my-4 border-y border-slate-200">
         <tbody>

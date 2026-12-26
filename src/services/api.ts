@@ -140,6 +140,12 @@ export const api = createApi({
       invalidatesTags: ['Ventas', 'Jornadas'],
     }),
 
+    /** avisado: el bot ya le escribió a quien atiende al cliente */
+    marcarSalida: builder.mutation<{ ok: boolean; avisado: boolean }, string>({
+      query: (id) => ({ url: `ventas/${id}/salio`, method: 'POST' }),
+      invalidatesTags: ['Ventas'],
+    }),
+
     // ── PEDIDOS DEL MOZO ──
     getMisPedidos: builder.query<Pedido[], void>({
       query: () => ({ url: 'pedidos/mios' }),
@@ -272,6 +278,7 @@ export const {
   useCreateVentaMutation,
   useAnularVentaMutation,
   useGetVentasAnuladasQuery,
+  useMarcarSalidaMutation,
   useGetMisPedidosQuery,
   useGuardarPedidoMutation,
   useAccionPedidoMutation,

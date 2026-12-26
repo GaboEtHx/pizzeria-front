@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react';
-import { useAnularVentaMutation, useGetConfigQuery, useGetVentasAnuladasQuery, useGetVentasQuery } from '../services/api';
+import { useAnularVentaMutation, useGetConfigQuery, useGetVentasAnuladasQuery, useGetVentasQuery, useMarcarSalidaMutation } from '../services/api';
 import { useAppSelector } from '../app/hooks';
-import { Ban, Bike, ChevronRight, Eye, Search } from 'lucide-react';
+import { Ban, Bike, CheckCircle2, ChevronRight, Eye, Search } from 'lucide-react';
 import { Boton, BotonIcono, Opciones, Origen, Titulo, Vacio, campo, etiqueta, tarjeta } from '../components/ui';
 import { useCabeTabla } from '../utils/pantalla';
 import { Modal, Spinner } from '../components/Modal';
 import { VentaDetalle } from '../components/VentaDetalle';
-import { fechaHora, fechaLima, mensajeError, nombreMetodo } from '../utils/formato';
+import { celularPeru } from '../utils/whatsapp';
+import { fechaHora, fechaLima, horaLima, mensajeError, nombreMetodo } from '../utils/formato';
 import type { Venta } from '../types';
 import { useToast } from '../components/Toast';
 
@@ -29,6 +30,7 @@ export default function VentasPage() {
   const { data: sistemaCfg } = useGetConfigQuery('sistema');
   const [anularVenta, { isLoading: anulando }] = useAnularVentaMutation();
   const { role } = useAppSelector((s) => s.auth);
+  const [marcarSalida, { isLoading: marcando }] = useMarcarSalidaMutation();
   const toast = useToast();
   const puedeAnular = role === 'admin' || role === 'jefe';
 
@@ -87,10 +89,34 @@ export default function VentasPage() {
 
   const visibles = filtradas.slice(0, limite);
   const m = (n: number) => `${currency} ${n.toFixed(2)}`;
-  const etiquetaDelivery = (
-    <span className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md">
-      <Bike size={13} /> Delivery
-    </span>
+  const etiquetaDelivery = (v: Venta) =>
+    v.salioAt ? (
+      <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md whitespace-nowrap">
+        <CheckCircle2 size={13} /> Salió {horaLima(v.salioAt)}
+      </span>
+    ) : (
+      <span className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md whitespace-nowrap">
+        <Bike size={13} /> Delivery
+      </span>
+    );
+
+  // Solo los deliveries recientes: los de otros días ya se entregaron aunque nadie los marcara
+  const porSalir = (v: Venta) => v.delivery && !v.salioAt && !v.anuladaAt && Date.now() - new Date(v.createdAt).getTime() < 12 * 3600_000;
+  const salio = async (v: Venta) => {
+    if (!confirm(`¿El pedido ${v.numeroComprobante}${v.clienteNombre ? ` de ${v.clienteNombre}` : ''} ya salió del local?`)) return;
+    try {
+      const { avisado } = await marcarSalida(v.id).unwrap();
+      toast(avisado ? `Salida marcada. ${v.mozo} recibió el aviso en Telegram` : 'Salida marcada');
+      // Nadie recibió el aviso: se abre el detalle, donde está el botón para escribirle al cliente
+      if (!avisado && celularPeru(v.deliveryContacto)) setDetalle(v);
+    } catch (e) {
+      toast(mensajeError(e), 'err');
+    }
+  };
+  const botonSalio = (v: Venta, clase = '') => (
+    <Boton disabled={marcando} onClick={() => salio(v)} className={`whitespace-nowrap ${clase}`}>
+      <Bike size={17} /> Salió del local
+    </Boton>
   );
 
   return (
@@ -168,7 +194,7 @@ export default function VentasPage() {
                     {v.numeroComprobante}
                     <span className="flex gap-1 mt-0.5">
                       <Origen venta={v} />
-                      {v.delivery && etiquetaDelivery}
+                      {v.delivery && etiquetaDelivery(v)}
                     </span>
                   </td>
                   <td className="px-4 py-2 text-slate-600 whitespace-nowrap">{fechaHora(v.createdAt)}</td>
@@ -180,6 +206,7 @@ export default function VentasPage() {
                   </td>
                   <td className="px-4 py-2 text-right font-bold text-slate-900 whitespace-nowrap">{m(v.total)}</td>
                   <td className="px-2 py-1 text-right whitespace-nowrap">
+                    {porSalir(v) && botonSalio(v, 'mr-1')}
                     <BotonIcono label={`Ver ${v.numeroComprobante}`} tono="azul" onClick={() => setDetalle(v)}>
                       <Eye size={18} />
                     </BotonIcono>
@@ -197,7 +224,8 @@ export default function VentasPage() {
       ) : (
         <ul className={`${tarjeta} divide-y divide-slate-100 overflow-hidden`}>
           {visibles.map((v) => (
-            <li key={v.id} className="flex items-center">
+            <li key={v.id}>
+              <div className="flex items-center">
               <button onClick={() => setDetalle(v)} aria-label={`Ver ${v.numeroComprobante}`} className="flex-1 min-w-0 text-left pl-4 pr-2 py-3 active:bg-realce flex items-center gap-2">
                 <span className="flex-1 min-w-0">
                   <span className="flex items-baseline justify-between gap-3">
@@ -214,7 +242,7 @@ export default function VentasPage() {
                       {v.cajero && `, ${v.cajero}`}
                     </span>
                     <span className="flex gap-1 shrink-0">
-                      {v.delivery && etiquetaDelivery}
+                      {v.delivery && etiquetaDelivery(v)}
                       <Origen venta={v} />
                     </span>
                   </span>
@@ -226,6 +254,8 @@ export default function VentasPage() {
                   <Ban size={18} />
                 </BotonIcono>
               )}
+              </div>
+              {porSalir(v) && <div className="px-4 pb-3">{botonSalio(v, 'w-full')}</div>}
             </li>
           ))}
         </ul>
@@ -253,7 +283,7 @@ export default function VentasPage() {
           </Boton>
         </div>
       </Modal>
-      <VentaDetalle venta={detalle} onClose={() => setDetalle(null)} />
+      <VentaDetalle venta={detalle && (ventas.find((v) => v.id === detalle.id) || detalle)} onClose={() => setDetalle(null)} />
     </div>
   );
 }
