@@ -6,6 +6,8 @@ export interface Usuario {
   username: string;
   rol: Rol;
   activo: boolean;
+  /** Autorizado a pasar pedidos por el bot de Telegram; jefe y admin siempre pueden */
+  botPedidos?: boolean;
   createdAt: string;
 }
 
@@ -102,6 +104,7 @@ export interface Pedido {
 
 export interface EstadoTelegram {
   activo: boolean;
+  autorizado: boolean;
   bot: string;
   conectados: number;
   plantilla: string;

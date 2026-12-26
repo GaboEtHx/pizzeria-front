@@ -63,6 +63,8 @@ function Contenido({ onClose }: { onClose: () => void }) {
         <Spinner label="Consultando..." />
       ) : isError || !data ? (
         <p className="bg-red-50 text-red-800 rounded-xl px-3 py-2.5 text-sm font-semibold">No se pudo consultar el bot. Revisa la conexión.</p>
+      ) : !data.autorizado ? (
+        <p className="bg-amber-50 border border-amber-200 text-amber-800 rounded-xl px-3 py-2.5 text-sm">Todavía no estás autorizado a usar el bot. Pídele al administrador que te active en Usuarios.</p>
       ) : !data.activo ? (
         <p className="bg-amber-50 border border-amber-200 text-amber-800 rounded-xl px-3 py-2.5 text-sm">El bot todavía no está activo. El administrador debe poner su clave en el servidor.</p>
       ) : (

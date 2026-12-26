@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { useBloquearScroll } from '../utils/pantalla';
 
 /** Ventana centrada en PC y tablet; en celular sube desde abajo, al alcance del pulgar. */
@@ -31,7 +32,8 @@ export function Modal({
   }, [open]);
 
   if (!open) return null;
-  return (
+  // Va directo en <body>: abierta desde la cabecera, la barra inferior la taparía
+  return createPortal(
     <div
       className="fixed inset-0 bg-slate-900/50 dark:bg-black/70 z-[60] flex items-end sm:items-center justify-center sm:p-4"
       onClick={(e) => {
@@ -49,7 +51,8 @@ export function Modal({
       >
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

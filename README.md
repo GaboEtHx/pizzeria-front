@@ -108,7 +108,8 @@ del proyecto en Railway (pestaña **Database** del servicio MySQL).
 ## Pedidos de WhatsApp
 
 - El personal copia el mensaje que llenó el cliente y lo pega en el bot de Telegram. Llega a la misma campana **Pedidos** con la marca **Por WhatsApp**.
-- Cada persona conecta su Telegram con el ícono del avión de papel de la cabecera (`components/ConectarTelegram.tsx`). Ahí también está el mensaje para enviarle al cliente.
+- El administrador autoriza a cada cajero o mozo en **Usuarios**, columna **Pedidos por Telegram**.
+- Cada persona autorizada conecta su Telegram con el ícono del avión de papel de la cabecera (`components/ConectarTelegram.tsx`). Ahí también está el mensaje para enviarle al cliente.
 
 ## Salida de los delivery
 

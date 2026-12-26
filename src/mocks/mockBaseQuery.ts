@@ -135,6 +135,7 @@ export const mockBaseQuery: BaseQueryFn<ApiArgs, unknown, { status: number; data
         u.nombre = body.nombre;
         u.rol = body.rol;
         if (body.activo !== undefined) u.activo = body.activo;
+        if (body.botPedidos !== undefined) u.botPedidos = body.botPedidos;
         if (body.password) db.passwords[u.username] = body.password;
         persist();
         return { data: { ok: true } };
@@ -247,7 +248,7 @@ export const mockBaseQuery: BaseQueryFn<ApiArgs, unknown, { status: number; data
     };
     if (session.role === 'mozo' && ['ventas', 'gastos'].includes(parts[0])) return err(403, { message: 'No tienes permisos para realizar esta acción' });
 
-    if (parts[0] === 'telegram') return { data: { activo: false, bot: '', conectados: 0, plantilla: '' } };
+    if (parts[0] === 'telegram') return { data: { activo: false, autorizado: true, bot: '', conectados: 0, plantilla: '' } };
 
     // ── PEDIDOS DEL MOZO ──
     if (parts[0] === 'pedidos') {

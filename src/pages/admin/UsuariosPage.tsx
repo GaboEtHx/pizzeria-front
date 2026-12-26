@@ -25,7 +25,7 @@ const CLAVE_MIN = 10;
 export default function UsuariosPage() {
   const { data: usuarios = [], isLoading } = useGetUsuariosQuery();
   const [createUsuario] = useCreateUsuarioMutation();
-  const [updateUsuario] = useUpdateUsuarioMutation();
+  const [updateUsuario, { isLoading: guardando }] = useUpdateUsuarioMutation();
   const [deleteUsuario] = useDeleteUsuarioMutation();
   const toast = useToast();
 
@@ -94,6 +94,31 @@ export default function UsuariosPage() {
       {u.activo ? 'Activo' : 'Inactivo'}
     </span>
   );
+  const cambiarBot = async (u: Usuario) => {
+    const botPedidos = !u.botPedidos;
+    try {
+      await updateUsuario({ id: u.id, data: { nombre: u.nombre, rol: u.rol, botPedidos } }).unwrap();
+      toast(botPedidos ? `${u.nombre} ya puede conectar su Telegram y pasar pedidos` : `${u.nombre} ya no puede usar el bot`);
+    } catch (e) {
+      toast('Error: ' + mensajeError(e), 'err');
+    }
+  };
+  const botDe = (u: Usuario) =>
+    u.rol === 'admin' || u.rol === 'jefe' ? (
+      <span className="text-[13px] text-slate-500">Siempre puede</span>
+    ) : (
+      <label className={`inline-flex items-center gap-2 min-h-11 text-[13px] font-semibold ${u.activo ? 'text-slate-700 cursor-pointer' : 'text-slate-400'}`}>
+        <input
+          type="checkbox"
+          className="w-5 h-5"
+          checked={!!u.botPedidos}
+          disabled={!u.activo || guardando}
+          onChange={() => cambiarBot(u)}
+          aria-label={`${u.nombre} puede pasar pedidos por Telegram`}
+        />
+        {u.botPedidos ? 'Autorizado' : 'No autorizado'}
+      </label>
+    );
   const acciones = (u: Usuario) => (
     <div className="flex shrink-0">
       <BotonIcono label={`Editar a ${u.nombre}`} tono="azul" onClick={() => openEditar(u)}>
@@ -127,6 +152,7 @@ export default function UsuariosPage() {
                 <th className="px-4 py-3 font-semibold">Usuario</th>
                 <th className="px-4 py-3 font-semibold">Rol</th>
                 <th className="px-4 py-3 font-semibold">Estado</th>
+                <th className="px-4 py-3 font-semibold">Pedidos por Telegram</th>
                 <th className="px-4 py-3 font-semibold">Acciones</th>
               </tr>
             </thead>
@@ -137,6 +163,7 @@ export default function UsuariosPage() {
                   <td className="px-4 py-2 text-slate-600">{u.username}</td>
                   <td className="px-4 py-2">{rolDe(u)}</td>
                   <td className="px-4 py-2">{estadoDe(u)}</td>
+                  <td className="px-4 py-1">{botDe(u)}</td>
                   <td className="px-2 py-1">{acciones(u)}</td>
                 </tr>
               ))}
@@ -153,6 +180,10 @@ export default function UsuariosPage() {
                 <div className="flex items-center gap-3">
                   {rolDe(u)}
                   {estadoDe(u)}
+                </div>
+                <div className="flex items-center gap-2 mt-1">
+                  <span className="text-[13px] text-slate-500">Pedidos por Telegram:</span>
+                  {botDe(u)}
                 </div>
               </div>
               {acciones(u)}

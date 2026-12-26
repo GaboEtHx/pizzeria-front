@@ -73,7 +73,7 @@ export const api = createApi({
     }),
     updateUsuario: builder.mutation<{ ok: boolean }, { id: string; data: any }>({
       query: ({ id, data }) => ({ url: `usuarios/${id}`, method: 'PUT', body: data }),
-      invalidatesTags: ['Usuarios'],
+      invalidatesTags: ['Usuarios', 'Telegram'],
     }),
     deleteUsuario: builder.mutation<{ ok: boolean }, string>({
       query: (id) => ({ url: `usuarios/${id}`, method: 'DELETE' }),
