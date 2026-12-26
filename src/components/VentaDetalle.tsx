@@ -118,6 +118,7 @@ function Contenido({ venta: v, onClose, recienCreada = false, siguiente }: Props
           ))}
         </tbody>
       </table>
+      {v.delivery && v.costoDelivery != null && <Dato k="Delivery" valor={m(v.costoDelivery)} />}
 
       <Dato k="Op. gravada" valor={m(base)} />
       <Dato k={`IGV (${tasa}%)`} valor={m(igv)} />

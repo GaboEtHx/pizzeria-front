@@ -64,6 +64,7 @@ export default function NuevaVentaPage() {
   const [esDelivery, setEsDelivery] = useState(borrador.esDelivery || false);
   const [deliveryDireccion, setDeliveryDireccion] = useState(borrador.deliveryDireccion || '');
   const [deliveryContacto, setDeliveryContacto] = useState(borrador.deliveryContacto || '');
+  const [costoTxt, setCostoTxt] = useState(borrador.costoDelivery || '');
   const [mesa, setMesa] = useState(borrador.mesa || '');
   const [pedido, setPedido] = useState(borrador.pedido || null);
   const [buscandoCliente, setBuscandoCliente] = useState(false);
@@ -90,10 +91,11 @@ export default function NuevaVentaPage() {
       esDelivery,
       deliveryDireccion,
       deliveryContacto,
+      costoDelivery: costoTxt,
       mesa,
       pedido,
     });
-  }, [username, items, tipoComprobante, clienteDocumento, clienteNombre, metodoPago, montos, esDelivery, deliveryDireccion, deliveryContacto, mesa, pedido]);
+  }, [username, items, tipoComprobante, clienteDocumento, clienteNombre, metodoPago, montos, esDelivery, deliveryDireccion, deliveryContacto, costoTxt, mesa, pedido]);
 
   // Un pedido guardado puede traer precios viejos: manda la carta de hoy
   useEffect(() => {
@@ -145,7 +147,8 @@ export default function NuevaVentaPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clienteDocumento, tipoComprobante]);
 
-  const total = useMemo(() => redondear(items.reduce((s, i) => s + i.precio * i.cantidad, 0)), [items]);
+  const costoDelivery = esDelivery ? redondear(Number(costoTxt) || 0) : 0;
+  const total = useMemo(() => redondear(items.reduce((s, i) => s + i.precio * i.cantidad, costoDelivery)), [items, costoDelivery]);
 
   const pagos = METODOS_MIXTO.map((metodo) => ({ metodo, monto: redondear(Number(montos[metodo]) || 0) })).filter((p) => p.monto > 0);
   const falta = redondear(total - pagos.reduce((s, p) => s + p.monto, 0));
@@ -192,6 +195,7 @@ export default function NuevaVentaPage() {
     setClienteNombre('');
     setDeliveryDireccion('');
     setDeliveryContacto('');
+    setCostoTxt('');
     setEsDelivery(false);
     setMetodoPago('efectivo');
     setMontos({});
@@ -216,6 +220,11 @@ export default function NuevaVentaPage() {
       toast('Ingresa la dirección de delivery', 'err');
       return;
     }
+    // El mozo puede no saberlo: entonces lo pone caja al aceptar
+    if (esDelivery && !esMozo && !costoTxt.trim()) {
+      toast('Ingresa el costo del delivery (0 si es gratis)', 'err');
+      return;
+    }
     if (tipoComprobante === 'factura' && (clienteDocumento.length !== 11 || !clienteNombre.trim())) {
       toast('Para la factura ingresa el RUC (11 dígitos) y la razón social', 'err');
       return;
@@ -230,6 +239,7 @@ export default function NuevaVentaPage() {
         metodoPago,
         pagos: metodoPago === 'mixto' ? pagos : undefined,
         delivery: esDelivery,
+        costoDelivery: esDelivery && costoTxt.trim() ? costoDelivery : undefined,
         deliveryDireccion: esDelivery ? deliveryDireccion : undefined,
         deliveryContacto: esDelivery ? deliveryContacto : undefined,
         clienteDocumento: clienteDocumento || undefined,
@@ -438,6 +448,10 @@ export default function NuevaVentaPage() {
                     autoComplete="off"
                     className={campo}
                   />
+                  <label className="flex items-center gap-3">
+                    <span className="text-sm font-semibold text-slate-600 shrink-0">Costo del delivery</span>
+                    <input value={costoTxt} onChange={(e) => setCostoTxt(e.target.value)} type="number" inputMode="decimal" min="0" max="500" step="0.5" placeholder={esMozo ? 'Si no sabes, déjalo vacío' : '0.00'} className={campo} />
+                  </label>
                 </>
               )}
             </div>
@@ -521,7 +535,10 @@ export default function NuevaVentaPage() {
 
         <footer className="shrink-0 border-t border-slate-200 bg-white p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] tablet:pb-3 bajo:flex bajo:items-center bajo:gap-5">
           <div className="flex items-baseline justify-between gap-3 px-1 mb-2 bajo:mb-0 bajo:shrink-0">
-            <span className="text-sm font-semibold text-slate-600">Total</span>
+            <span className="text-sm font-semibold text-slate-600">
+              Total
+              {costoDelivery > 0 && <span className="block text-xs font-normal text-slate-500">Incluye {m(costoDelivery)} de delivery</span>}
+            </span>
             <span className="text-2xl font-extrabold text-slate-900">{m(total)}</span>
           </div>
           <div className="flex gap-2 w-full">

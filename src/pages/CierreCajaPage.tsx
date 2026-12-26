@@ -207,6 +207,7 @@ function Dia({ dia, m }: { dia: JornadaDia; m: (n: number) => string }) {
         <Fila k={`Total vendido (${r.cantidadVentas} ventas)`} fuerte>
           {m(r.totalVentas)}
         </Fila>
+        {!!r.totalDelivery && <Fila k="De eso, cobrado por delivery">{m(r.totalDelivery)}</Fila>}
         <Fila k={`Gastos registrados (${r.cantidadGastos})`}>{m(r.totalGastos)}</Fila>
         <Fila k="Ventas menos gastos" fuerte>
           {m(redondear(r.totalVentas - r.totalGastos))}

@@ -104,7 +104,10 @@ function Fila({ pedido: p }: { pedido: Pedido }) {
       )}
       <ItemsPedido pedido={p} />
       <div className="flex items-baseline justify-between">
-        <span className="text-sm font-semibold text-slate-600">Total</span>
+        <span className="text-sm font-semibold text-slate-600">
+          Total
+          {p.datos.delivery && <span className="block text-xs font-normal text-slate-500">{p.datos.costoDelivery == null ? 'Falta el costo del delivery' : `Incluye ${p.datos.costoDelivery.toFixed(2)} de delivery`}</span>}
+        </span>
         <span className="text-lg font-extrabold text-slate-900">
           {sistema?.currency || 'S/'} {p.total.toFixed(2)}
         </span>

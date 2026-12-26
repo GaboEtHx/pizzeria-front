@@ -156,6 +156,10 @@ function dibujarBoleta(doc: Lienzo, v: Venta, cfg: ComprobanteCfg, moneda: strin
     fila(`${it.cantidad} x ${it.precio.toFixed(2)}`, (it.cantidad * it.precio).toFixed(2));
     saltar(0.6);
   }
+  if (v.costoDelivery) {
+    fuente(8.5, true);
+    fila('Delivery', v.costoDelivery.toFixed(2));
+  }
   linea();
 
   const tasa = v.igv ?? igvActual;

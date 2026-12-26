@@ -17,6 +17,7 @@ function resumenDia(db: MockDbShape, fecha: string) {
   return {
     cantidadVentas: ventas.length,
     totalVentas: redondear(ventas.reduce((s, v) => s + v.total, 0)),
+    totalDelivery: redondear(ventas.reduce((s, v) => s + (v.costoDelivery || 0), 0)),
     porMetodo,
     cantidadGastos: gastos.length,
     totalGastos: redondear(gastos.reduce((s, g) => s + g.monto, 0)),
@@ -224,6 +225,7 @@ export const mockBaseQuery: BaseQueryFn<ApiArgs, unknown, { status: number; data
         pagos: body.metodoPago === 'mixto' ? body.pagos : null,
         igv: db.config.sistema.igv ?? 18,
         delivery: !!body.delivery,
+        costoDelivery: body.delivery ? (body.costoDelivery ?? null) : null,
         deliveryDireccion: body.deliveryDireccion,
         deliveryReferencia: body.deliveryReferencia,
         deliveryContacto: body.deliveryContacto,

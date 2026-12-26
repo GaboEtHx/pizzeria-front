@@ -5,7 +5,7 @@ import { useAppSelector } from '../app/hooks';
 import { useAceptarPedidoMutation, useDevolverPedidoMutation, useGetConfigQuery, useGetPedidosPendientesQuery } from '../services/api';
 import type { Pedido, Venta } from '../types';
 import { cargarEnVenta, leerBorrador } from '../utils/borrador';
-import { METODOS, horaLima, mensajeError, nombreMetodo } from '../utils/formato';
+import { METODOS, horaLima, mensajeError, nombreMetodo, redondear } from '../utils/formato';
 import { pitido, prepararSonido } from '../utils/sonido';
 import { Boton, BotonIcono, Vacio, campo, etiqueta, tarjeta } from './ui';
 import { Modal } from './Modal';
@@ -101,14 +101,17 @@ function TarjetaPedido({ pedido: p, onCerrar, onAceptado }: { pedido: Pedido; on
   const [aceptar, { isLoading: aceptando }] = useAceptarPedidoMutation();
   const [devolver, { isLoading: devolviendo }] = useDevolverPedidoMutation();
   const [metodo, setMetodo] = useState(p.datos.metodoPago);
+  const [costoTxt, setCostoTxt] = useState(p.datos.costoDelivery == null ? '' : String(p.datos.costoDelivery));
   const [motivo, setMotivo] = useState<string | null>(null);
   const navigate = useNavigate();
   const toast = useToast();
   const m = (n: number) => `${sistema?.currency || 'S/'} ${n.toFixed(2)}`;
   const ocupado = aceptando || devolviendo;
-  const d = p.datos;
+  const d = { ...p.datos, costoDelivery: p.datos.delivery && costoTxt.trim() ? redondear(Number(costoTxt) || 0) : undefined };
+  const total = redondear(p.items.reduce((s, i) => s + i.precio * i.cantidad, d.costoDelivery || 0));
 
   const registrar = async () => {
+    if (d.delivery && d.costoDelivery === undefined) return toast('Ingresa el costo del delivery (0 si es gratis)', 'err');
     try {
       const r = await aceptar({
         id: p.id,
@@ -117,7 +120,7 @@ function TarjetaPedido({ pedido: p, onCerrar, onAceptado }: { pedido: Pedido; on
           metodoPago: metodo,
           pagos: metodo === 'mixto' ? d.pagos || undefined : undefined,
           items: p.items.map(({ productId, cantidad }) => ({ productId, cantidad })),
-          total: p.total,
+          total,
           mesa: p.mesa || '',
         },
       }).unwrap();
@@ -155,7 +158,7 @@ function TarjetaPedido({ pedido: p, onCerrar, onAceptado }: { pedido: Pedido; on
             {p.mozo}, {horaLima(p.enviadoAt || p.createdAt)}
           </p>
         </div>
-        <span className="text-xl font-extrabold text-slate-900 whitespace-nowrap">{m(p.total)}</span>
+        <span className="text-xl font-extrabold text-slate-900 whitespace-nowrap">{m(total)}</span>
       </div>
       <ItemsPedido pedido={p} />
       <p className="text-[13px] text-slate-600">
@@ -165,6 +168,12 @@ function TarjetaPedido({ pedido: p, onCerrar, onAceptado }: { pedido: Pedido; on
       </p>
       {motivo === null ? (
         <>
+          {d.delivery && (
+            <label className="flex items-center gap-3 mt-3">
+              <span className="text-sm font-semibold text-slate-600 shrink-0">Costo del delivery</span>
+              <input value={costoTxt} onChange={(e) => setCostoTxt(e.target.value)} type="number" inputMode="decimal" min="0" max="500" step="0.5" placeholder="0.00" className={campo} />
+            </label>
+          )}
           <label className="flex items-center gap-3 mt-3">
             <span className="text-sm font-semibold text-slate-600 shrink-0">Pago</span>
             <select value={metodo} onChange={(e) => setMetodo(e.target.value)} className={campo}>

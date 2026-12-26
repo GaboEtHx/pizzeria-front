@@ -47,6 +47,8 @@ export interface Venta {
   metodoPago: string;
   pagos?: PagoVenta[] | null;
   delivery: boolean;
+  /** Lo que se cobró por llevarlo; ya está sumado en `total` */
+  costoDelivery?: number | null;
   deliveryDireccion?: string;
   deliveryReferencia?: string;
   deliveryContacto?: string;
@@ -71,7 +73,7 @@ export interface Venta {
 
 /** Lo que se manda al cobrar. Precio, cajero y número los pone el servidor. */
 export type NuevaVenta = Pick<Venta, 'tipoComprobante' | 'metodoPago' | 'delivery' | 'total'> &
-  Partial<Pick<Venta, 'deliveryDireccion' | 'deliveryContacto' | 'clienteDocumento' | 'clienteNombre' | 'pagos'>> & {
+  Partial<Pick<Venta, 'costoDelivery' | 'deliveryDireccion' | 'deliveryContacto' | 'clienteDocumento' | 'clienteNombre' | 'pagos'>> & {
     mesa?: string;
     items: { productId: string; cantidad: number }[];
   };
@@ -141,6 +143,8 @@ export interface Jornada {
 export interface ResumenDia {
   cantidadVentas: number;
   totalVentas: number;
+  /** Parte de totalVentas; los cierres antiguos no lo tienen */
+  totalDelivery?: number;
   porMetodo: Record<string, number>;
   cantidadGastos: number;
   totalGastos: number;

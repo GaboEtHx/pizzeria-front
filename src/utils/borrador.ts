@@ -14,6 +14,7 @@ export interface Borrador {
   esDelivery: boolean;
   deliveryDireccion: string;
   deliveryContacto: string;
+  costoDelivery: string;
   mesa: string;
   /** Pedido de un mozo que se está corrigiendo o que caja va a aceptar */
   pedido: { id: string; mozo: string } | null;
@@ -52,6 +53,7 @@ export function cargarEnVenta(usuario: string | null | undefined, p: Pedido, d: 
     esDelivery: !!d.delivery,
     deliveryDireccion: d.deliveryDireccion || '',
     deliveryContacto: d.deliveryContacto || '',
+    costoDelivery: d.costoDelivery == null ? '' : String(d.costoDelivery),
     mesa: p.mesa || '',
     pedido: { id: p.id, mozo: p.mozo },
   });
