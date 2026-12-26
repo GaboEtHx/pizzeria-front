@@ -247,6 +247,8 @@ export const mockBaseQuery: BaseQueryFn<ApiArgs, unknown, { status: number; data
     };
     if (session.role === 'mozo' && ['ventas', 'gastos'].includes(parts[0])) return err(403, { message: 'No tienes permisos para realizar esta acción' });
 
+    if (parts[0] === 'telegram') return { data: { activo: false, bot: '', conectados: 0, plantilla: '' } };
+
     // ── PEDIDOS DEL MOZO ──
     if (parts[0] === 'pedidos') {
       const ahora = new Date().toISOString();

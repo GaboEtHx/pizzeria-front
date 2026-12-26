@@ -6,6 +6,7 @@ import { loggedOut } from '../features/auth/authSlice';
 import { api } from '../services/api';
 import { borrarBorrador } from '../utils/borrador';
 import { useBloquearScroll } from '../utils/pantalla';
+import { ConectarTelegram } from './ConectarTelegram';
 import { BotonTema } from './BotonTema';
 import { BotonIcono } from './ui';
 
@@ -140,6 +141,7 @@ export function Layout({ tabs, avisos, children }: { tabs: TabDef[]; avisos?: Re
               <span className="block text-xs text-slate-500">{ROL[role || 'cajero']}</span>
             </span>
             {avisos}
+            <ConectarTelegram />
             <BotonTema />
             <BotonIcono label="Cerrar sesión" onClick={salir} className="hidden pc:inline-flex">
               <LogOut size={18} />

@@ -16,6 +16,7 @@ import type {
   Venta,
   NuevaVenta,
   GuardarPedido,
+  EstadoTelegram,
   Pedido,
 } from '../types';
 
@@ -54,7 +55,7 @@ export const api = createApi({
   baseQuery: dynamicBaseQuery,
   // Al volver a una pantalla, recarga si los datos tienen más de 20 s (puede haber ventas de otra caja)
   refetchOnMountOrArgChange: 20,
-  tagTypes: ['Usuarios', 'Categorias', 'Productos', 'Ventas', 'Pedidos', 'Gastos', 'Jornadas', 'Config', 'Tokens'],
+  tagTypes: ['Usuarios', 'Categorias', 'Productos', 'Ventas', 'Pedidos', 'Telegram', 'Gastos', 'Jornadas', 'Config', 'Tokens'],
   endpoints: (builder) => ({
     // ── AUTH ──
     login: builder.mutation<LoginResponse, { username: string; password: string }>({
@@ -167,6 +168,19 @@ export const api = createApi({
       invalidatesTags: ['Pedidos'],
     }),
 
+    // ── BOT DE TELEGRAM ──
+    getTelegram: builder.query<EstadoTelegram, void>({
+      query: () => ({ url: 'telegram/estado' }),
+      providesTags: ['Telegram'],
+    }),
+    codigoTelegram: builder.mutation<{ enlace: string; orden: string; minutos: number }, void>({
+      query: () => ({ url: 'telegram/codigo', method: 'POST' }),
+    }),
+    desconectarTelegram: builder.mutation<{ ok: boolean }, void>({
+      query: () => ({ url: 'telegram/conexion', method: 'DELETE' }),
+      invalidatesTags: ['Telegram'],
+    }),
+
     // ── GASTOS ──
     getGastos: builder.query<Gasto[], void>({
       query: () => ({ url: 'gastos' }),
@@ -264,6 +278,9 @@ export const {
   useGetPedidosPendientesQuery,
   useAceptarPedidoMutation,
   useDevolverPedidoMutation,
+  useGetTelegramQuery,
+  useCodigoTelegramMutation,
+  useDesconectarTelegramMutation,
   useGetGastosQuery,
   useCreateGastoMutation,
   useUpdateGastoMutation,

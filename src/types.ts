@@ -59,6 +59,8 @@ export interface Venta {
   cajero?: string;
   /** Mozo que tomó el pedido; vacío si se vendió directo en caja. */
   mozo?: string | null;
+  /** 'whatsapp' si llegó por el bot de Telegram; entonces `mozo` es quien lo pasó */
+  origen?: string | null;
   /** Mesa o referencia, para la cocina */
   mesa?: string | null;
   sunatEstado: string;
@@ -86,12 +88,20 @@ export interface Pedido {
   estado: EstadoPedido;
   mesa?: string | null;
   mozo: string;
+  origen?: string | null;
   datos: Omit<NuevaVenta, 'items' | 'total' | 'pagos' | 'mesa'> & { pagos?: PagoVenta[] | null };
   items: VentaItem[];
   total: number;
   motivoDevolucion?: string | null;
   enviadoAt?: string | null;
   createdAt: string;
+}
+
+export interface EstadoTelegram {
+  activo: boolean;
+  bot: string;
+  conectados: number;
+  plantilla: string;
 }
 
 export interface GuardarPedido extends NuevaVenta {

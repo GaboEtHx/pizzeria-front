@@ -86,7 +86,7 @@ function dibujarCocina(doc: Lienzo, v: Venta): number {
   fuente(20, true);
   centro(v.numeroComprobante);
   fuente(10);
-  centro(`${horaLima(v.createdAt)} - ${v.mozo ? `Mozo: ${v.mozo}` : `Caja: ${v.cajero || ''}`}`);
+  centro(`${horaLima(v.createdAt)} - ${v.origen === 'whatsapp' ? 'WhatsApp' : v.mozo ? `Mozo: ${v.mozo}` : `Caja: ${v.cajero || ''}`}`);
   linea();
 
   saltar(3);
@@ -140,7 +140,7 @@ function dibujarBoleta(doc: Lienzo, v: Venta, cfg: ComprobanteCfg, moneda: strin
   fuente(8.5);
   izquierda(`Fecha: ${fechaHora(v.createdAt)}`);
   if (v.cajero) izquierda(`Cajero: ${v.cajero}`);
-  if (v.mozo) izquierda(`Mozo: ${v.mozo}`);
+  if (v.mozo && !v.origen) izquierda(`Mozo: ${v.mozo}`);
   if (v.clienteNombre) izquierda(`Cliente: ${v.clienteNombre}`);
   if (v.clienteDocumento) izquierda(`${v.tipoComprobante === 'factura' ? 'RUC' : 'DNI'}: ${v.clienteDocumento}`);
   if (v.delivery) {

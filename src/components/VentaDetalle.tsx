@@ -82,7 +82,7 @@ function Contenido({ venta: v, onClose, recienCreada = false, siguiente }: Props
         <div>
           <p className="text-sm text-slate-500">{v.tipoComprobante === 'factura' ? 'Factura' : 'Boleta de venta'}</p>
           <h3 className="text-xl font-extrabold text-slate-900 mb-1">{v.numeroComprobante}</h3>
-          <Origen mozo={v.mozo} />
+          <Origen venta={v} />
         </div>
         <BotonIcono label="Cerrar" onClick={onClose} className="-mr-2 -mt-1">
           <X size={20} />
@@ -97,8 +97,8 @@ function Contenido({ venta: v, onClose, recienCreada = false, siguiente }: Props
 
       <Dato k="Fecha" valor={fechaHora(v.createdAt)} />
       <Dato k="Cajero" valor={v.cajero} />
-      <Dato k="Mozo" valor={v.mozo || undefined} />
-      <Dato k="Mesa" valor={v.mesa || undefined} />
+      <Dato k={v.origen === 'whatsapp' ? 'WhatsApp, lo pasó' : 'Mozo'} valor={v.mozo || undefined} />
+      <Dato k="Mesa o nota" valor={v.mesa || undefined} />
       <Dato k="Cliente" valor={v.clienteNombre} />
       <Dato k={v.tipoComprobante === 'factura' ? 'RUC' : 'DNI'} valor={v.clienteDocumento} />
       {v.delivery && <Dato k="Entregar en" valor={v.deliveryDireccion} />}

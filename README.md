@@ -105,6 +105,11 @@ del proyecto en Railway (pestaña **Database** del servicio MySQL).
 - **Aceptar pedido** lo registra como venta, muestra la boleta lista para imprimir y el mozo lo ve como **Pedido en caja**. También se puede editar antes de aceptar o devolver con un motivo.
 - En Ventas cada una lleva la marca **Por Mozo** o **Por Caja**.
 
+## Pedidos de WhatsApp
+
+- El personal copia el mensaje que llenó el cliente y lo pega en el bot de Telegram. Llega a la misma campana **Pedidos** con la marca **Por WhatsApp**.
+- Cada persona conecta su Telegram con el ícono del avión de papel de la cabecera (`components/ConectarTelegram.tsx`). Ahí también está el mensaje para enviarle al cliente.
+
 ## Impresión
 
 - **Imprimir** manda el ticket sin preguntar a la impresora predeterminada de Windows; **Elegir impresora** abre la ventana del navegador.

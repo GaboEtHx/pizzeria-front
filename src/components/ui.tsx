@@ -76,14 +76,13 @@ export function Opciones<T extends string>({
   );
 }
 
-/** De dónde salió una venta: del pedido de un mozo o directo en caja. */
-export function Origen({ mozo }: { mozo?: string | null }) {
+/** De dónde salió una venta: un mensaje de WhatsApp, el pedido de un mozo o directo en caja. */
+export function Origen({ venta: { mozo, origen } }: { venta: { mozo?: string | null; origen?: string | null } }) {
+  const [texto, clase] =
+    origen === 'whatsapp' ? ['Por WhatsApp', 'bg-green-100 text-green-800'] : mozo ? ['Por Mozo', 'bg-emerald-50 text-emerald-700'] : ['Por Caja', 'bg-slate-100 text-slate-700'];
   return (
-    <span
-      title={mozo ? `Tomado por ${mozo}` : undefined}
-      className={`inline-block text-xs font-semibold px-2 py-0.5 rounded-md whitespace-nowrap ${mozo ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-700'}`}
-    >
-      {mozo ? 'Por Mozo' : 'Por Caja'}
+    <span title={mozo ? `Tomado por ${mozo}` : undefined} className={`inline-block text-xs font-semibold px-2 py-0.5 rounded-md whitespace-nowrap ${clase}`}>
+      {texto}
     </span>
   );
 }

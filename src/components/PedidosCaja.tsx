@@ -7,12 +7,14 @@ import type { Pedido, Venta } from '../types';
 import { cargarEnVenta, leerBorrador } from '../utils/borrador';
 import { METODOS, horaLima, mensajeError, nombreMetodo, redondear } from '../utils/formato';
 import { pitido, prepararSonido } from '../utils/sonido';
-import { Boton, BotonIcono, Vacio, campo, etiqueta, tarjeta } from './ui';
+import { Boton, BotonIcono, Origen, Vacio, campo, etiqueta, tarjeta } from './ui';
 import { Modal } from './Modal';
 import { useToast } from './Toast';
 import { VentaDetalle } from './VentaDetalle';
 
-/** Campana de la cabecera: avisa al cajero de los pedidos de los mozos y permite aceptarlos. */
+const deWsp = (p: Pedido) => p.origen === 'whatsapp';
+
+/** Campana de la cabecera: avisa al cajero de los pedidos de los mozos y de WhatsApp, y permite aceptarlos. */
 export function PedidosCaja() {
   const { data: pedidos = [], isSuccess, isError } = useGetPedidosPendientesQuery(undefined, { pollingInterval: 4000 });
   const [abierto, setAbierto] = useState(false);
@@ -30,7 +32,7 @@ export function PedidosCaja() {
     vistos.current = new Set(claves);
     if (!nuevos.length) return;
     pitido();
-    toast(nuevos.length === 1 ? `Nuevo pedido de ${nuevos[0].mozo}${nuevos[0].mesa ? `, ${nuevos[0].mesa}` : ''}` : `${nuevos.length} pedidos esperan en caja`);
+    toast(nuevos.length === 1 ? `Nuevo pedido de ${deWsp(nuevos[0]) ? 'WhatsApp' : nuevos[0].mozo}${nuevos[0].mesa ? `, ${nuevos[0].mesa}` : ''}` : `${nuevos.length} pedidos esperan en caja`);
   }, [pedidos, isSuccess, toast]);
 
   // Se ve en la pestaña del navegador aunque el cajero esté en otra
@@ -47,7 +49,7 @@ export function PedidosCaja() {
     <>
       <button
         onClick={() => setAbierto(true)}
-        aria-label={`Pedidos de mozos: ${n} por aceptar`}
+        aria-label={`Pedidos: ${n} por aceptar`}
         className={`relative min-h-11 px-3 rounded-xl inline-flex items-center gap-2 text-[13px] font-bold shrink-0 transition-colors ${
           n ? 'bg-amber-100 text-amber-800' : 'text-slate-600 hover:bg-slate-100'
         }`}
@@ -59,8 +61,8 @@ export function PedidosCaja() {
       <Modal open={abierto} onClose={() => setAbierto(false)} wide>
         <div className="flex items-start justify-between gap-3 mb-4">
           <div>
-            <h3 className="text-xl font-extrabold text-slate-900">Pedidos de los mozos</h3>
-            <p className="text-sm text-slate-500">{n === 0 ? 'Nada por aceptar' : `${n} por aceptar, el más antiguo primero`}</p>
+            <h3 className="text-xl font-extrabold text-slate-900">Pedidos por aceptar</h3>
+            <p className="text-sm text-slate-500">{n === 0 ? 'Ninguno por ahora' : `${n} en espera, el más antiguo primero`}</p>
           </div>
           <BotonIcono label="Cerrar" onClick={() => setAbierto(false)} className="-mr-2 -mt-1">
             <X size={20} />
@@ -68,7 +70,7 @@ export function PedidosCaja() {
         </div>
         {isError && <p className="bg-red-50 text-red-800 rounded-xl px-3 py-2.5 text-sm font-semibold mb-3">Sin conexión: esta lista puede estar desactualizada.</p>}
         {n === 0 ? (
-          <Vacio>Cuando un mozo envíe un pedido, aparecerá aquí.</Vacio>
+          <Vacio>Aquí llegan los pedidos de los mozos y los de WhatsApp.</Vacio>
         ) : (
           <ul className="space-y-3">
             {pedidos.map((p) => (
@@ -140,10 +142,10 @@ function TarjetaPedido({ pedido: p, onCerrar, onAceptado }: { pedido: Pedido; on
   };
 
   const mandarDeVuelta = async () => {
-    if ((motivo || '').trim().length < 3) return toast('Escribe qué debe corregir el mozo', 'err');
+    if ((motivo || '').trim().length < 3) return toast('Escribe el motivo', 'err');
     try {
       await devolver({ id: p.id, motivo: motivo!.trim() }).unwrap();
-      toast(`Pedido devuelto a ${p.mozo}`);
+      toast(deWsp(p) ? `Pedido rechazado. Se le avisa a ${p.mozo} por Telegram` : `Pedido devuelto a ${p.mozo}`);
     } catch (e) {
       toast(mensajeError(e), 'err');
     }
@@ -153,9 +155,10 @@ function TarjetaPedido({ pedido: p, onCerrar, onAceptado }: { pedido: Pedido; on
     <li className={`${tarjeta} p-4`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="font-extrabold text-slate-900">{p.mesa || 'Sin mesa'}</p>
+          <p className="font-extrabold text-slate-900">{(deWsp(p) && d.clienteNombre) || p.mesa || 'Sin mesa'}</p>
+          {deWsp(p) && p.mesa && <p className="text-sm font-semibold text-slate-700">{p.mesa}</p>}
           <p className="text-[13px] text-slate-500">
-            {p.mozo}, {horaLima(p.enviadoAt || p.createdAt)}
+            <Origen venta={p} /> {p.mozo}, {horaLima(p.enviadoAt || p.createdAt)}
           </p>
         </div>
         <span className="text-xl font-extrabold text-slate-900 whitespace-nowrap">{m(total)}</span>
@@ -188,7 +191,7 @@ function TarjetaPedido({ pedido: p, onCerrar, onAceptado }: { pedido: Pedido; on
           </label>
           <div className="grid grid-cols-2 sm:grid-cols-[1fr_1fr_2fr] gap-2 mt-3">
             <Boton variante="secundario" disabled={ocupado} onClick={() => setMotivo('')}>
-              <Undo2 size={17} /> Devolver
+              <Undo2 size={17} /> {deWsp(p) ? 'Rechazar' : 'Devolver'}
             </Boton>
             <Boton variante="secundario" disabled={ocupado} onClick={revisar}>
               <ClipboardPen size={17} /> Editar
@@ -201,7 +204,7 @@ function TarjetaPedido({ pedido: p, onCerrar, onAceptado }: { pedido: Pedido; on
       ) : (
         <div className="mt-3">
           <label className="block">
-            <span className={etiqueta}>¿Qué debe corregir el mozo?</span>
+            <span className={etiqueta}>{deWsp(p) ? '¿Por qué se rechaza?' : '¿Qué debe corregir el mozo?'}</span>
             <input autoFocus value={motivo} onChange={(e) => setMotivo(e.target.value)} maxLength={200} placeholder="Ej.: falta el tamaño de la pizza" className={campo} />
           </label>
           <div className="grid grid-cols-2 gap-2 mt-3">
@@ -209,7 +212,7 @@ function TarjetaPedido({ pedido: p, onCerrar, onAceptado }: { pedido: Pedido; on
               Volver
             </Boton>
             <Boton disabled={ocupado} onClick={mandarDeVuelta}>
-              Devolver al mozo
+              {deWsp(p) ? 'Rechazar pedido' : 'Devolver al mozo'}
             </Boton>
           </div>
         </div>

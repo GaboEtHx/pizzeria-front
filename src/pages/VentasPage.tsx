@@ -58,7 +58,8 @@ export default function VentasPage() {
           v.numeroComprobante.toLowerCase().includes(q) ||
           (v.clienteNombre || '').toLowerCase().includes(q) ||
           (v.cajero || '').toLowerCase().includes(q) ||
-          (v.mozo || '').toLowerCase().includes(q),
+          (v.mozo || '').toLowerCase().includes(q) ||
+          (v.origen || '').includes(q),
       )
       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   }, [ventas, filtro, busqueda]);
@@ -166,7 +167,7 @@ export default function VentasPage() {
                   <td className="px-4 py-2 font-semibold text-slate-800 whitespace-nowrap">
                     {v.numeroComprobante}
                     <span className="flex gap-1 mt-0.5">
-                      <Origen mozo={v.mozo} />
+                      <Origen venta={v} />
                       {v.delivery && etiquetaDelivery}
                     </span>
                   </td>
@@ -175,7 +176,7 @@ export default function VentasPage() {
                   <td className="px-4 py-2 text-slate-600">{nombreMetodo(v.metodoPago)}</td>
                   <td className="px-4 py-2 text-slate-600 hidden lg:table-cell">
                     {v.cajero || '—'}
-                    {v.mozo && <span className="block text-xs text-slate-500">Mozo: {v.mozo}</span>}
+                    {v.mozo && <span className="block text-xs text-slate-500">{v.origen === 'whatsapp' ? 'Lo pasó' : 'Mozo'}: {v.mozo}</span>}
                   </td>
                   <td className="px-4 py-2 text-right font-bold text-slate-900 whitespace-nowrap">{m(v.total)}</td>
                   <td className="px-2 py-1 text-right whitespace-nowrap">
@@ -214,7 +215,7 @@ export default function VentasPage() {
                     </span>
                     <span className="flex gap-1 shrink-0">
                       {v.delivery && etiquetaDelivery}
-                      <Origen mozo={v.mozo} />
+                      <Origen venta={v} />
                     </span>
                   </span>
                 </span>
