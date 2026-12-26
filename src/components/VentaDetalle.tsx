@@ -9,6 +9,7 @@ import { imprimirDirecto } from '../utils/impresionDirecta';
 import { celularPeru, enlaceWhatsapp, textoSalida } from '../utils/whatsapp';
 import { editarEnVenta, leerBorrador } from '../utils/borrador';
 import { cobrosDe, desglosarIgv, fechaHora, mensajeError, nombreComprobante, nombreMetodo, saldoDe } from '../utils/formato';
+import { porciones } from '../utils/sabores';
 import { esMovil } from '../utils/pantalla';
 import { CobrarVenta } from './CobrarVenta';
 import { Boton, BotonIcono, EstadoPago, Origen } from './ui';
@@ -162,6 +163,7 @@ function Contenido({ venta, onClose, recienCreada = false, siguiente }: Props) {
               <td className="py-2 pr-2 text-slate-500 align-top w-8">{it.cantidad}×</td>
               <td className="py-2 text-slate-800">
                 {it.producto}
+                {!!it.sabores?.length && <span className="block text-[13px]">{porciones(it.sabores).join(', ')}</span>}
                 <span className="block text-xs text-slate-500">{m(it.precio)} c/u</span>
               </td>
               <td className="py-2 text-right font-semibold text-slate-700 align-top whitespace-nowrap">{m(it.precio * it.cantidad)}</td>

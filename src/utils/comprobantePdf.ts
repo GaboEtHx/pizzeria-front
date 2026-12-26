@@ -1,5 +1,6 @@
 import type { jsPDF as JsPDF } from 'jspdf';
 import type { ComprobanteCfg, Venta, VentaItem } from '../types';
+import { porciones } from './sabores';
 import { esMovil } from './pantalla';
 import { cobrosDe, desglosarIgv, fechaHora, horaLima, nombreMetodo, saldoDe } from './formato';
 
@@ -74,13 +75,20 @@ function trazos(doc: Lienzo) {
       y += alto();
     }
   };
+  /** Un sabor de la pizza de arriba, alineado a su nombre. */
+  const parte = (t: string) => {
+    for (const l of doc.splitTextToSize(limpio(t), DER - MARGEN - 14)) {
+      doc.text(l, MARGEN + 14, y);
+      y += alto();
+    }
+  };
   const saltar = (mm: number) => (y += mm);
-  return { fuente, centro, izquierda, fila, linea, plato, saltar, fin: () => y };
+  return { fuente, centro, izquierda, fila, linea, plato, parte, saltar, fin: () => y };
 }
 
 /** Lo esencial en grande para leerlo de lejos. El número lo une con la boleta de caja. */
 function dibujarCocina(doc: Lienzo, v: Venta): number {
-  const { fuente, centro, izquierda, linea, plato, saltar, fin } = trazos(doc);
+  const { fuente, centro, izquierda, linea, plato, parte, saltar, fin } = trazos(doc);
   fuente(10, true);
   centro(v.cambios ? 'COCINA - CAMBIO EN EL PEDIDO' : 'COCINA');
   saltar(3);
@@ -116,6 +124,8 @@ function dibujarCocina(doc: Lienzo, v: Venta): number {
     for (const it of platos) {
       fuente(18, true);
       plato(it.cantidad, it.producto.replace(/^pizza\s+/i, ''));
+      fuente(15, true);
+      for (const s of porciones(it.sabores)) parte(s);
       saltar(3);
     }
     const bebidas = items.filter(esBebida);
@@ -175,6 +185,7 @@ function dibujarBoleta(doc: Lienzo, v: Venta, cfg: ComprobanteCfg, moneda: strin
     fuente(8.5, true);
     izquierda(it.producto);
     fuente(8.5);
+    if (it.sabores?.length) izquierda(porciones(it.sabores).join(', '));
     fila(`${it.cantidad} x ${it.precio.toFixed(2)}`, (it.cantidad * it.precio).toFixed(2));
     saltar(0.6);
   }

@@ -18,6 +18,12 @@ export interface Categoria {
   orden: number;
 }
 
+/** Pizza que se arma con varios sabores (mitad por mitad, cuarteta) */
+export interface SaboresAElegir {
+  cantidad: number;
+  opciones: { nombre: string; recargo: number }[];
+}
+
 export interface Producto {
   id: string;
   nombre: string;
@@ -25,6 +31,8 @@ export interface Producto {
   categoryId: string;
   /** Qué stock descuenta: un tamaño de masa, 'bebida', 'bebida_promo' o nada. */
   control?: string | null;
+  /** Vacío = producto normal */
+  sabores?: SaboresAElegir | null;
 }
 
 export interface VentaItem {
@@ -35,6 +43,8 @@ export interface VentaItem {
   categoria?: string;
   cantidad: number;
   control?: string | null;
+  /** Los que eligió el cliente; `precio` ya incluye su recargo */
+  sabores?: string[];
 }
 
 export interface PagoVenta {
@@ -99,7 +109,7 @@ export interface CambiosVenta {
 export type NuevaVenta = Pick<Venta, 'tipoComprobante' | 'metodoPago' | 'delivery' | 'total'> &
   Partial<Pick<Venta, 'costoDelivery' | 'deliveryDireccion' | 'deliveryContacto' | 'clienteDocumento' | 'clienteNombre' | 'pagos'>> & {
     mesa?: string;
-    items: { productId: string; cantidad: number }[];
+    items: { productId: string; cantidad: number; sabores?: string[] }[];
   };
 
 export type EstadoPedido = 'tomado' | 'enviado' | 'en_caja';

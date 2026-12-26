@@ -118,6 +118,12 @@ del proyecto en Railway (pestaña **Database** del servicio MySQL).
 - **Pedido simple** es de control interno: solo pide un nombre de referencia, usa la serie `P001` y no va a SUNAT.
 - El administrador desvincula los Telegram en **Usuarios**, de uno en uno o todos.
 
+## Pizzas con sabores a elegir
+
+- En **Categorías y productos**, un producto puede pedir 2, 3 o 4 sabores de una lista (uno por línea; `Bolognesa +2` sube el precio). Se cobra el recargo más alto de los elegidos.
+- En la carta de venta se ven con borde ámbar y el ícono de círculos cruzados. Al tocarlas se abre `components/ElegirSabores.tsx`; desde el pedido se pueden cambiar.
+- Los sabores salen en la boleta y en el ticket de cocina. El bot de Telegram los pregunta con botones.
+
 ## Salida de los delivery
 
 - En Ventas, cada delivery reciente tiene **Salió del local**: queda etiquetado con la hora. Si llegó por WhatsApp, el bot le manda a quien lo pasó un botón que abre el chat del cliente con el aviso escrito. En los demás, ese botón está en el detalle de la venta.

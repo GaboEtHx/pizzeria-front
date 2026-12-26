@@ -48,9 +48,13 @@ export function CartaPublica() {
       <ul className="grid md:grid-cols-2 gap-x-12 border-t border-slate-200 md:border-0">
         {actual.grupos.map((g) => {
           const unico = g.opciones.length === 1 && !g.opciones[0].tamano;
+          const sabores = g.opciones.find((o) => o.producto.sabores)?.producto.sabores;
           return (
             <li key={g.clave} className={`py-4 border-b border-slate-200 ${unico ? 'flex items-baseline justify-between gap-4' : ''}`}>
-              <h3 className="font-extrabold text-slate-900 text-lg leading-tight">{g.nombre}</h3>
+              <h3 className="font-extrabold text-slate-900 text-lg leading-tight">
+                {g.nombre}
+                {sabores && <span className="block text-sm font-medium text-slate-600 mt-0.5">Elige {sabores.cantidad} sabores</span>}
+              </h3>
               {unico ? (
                 <span className="font-bold text-slate-900 whitespace-nowrap">S/ {g.opciones[0].producto.precio.toFixed(2)}</span>
               ) : (

@@ -21,6 +21,7 @@ import type {
   CambiosVenta,
   PagoVenta,
   TipoComprobante,
+  SaboresAElegir,
 } from '../types';
 
 const USE_MOCKS = import.meta.env.VITE_USE_MOCKS !== 'false';
@@ -111,11 +112,11 @@ export const api = createApi({
       query: () => ({ url: 'productos' }),
       providesTags: ['Productos'],
     }),
-    createProducto: builder.mutation<{ ok: boolean; id: string }, { nombre: string; precio: number; categoryId: string; control?: string | null }>({
+    createProducto: builder.mutation<{ ok: boolean; id: string }, { nombre: string; precio: number; categoryId: string; control?: string | null; sabores?: SaboresAElegir | null }>({
       query: (body) => ({ url: 'productos', method: 'POST', body }),
       invalidatesTags: ['Productos', 'Jornadas'],
     }),
-    updateProducto: builder.mutation<{ ok: boolean }, { id: string; nombre: string; precio: number; categoryId: string; control?: string | null }>({
+    updateProducto: builder.mutation<{ ok: boolean }, { id: string; nombre: string; precio: number; categoryId: string; control?: string | null; sabores?: SaboresAElegir | null }>({
       query: ({ id, ...body }) => ({ url: `productos/${id}`, method: 'PUT', body }),
       invalidatesTags: ['Productos', 'Jornadas'],
     }),

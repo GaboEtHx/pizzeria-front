@@ -5,6 +5,7 @@ import { useAppSelector } from '../app/hooks';
 import { useAceptarPedidoMutation, useDevolverPedidoMutation, useGetConfigQuery, useGetPedidosPendientesQuery } from '../services/api';
 import type { Pedido, Venta } from '../types';
 import { cargarEnVenta, leerBorrador } from '../utils/borrador';
+import { claveItem, paraEnviar, porciones } from '../utils/sabores';
 import { METODOS, horaLima, mensajeError, nombreComprobante, nombreMetodo, redondear } from '../utils/formato';
 import { pitido, prepararSonido } from '../utils/sonido';
 import { Boton, BotonIcono, Origen, Vacio, campo, etiqueta, tarjeta } from './ui';
@@ -121,7 +122,7 @@ function TarjetaPedido({ pedido: p, onCerrar, onAceptado }: { pedido: Pedido; on
           ...d,
           metodoPago: metodo,
           pagos: metodo === 'mixto' ? d.pagos || undefined : undefined,
-          items: p.items.map(({ productId, cantidad }) => ({ productId, cantidad })),
+          items: paraEnviar(p.items),
           total,
           mesa: p.mesa || '',
         },
@@ -226,9 +227,12 @@ export function ItemsPedido({ pedido: p }: { pedido: Pedido }) {
     <>
       <ul className="my-3 py-2 border-y border-slate-100 text-sm text-slate-800 space-y-1">
         {p.items.map((it) => (
-          <li key={it.productId} className="flex gap-2">
+          <li key={claveItem(it)} className="flex gap-2">
             <span className="font-bold w-8 shrink-0">{it.cantidad}×</span>
-            <span className="flex-1 min-w-0">{it.producto}</span>
+            <span className="flex-1 min-w-0">
+              {it.producto}
+              {!!it.sabores?.length && <span className="block text-[13px] text-slate-600">{porciones(it.sabores).join(', ')}</span>}
+            </span>
             <span className="text-slate-600">{(it.precio * it.cantidad).toFixed(2)}</span>
           </li>
         ))}

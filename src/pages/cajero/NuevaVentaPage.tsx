@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Bike, ChevronRight, Minus, Plus, Search, Send, ShoppingBasket, Store, Trash2, X } from 'lucide-react';
+import { ArrowLeft, Bike, Blend, ChevronRight, Minus, Plus, Search, Send, ShoppingBasket, Store, Trash2, X } from 'lucide-react';
 import {
   useGetCategoriasQuery,
   useGetProductosQuery,
@@ -18,6 +18,8 @@ import { useToast } from '../../components/Toast';
 import { VentaDetalle } from '../../components/VentaDetalle';
 import { Boton, BotonIcono, Opciones, Vacio, campo, etiqueta, tarjeta } from '../../components/ui';
 import { agruparCarta, columnas, normalizar, type GrupoCarta } from '../../utils/carta';
+import { ElegirSabores } from '../../components/ElegirSabores';
+import { claveItem, paraEnviar, porciones, precioCon } from '../../utils/sabores';
 import { guardarBorrador, leerBorrador } from '../../utils/borrador';
 import { useBloquearScroll, useDosColumnas } from '../../utils/pantalla';
 import { mensajeError, nombreComprobante, nombreMetodo, redondear } from '../../utils/formato';
@@ -109,7 +111,11 @@ export default function NuevaVentaPage() {
     setItems((prev) => {
       const alDia = prev.map((i) => {
         const p = actual.get(i.productId);
-        return p && (p.precio !== i.precio || p.nombre !== i.producto) ? { ...i, precio: p.precio, producto: p.nombre } : i;
+        if (!p) return i;
+        // Un sabor que ya no se ofrece se quita, y el pedido pide elegirlo otra vez
+        const sabores = p.sabores ? (i.sabores || []).filter((s) => p.sabores!.opciones.some((o) => o.nombre === s)) : undefined;
+        const precio = precioCon(p, sabores);
+        return precio !== i.precio || p.nombre !== i.producto || sabores?.length !== i.sabores?.length ? { ...i, precio, producto: p.nombre, sabores } : i;
       });
       return alDia.some((x, n) => x !== prev[n]) ? alDia : prev;
     });
@@ -159,7 +165,18 @@ export default function NuevaVentaPage() {
   const falta = redondear(total - pagos.reduce((s, p) => s + p.monto, 0));
 
   const cantidadTotal = items.reduce((s, i) => s + i.cantidad, 0);
-  const enPedido = useMemo(() => Object.fromEntries(items.map((i) => [i.productId, i.cantidad])), [items]);
+  const enPedido = useMemo(() => {
+    const n: Record<string, number> = {};
+    for (const i of items) n[i.productId] = (n[i.productId] || 0) + i.cantidad;
+    return n;
+  }, [items]);
+  // Pizza que se está armando; con `idx`, se cambian los sabores de una línea del pedido
+  const [armando, setArmando] = useState<{ producto: Producto; idx?: number } | null>(null);
+  const configDe = (i: VentaItem) => carta?.find((p) => p.id === i.productId)?.sabores;
+  const incompleto = items.find((i) => {
+    const c = configDe(i);
+    return c && i.sabores?.length !== c.cantidad;
+  });
 
   // La carta: agrupada por pizza y separada por categoría. Al buscar, se busca en toda la carta.
   const secciones = useMemo(() => {
@@ -177,16 +194,20 @@ export default function NuevaVentaPage() {
 
   const catNombre = (categoryId?: string) => categorias.find((c) => c.id === categoryId);
 
-  const addProducto = (p: Producto) => {
-    const cat = catNombre(p.categoryId);
-    setItems((prev) => {
-      const existing = prev.find((i) => i.productId === p.id);
-      if (existing) {
-        return prev.map((i) => (i.productId === p.id ? { ...i, cantidad: i.cantidad + 1 } : i));
-      }
-      return [...prev, { productId: p.id, producto: p.nombre, precio: p.precio, categoryId: p.categoryId, categoria: cat?.nombre, cantidad: 1 }];
-    });
+  const agregar = (p: Producto, sabores?: string[]) => {
+    const nuevo: VentaItem = { productId: p.id, producto: p.nombre, precio: precioCon(p, sabores), categoryId: p.categoryId, categoria: catNombre(p.categoryId)?.nombre, cantidad: 1, sabores };
+    const clave = claveItem(nuevo);
+    setItems((prev) => (prev.some((i) => claveItem(i) === clave) ? prev.map((i) => (claveItem(i) === clave ? { ...i, cantidad: i.cantidad + 1 } : i)) : [...prev, nuevo]));
   };
+  const addProducto = (p: Producto) => (p.sabores ? setArmando({ producto: p }) : agregar(p));
+  const cambiarSabores = (p: Producto, idx: number, sabores: string[]) =>
+    setItems((prev) => {
+      const linea = { ...prev[idx], sabores, precio: precioCon(p, sabores) };
+      // Si quedó igual a otra línea, se juntan
+      const igual = prev.findIndex((i, n) => n !== idx && claveItem(i) === claveItem(linea));
+      if (igual < 0) return prev.map((i, n) => (n === idx ? linea : i));
+      return prev.map((i, n) => (n === igual ? { ...i, cantidad: i.cantidad + linea.cantidad } : i)).filter((_, n) => n !== idx);
+    });
 
   const changeCantidad = (idx: number, cantidad: number) => {
     setItems((prev) => prev.map((it, i) => (i === idx ? { ...it, cantidad: Math.max(1, cantidad) } : it)));
@@ -230,6 +251,10 @@ export default function NuevaVentaPage() {
       toast('Agrega al menos un producto al pedido', 'err');
       return;
     }
+    if (incompleto) {
+      toast(`Elige los sabores de ${incompleto.producto}`, 'err');
+      return;
+    }
     if (esDelivery && !deliveryDireccion.trim()) {
       toast('Ingresa la dirección de delivery', 'err');
       return;
@@ -262,7 +287,7 @@ export default function NuevaVentaPage() {
         deliveryContacto: esDelivery ? deliveryContacto : undefined,
         clienteDocumento: clienteDocumento || undefined,
         clienteNombre: clienteNombre || undefined,
-        items: items.map(({ productId, cantidad }) => ({ productId, cantidad })),
+        items: paraEnviar(items),
         total,
         mesa: mesa.trim(),
       };
@@ -398,11 +423,23 @@ export default function NuevaVentaPage() {
           ) : (
             <ul className="px-4 divide-y divide-slate-100">
               {items.map((item, idx) => (
-                <li key={item.productId} className="py-3">
+                <li key={claveItem(item)} className="py-3">
                   <div className="flex items-start justify-between gap-3">
                     <p className="font-semibold text-slate-800 text-sm leading-snug">{item.producto}</p>
                     <span className="font-bold text-slate-900 text-sm whitespace-nowrap">{m(item.precio * item.cantidad)}</span>
                   </div>
+                  {(item.sabores || configDe(item)) && (
+                    <button
+                      onClick={() => {
+                        const producto = carta?.find((p) => p.id === item.productId);
+                        if (producto?.sabores) setArmando({ producto, idx });
+                      }}
+                      aria-label={`Cambiar los sabores de ${item.producto}`}
+                      className={`min-h-9 mt-1 flex items-center gap-1.5 text-left text-[13px] font-semibold ${item === incompleto ? 'text-red-600' : 'text-amber-800'}`}
+                    >
+                      <Blend size={15} className="shrink-0" /> {item === incompleto ? 'Falta elegir los sabores' : porciones(item.sabores).join(', ')}
+                    </button>
+                  )}
                   <div className="flex items-center justify-between mt-1.5">
                     <span className="text-xs text-slate-500">{m(item.precio)} c/u</span>
                     <div className="flex items-center">
@@ -586,6 +623,19 @@ export default function NuevaVentaPage() {
         </footer>
       </section>
 
+      {armando && (
+        <ElegirSabores
+          producto={armando.producto}
+          inicial={armando.idx === undefined ? undefined : items[armando.idx]?.sabores}
+          moneda={currency}
+          onClose={() => setArmando(null)}
+          onListo={(sabores) => {
+            if (armando.idx === undefined) agregar(armando.producto, sabores);
+            else cambiarSabores(armando.producto, armando.idx, sabores);
+            setArmando(null);
+          }}
+        />
+      )}
       <VentaDetalle venta={ventaLista} onClose={cerrarVenta} recienCreada siguiente={ventaLista?.cambios && { texto: 'Volver a Ventas', ir: cerrarVenta }} />
     </div>
   );
@@ -594,11 +644,17 @@ export default function NuevaVentaPage() {
 /** Una pizza con todos sus tamaños: cada toque agrega una unidad. */
 function TarjetaCarta({ grupo, enPedido, onAgregar }: { grupo: GrupoCarta; enPedido: Record<string, number>; onAgregar: (p: Producto) => void }) {
   const unico = grupo.opciones.length === 1;
+  const sabores = grupo.opciones.find((o) => o.producto.sabores)?.producto.sabores;
   return (
-    <div className={`${tarjeta} p-3 ${unico ? 'flex items-center justify-between gap-3' : ''}`}>
+    <div className={`${tarjeta} p-3 ${sabores ? '!border-amber-400' : ''} ${unico ? 'flex items-center justify-between gap-3' : ''}`}>
       <p className={`font-bold text-slate-800 text-[15px] leading-tight ${unico ? '' : 'mb-2'}`}>
         {grupo.nombre}
         {unico && grupo.opciones[0].tamano && <span className="block text-xs font-medium text-slate-500 mt-0.5">{grupo.opciones[0].tamano}</span>}
+        {sabores && (
+          <span className="flex items-center gap-1 text-xs font-semibold text-amber-800 mt-1">
+            <Blend size={14} /> Elige {sabores.cantidad} sabores
+          </span>
+        )}
       </p>
       <div className={unico ? 'shrink-0' : `grid ${columnas(grupo)} gap-1.5`}>
         {grupo.opciones.map(({ tamano, producto: p }) => {

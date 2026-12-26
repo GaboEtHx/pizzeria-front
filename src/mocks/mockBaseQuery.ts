@@ -1,6 +1,7 @@
 import type { BaseQueryFn } from '@reduxjs/toolkit/query';
 import type { TipoComprobante, VentaItem } from '../types';
 import { cobrosDe, fechaLima, horaLima, pagosDe, redondear, saldoDe } from '../utils/formato';
+import { claveItem, precioCon } from '../utils/sabores';
 import type { MockDbShape } from './mockDb';
 import { deducirControl, stockDia } from './mockStock';
 import { loadDb, persist } from './mockDb';
@@ -182,10 +183,10 @@ export const mockBaseQuery: BaseQueryFn<ApiArgs, unknown, { status: number; data
     // ── PRODUCTOS ──
     const quitarPromo = () => db.productos.forEach((p) => p.control === 'bebida_promo' && (p.control = 'bebida'));
     if (parts[0] === 'productos') {
-      if (method === 'GET' && parts.length === 1) return { data: db.productos };
+      if (method === 'GET' && parts.length === 1) return { data: structuredClone(db.productos) };
       if (!requireAdmin()) return err(403, { detail: 'Solo el administrador puede realizar esta acción' });
       if (method === 'POST' && parts.length === 1) {
-        const prod = { id: uid(), nombre: body.nombre, precio: Number(body.precio), categoryId: body.categoryId, control: body.control !== undefined ? body.control : deducirControl(body.nombre, db.categorias.find((c) => c.id === body.categoryId)?.nombre) };
+        const prod = { id: uid(), nombre: body.nombre, precio: Number(body.precio), categoryId: body.categoryId, control: body.control !== undefined ? body.control : deducirControl(body.nombre, db.categorias.find((c) => c.id === body.categoryId)?.nombre), sabores: body.sabores ?? null };
         if (prod.control === 'bebida_promo') quitarPromo();
         db.productos.push(prod);
         persist();
@@ -199,6 +200,7 @@ export const mockBaseQuery: BaseQueryFn<ApiArgs, unknown, { status: number; data
           p.categoryId = body.categoryId;
           if (body.control === 'bebida_promo') quitarPromo();
           if (body.control !== undefined) p.control = body.control;
+          if (body.sabores !== undefined) p.sabores = body.sabores;
         }
         persist();
         return { data: { ok: true } };
@@ -214,7 +216,7 @@ export const mockBaseQuery: BaseQueryFn<ApiArgs, unknown, { status: number; data
     const detallar = (items: any[]) =>
       items.map((i) => {
         const p = db.productos.find((x) => x.id === i.productId)!;
-        return { ...i, producto: p.nombre, precio: p.precio, categoryId: p.categoryId, control: p.control ?? null, categoria: db.categorias.find((c) => c.id === p.categoryId)?.nombre };
+        return { ...i, producto: p.nombre, precio: precioCon(p, i.sabores), categoryId: p.categoryId, control: p.control ?? null, categoria: db.categorias.find((c) => c.id === p.categoryId)?.nombre };
       });
     const vender = (id: string, mozo: string | null) => {
       const tipo: TipoComprobante = body.tipoComprobante;
@@ -323,7 +325,7 @@ export const mockBaseQuery: BaseQueryFn<ApiArgs, unknown, { status: number; data
           Object.assign(v, { items: detallar(body.items), montoPagado: pagado, cobros: cobrado, editadaAt: ahora, editadaPor: session.username });
         }
         const mas = (a: VentaItem[], b: VentaItem[]) =>
-          a.map((i) => ({ ...i, cantidad: i.cantidad - (b.find((x) => x.productId === i.productId)?.cantidad || 0) })).filter((i) => i.cantidad > 0);
+          a.map((i) => ({ ...i, cantidad: i.cantidad - (b.find((x) => claveItem(x) === claveItem(i))?.cantidad || 0) })).filter((i) => i.cantidad > 0);
         persist();
         return { data: structuredClone({ ok: true, venta: v, cambios: { agregados: mas(v.items, antes), quitados: mas(antes, v.items) } }) };
       }
