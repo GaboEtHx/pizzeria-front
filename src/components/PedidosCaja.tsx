@@ -8,7 +8,7 @@ import { cargarEnVenta, leerBorrador } from '../utils/borrador';
 import { claveItem, paraEnviar, porciones } from '../utils/sabores';
 import { METODOS, horaLima, mensajeError, nombreComprobante, nombreMetodo, redondear } from '../utils/formato';
 import { pitido, prepararSonido } from '../utils/sonido';
-import { Boton, BotonIcono, Origen, Vacio, campo, etiqueta, tarjeta } from './ui';
+import { Boton, BotonIcono, Origen, Vacio, VerMapa, campo, etiqueta, tarjeta } from './ui';
 import { Modal } from './Modal';
 import { useToast } from './Toast';
 import { VentaDetalle } from './VentaDetalle';
@@ -242,7 +242,7 @@ export function ItemsPedido({ pedido: p }: { pedido: Pedido }) {
           <Bike size={15} className="mt-0.5 shrink-0" />
           <span>
             {p.datos.deliveryDireccion}
-            {p.datos.deliveryContacto && `, ${p.datos.deliveryContacto}`}
+            {p.datos.deliveryContacto && `, ${p.datos.deliveryContacto}`} <VerMapa enlace={p.datos.deliveryReferencia} />
           </span>
         </p>
       )}

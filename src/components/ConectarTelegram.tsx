@@ -53,7 +53,7 @@ function Contenido({ onClose }: { onClose: () => void }) {
       <div className="flex items-start justify-between gap-3">
         <div>
           <h3 className="text-xl font-extrabold text-slate-900">Pedidos de WhatsApp</h3>
-          <p className="text-sm text-slate-500">Pega en el bot el mensaje del cliente y llega a caja.</p>
+          <p className="text-sm text-slate-500">Pega en el bot lo que escribió el cliente, aunque venga desordenado: lo ordena, te lo muestra y lo manda a caja.</p>
         </div>
         <BotonIcono label="Cerrar" onClick={onClose} className="-mr-2 -mt-1">
           <X size={20} />

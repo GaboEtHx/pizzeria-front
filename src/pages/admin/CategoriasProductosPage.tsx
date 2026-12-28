@@ -11,10 +11,10 @@ import {
 } from '../../services/api';
 import { Blend, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { Boton, BotonIcono, Titulo, Vacio, campo, etiqueta, tarjeta } from '../../components/ui';
-import { escribirOpciones, leerOpciones } from '../../utils/sabores';
-import { agruparCarta, normalizar } from '../../utils/carta';
+import { cuantosSabores, escribirOpciones, leerOpciones } from '../../utils/sabores';
+import { normalizar } from '../../utils/carta';
 import { Modal, Spinner } from '../../components/Modal';
-import { mensajeError, redondear } from '../../utils/formato';
+import { mensajeError } from '../../utils/formato';
 import { useToast } from '../../components/Toast';
 
 const ICONOS = ['🍕', '⭐', '🍝', '🥤', '🍰', '🥗', '🍔', '🌮', '🍟', '🥙'];
@@ -56,26 +56,20 @@ export default function CategoriasProductosPage() {
 
   const [prodControl, setProdControl] = useState('auto');
 
-  const [numSabores, setNumSabores] = useState(0); // 0 = producto normal
+  const [rango, setRango] = useState(''); // "minimo-maximo" de sabores; vacío = producto normal
+  const [deLaCarta, setDeLaCarta] = useState(true);
   const [listaSabores, setListaSabores] = useState('');
-
-  /** Las pizzas de la carta. Con masa pequeña, mediana o grande, el recargo es lo que cuestan de más en ese tamaño. */
-  const saboresDeLaCarta = () => {
-    const tamano = { pequena: 'Pequeña', mediana: 'Mediana', grande: 'Grande' }[prodControl];
-    const pizzas = agruparCarta(productos.filter((p) => /^pizza /i.test(p.nombre) && !p.sabores)).filter((g) => g.opciones.length > 1);
-    const opciones = pizzas.map((g) => {
-      const suyo = tamano && g.opciones.find((o) => o.tamano === tamano)?.producto.precio;
-      return { nombre: g.nombre, recargo: suyo ? Math.max(0, redondear(suyo - (Number(prodPrecio) || suyo))) : 0 };
-    });
-    setListaSabores(escribirOpciones(opciones));
-  };
+  // Automático según la masa que gasta: así se sabe a qué tamaño mirar
+  const tamanoSabores = ['pequena', 'mediana', 'grande', 'extra_grande'].includes(prodControl) ? prodControl : null;
+  const automatico = deLaCarta && !!tamanoSabores;
 
   const openNuevoProducto = (categoryId?: string) => {
     setProdNombre('');
     setProdPrecio('');
     setProdCategoryId(categoryId || categorias[0]?.id || '');
     setProdControl('auto');
-    setNumSabores(0);
+    setRango('');
+    setDeLaCarta(true);
     setListaSabores('');
     setProdModal({});
   };
@@ -85,7 +79,8 @@ export default function CategoriasProductosPage() {
     setProdPrecio(String(p.precio));
     setProdCategoryId(p.categoryId);
     setProdControl(p.control || '');
-    setNumSabores(p.sabores?.cantidad || 0);
+    setRango(p.sabores ? `${p.sabores.minimo ?? p.sabores.cantidad}-${p.sabores.cantidad}` : '');
+    setDeLaCarta(!p.sabores || !!p.sabores.tamano);
     setListaSabores(escribirOpciones(p.sabores?.opciones || []));
     setProdModal({ id: p.id });
   };
@@ -105,9 +100,10 @@ export default function CategoriasProductosPage() {
   const guardarProducto = async () => {
     if (!prodNombre.trim() || !prodPrecio || !prodCategoryId) return toast('Completa todos los campos', 'err');
     const opciones = leerOpciones(listaSabores);
-    if (numSabores && opciones.length < 2) return toast('Escribe al menos dos sabores para elegir', 'err');
+    if (rango && !automatico && opciones.length < 2) return toast('Escribe al menos dos sabores para elegir', 'err');
+    const [minimo, cantidad] = rango.split('-').map(Number);
     try {
-      const body = { nombre: prodNombre, precio: Number(prodPrecio), categoryId: prodCategoryId, control: prodControl === 'auto' ? undefined : prodControl || null, sabores: numSabores ? { cantidad: numSabores, opciones } : null };
+      const body = { nombre: prodNombre, precio: Number(prodPrecio), categoryId: prodCategoryId, control: prodControl === 'auto' ? undefined : prodControl || null, sabores: rango ? { minimo, cantidad, tamano: automatico ? tamanoSabores : null, opciones } : null };
       if (prodModal?.id) {
         await updateProducto({ id: prodModal.id, ...body }).unwrap();
         toast('✅ Producto actualizado');
@@ -232,7 +228,7 @@ export default function CategoriasProductosPage() {
                         {currency} {p.precio.toFixed(2)}
                         {p.sabores && (
                           <span className="ml-2 inline-flex items-center gap-1 text-xs font-semibold text-amber-800">
-                            <Blend size={13} /> {p.sabores.cantidad} de {p.sabores.opciones.length} sabores
+                            <Blend size={13} /> {cuantosSabores(p.sabores)}
                           </span>
                         )}
                       </p>
@@ -335,23 +331,30 @@ export default function CategoriasProductosPage() {
           </label>
           <label className="block">
             <span className={etiqueta}>¿El cliente elige los sabores?</span>
-            <select value={numSabores} onChange={(e) => setNumSabores(Number(e.target.value))} className={campo}>
-              <option value={0}>No, es un producto normal</option>
-              <option value={2}>Sí, 2 sabores (mitad por mitad)</option>
-              <option value={3}>Sí, 3 sabores</option>
-              <option value={4}>Sí, 4 sabores (cuarteta)</option>
+            <select value={rango} onChange={(e) => setRango(e.target.value)} className={campo}>
+              <option value="">No, es un producto normal</option>
+              <option value="2-2">Sí, 2 sabores (mitad por mitad)</option>
+              <option value="2-4">Sí, de 2 a 4 sabores</option>
+              <option value="3-4">Sí, 3 o 4 sabores</option>
+              <option value="4-4">Sí, 4 sabores exactos</option>
             </select>
           </label>
-          {numSabores > 0 && (
+          {rango && tamanoSabores && (
+            <label className="flex items-start gap-2.5 text-sm text-slate-700">
+              <input type="checkbox" className="w-5 h-5 mt-0.5 shrink-0" checked={deLaCarta} onChange={(e) => setDeLaCarta(e.target.checked)} />
+              <span>
+                <span className="font-semibold">Tomar los sabores y precios de la carta.</span>{' '}
+                {tamanoSabores === 'extra_grande' ? 'Ofrece todos los sabores, menos las extra grandes que ya vienen con cuatro.' : 'Se cobra el precio del sabor más caro en ese tamaño; si cambias un precio en la carta, aquí también cambia.'}
+              </span>
+            </label>
+          )}
+          {rango && !automatico && (
             <div>
               <label className="block">
                 <span className={etiqueta}>Sabores para elegir, uno por línea ({leerOpciones(listaSabores).length})</span>
                 <textarea value={listaSabores} onChange={(e) => setListaSabores(e.target.value)} rows={7} placeholder={'Americana\nHawaina\nBolognesa +2'} className={campo} />
               </label>
               <p className="text-xs text-slate-600 my-1.5">Si un sabor sube el precio, escribe cuánto: “Bolognesa +2”. Se cobra solo el recargo más alto de los elegidos.</p>
-              <Boton variante="secundario" type="button" onClick={saboresDeLaCarta}>
-                Poner los de la carta
-              </Boton>
             </div>
           )}
         </div>

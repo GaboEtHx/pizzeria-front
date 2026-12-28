@@ -5,6 +5,15 @@ import { redondear } from './formato';
 export const precioCon = (p: Pick<Producto, 'precio' | 'sabores'>, sabores: string[] = []) =>
   redondear(p.precio + Math.max(0, ...(p.sabores?.opciones || []).filter((o) => sabores.includes(o.nombre)).map((o) => o.recargo)));
 
+export const cabenSabores = (n: number, { cantidad, minimo }: SaboresAElegir) => n >= (minimo ?? cantidad) && n <= cantidad;
+
+/** "2 sabores" o "de 2 a 4 sabores". Con varios tamaños, abarca a todos. */
+export function cuantosSabores(...configs: SaboresAElegir[]) {
+  const desde = Math.min(...configs.map((c) => c.minimo ?? c.cantidad));
+  const hasta = Math.max(...configs.map((c) => c.cantidad));
+  return desde < hasta ? `de ${desde} a ${hasta} sabores` : `${hasta} sabores`;
+}
+
 /** Mismo producto con los mismos sabores, sin importar el orden. */
 export const claveItem = (i: Pick<VentaItem, 'productId' | 'sabores'>) => [i.productId, ...[...(i.sabores || [])].sort()].join('|');
 

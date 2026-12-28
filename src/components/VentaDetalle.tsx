@@ -12,7 +12,7 @@ import { cobrosDe, desglosarIgv, fechaHora, mensajeError, nombreComprobante, nom
 import { porciones } from '../utils/sabores';
 import { esMovil } from '../utils/pantalla';
 import { CobrarVenta } from './CobrarVenta';
-import { Boton, BotonIcono, EstadoPago, Origen } from './ui';
+import { Boton, BotonIcono, EstadoPago, Origen, VerMapa } from './ui';
 import { Modal } from './Modal';
 import { useToast } from './Toast';
 
@@ -143,6 +143,7 @@ function Contenido({ venta, onClose, recienCreada = false, siguiente }: Props) {
       <Dato k="Cliente" valor={v.clienteNombre} />
       <Dato k={v.tipoComprobante === 'factura' ? 'RUC' : 'DNI'} valor={v.clienteDocumento} />
       {v.delivery && <Dato k="Entregar en" valor={v.deliveryDireccion} />}
+      {v.delivery && <VerMapa enlace={v.deliveryReferencia} />}
       {v.delivery && <Dato k="Contacto" valor={v.deliveryContacto} />}
       {v.salioAt && <Dato k="Salió del local" valor={`${fechaHora(v.salioAt)}, ${v.salioPor}`} />}
       {v.salioAt && celular && (

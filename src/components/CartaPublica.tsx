@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useGetCartaQuery } from '../services/api';
 import { agruparCarta, columnas } from '../utils/carta';
+import { cuantosSabores } from '../utils/sabores';
 import { Spinner } from './Modal';
 
 /** Carta de la página pública. Sale de la misma base que usa la caja, así los precios siempre coinciden. */
@@ -48,12 +49,18 @@ export function CartaPublica() {
       <ul className="grid md:grid-cols-2 gap-x-12 border-t border-slate-200 md:border-0">
         {actual.grupos.map((g) => {
           const unico = g.opciones.length === 1 && !g.opciones[0].tamano;
-          const sabores = g.opciones.find((o) => o.producto.sabores)?.producto.sabores;
+          const sabores = g.opciones.flatMap((o) => o.producto.sabores || []);
+          const varia = sabores.some((s) => s.opciones.some((o) => o.recargo));
           return (
             <li key={g.clave} className={`py-4 border-b border-slate-200 ${unico ? 'flex items-baseline justify-between gap-4' : ''}`}>
               <h3 className="font-extrabold text-slate-900 text-lg leading-tight">
                 {g.nombre}
-                {sabores && <span className="block text-sm font-medium text-slate-600 mt-0.5">Elige {sabores.cantidad} sabores</span>}
+                {sabores.length > 0 && (
+                  <span className="block text-sm font-medium text-slate-600 mt-0.5">
+                    Elige {cuantosSabores(...sabores)}
+                    {varia && '. Desde estos precios: se cobra el sabor más caro'}
+                  </span>
+                )}
               </h3>
               {unico ? (
                 <span className="font-bold text-slate-900 whitespace-nowrap">S/ {g.opciones[0].producto.precio.toFixed(2)}</span>

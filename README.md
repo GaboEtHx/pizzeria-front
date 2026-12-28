@@ -120,7 +120,8 @@ del proyecto en Railway (pestaña **Database** del servicio MySQL).
 
 ## Pizzas con sabores a elegir
 
-- En **Categorías y productos**, un producto puede pedir 2, 3 o 4 sabores de una lista (uno por línea; `Bolognesa +2` sube el precio). Se cobra el recargo más alto de los elegidos.
+- Pequeñas: 2 sabores. Medianas, grandes y extra grandes: hasta 4. Se cobra el precio del sabor más caro en ese tamaño.
+- En **Categorías y productos**, un producto puede tomar sabores y precios de la carta según su tamaño (así se actualiza solo) o de una lista propia (uno por línea; `Bolognesa +2` sube el precio).
 - En la carta de venta se ven con borde ámbar y el ícono de círculos cruzados. Al tocarlas se abre `components/ElegirSabores.tsx`; desde el pedido se pueden cambiar.
 - Los sabores salen en la boleta y en el ticket de cocina. El bot de Telegram los pregunta con botones.
 

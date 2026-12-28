@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import { MapPin } from 'lucide-react';
 import type { Venta } from '../types';
 import { saldoDe } from '../utils/formato';
 
@@ -95,6 +96,16 @@ export function EstadoPago({ venta }: { venta: Venta }) {
   const [texto, clase] =
     saldo <= 0 ? ['Pagado', 'bg-emerald-50 text-emerald-700'] : [venta.montoPagado ? `Falta ${saldo.toFixed(2)}` : 'Pendiente de pago', 'bg-amber-50 text-amber-800'];
   return <span className={`inline-block text-xs font-semibold px-2 py-0.5 rounded-md whitespace-nowrap ${clase}`}>{texto}</span>;
+}
+
+/** Abre el punto del mapa que mandó el cliente. Solo enlaces web: el texto viene de fuera. */
+export function VerMapa({ enlace }: { enlace?: string | null }) {
+  if (!enlace || !/^https?:\/\//i.test(enlace)) return null;
+  return (
+    <a href={enlace} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1.5 min-h-9 text-sm font-semibold text-blue-600">
+      <MapPin size={16} /> Ver en el mapa
+    </a>
+  );
 }
 
 export function Titulo({ children, detalle, acciones }: { children: ReactNode; detalle?: ReactNode; acciones?: ReactNode }) {

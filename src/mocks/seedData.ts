@@ -67,6 +67,7 @@ const PRODS_DEF: Array<[string, string, number]> = [
   ['Pasta Carbonara', 'Pastas', 24],
   ['Ginebra', 'Extra Grandes', 55],
   ['Italiana', 'Extra Grandes', 55],
+  ['Mitad por Mitad', 'Extra Grandes', 55],
   ['Agua', 'Bebidas', 2.5],
   ['Pepsi Pequeña', 'Bebidas', 2],
   ['Inca Kola Mediana', 'Bebidas', 4],
@@ -91,6 +92,7 @@ export const PRODUCTOS_SEED: Producto[] = PRODS_DEF.map(([nombre, catNombre, pre
   precio,
   categoryId: catId(catNombre),
   control: deducirControl(nombre, catNombre),
+  ...(nombre === 'Mitad por Mitad' && { sabores: { minimo: 2, cantidad: 2, opciones: ['Ginebra', 'Italiana', 'Pepperoni', 'BBQ Chicken'].map((n) => ({ nombre: n, recargo: 0 })) } }),
 }));
 
 function diasAtras(n: number) {

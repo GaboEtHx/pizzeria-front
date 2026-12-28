@@ -20,7 +20,12 @@ export interface Categoria {
 
 /** Pizza que se arma con varios sabores (mitad por mitad, cuarteta) */
 export interface SaboresAElegir {
+  /** El máximo */
   cantidad: number;
+  /** Desde cuántos se puede vender. Vacío = exactamente `cantidad` */
+  minimo?: number;
+  /** Con tamaño, el servidor llena sabores y precios desde la carta */
+  tamano?: string | null;
   opciones: { nombre: string; recargo: number }[];
 }
 
@@ -65,6 +70,7 @@ export interface Venta {
   /** Lo que se cobró por llevarlo; ya está sumado en `total` */
   costoDelivery?: number | null;
   deliveryDireccion?: string;
+  /** Enlace al mapa que mandó el cliente */
   deliveryReferencia?: string;
   deliveryContacto?: string;
   deliveryNombre?: string;
@@ -107,7 +113,7 @@ export interface CambiosVenta {
 
 /** Lo que se manda al cobrar. Precio, cajero y número los pone el servidor. */
 export type NuevaVenta = Pick<Venta, 'tipoComprobante' | 'metodoPago' | 'delivery' | 'total'> &
-  Partial<Pick<Venta, 'costoDelivery' | 'deliveryDireccion' | 'deliveryContacto' | 'clienteDocumento' | 'clienteNombre' | 'pagos'>> & {
+  Partial<Pick<Venta, 'costoDelivery' | 'deliveryDireccion' | 'deliveryReferencia' | 'deliveryContacto' | 'clienteDocumento' | 'clienteNombre' | 'pagos'>> & {
     mesa?: string;
     items: { productId: string; cantidad: number; sabores?: string[] }[];
   };

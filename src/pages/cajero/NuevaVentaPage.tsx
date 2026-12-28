@@ -19,7 +19,7 @@ import { VentaDetalle } from '../../components/VentaDetalle';
 import { Boton, BotonIcono, Opciones, Vacio, campo, etiqueta, tarjeta } from '../../components/ui';
 import { agruparCarta, columnas, normalizar, type GrupoCarta } from '../../utils/carta';
 import { ElegirSabores } from '../../components/ElegirSabores';
-import { claveItem, paraEnviar, porciones, precioCon } from '../../utils/sabores';
+import { cabenSabores, claveItem, cuantosSabores, paraEnviar, porciones, precioCon } from '../../utils/sabores';
 import { guardarBorrador, leerBorrador } from '../../utils/borrador';
 import { useBloquearScroll, useDosColumnas } from '../../utils/pantalla';
 import { mensajeError, nombreComprobante, nombreMetodo, redondear } from '../../utils/formato';
@@ -67,6 +67,7 @@ export default function NuevaVentaPage() {
   const [montos, setMontos] = useState<Record<string, string>>(borrador.montos || {}); // desglose del pago mixto
   const [ventaLista, setVentaLista] = useState<Venta | null>(null);
   const [esDelivery, setEsDelivery] = useState(borrador.esDelivery || false);
+  const [deliveryReferencia, setDeliveryReferencia] = useState(borrador.deliveryReferencia || ''); // enlace al mapa
   const [deliveryDireccion, setDeliveryDireccion] = useState(borrador.deliveryDireccion || '');
   const [deliveryContacto, setDeliveryContacto] = useState(borrador.deliveryContacto || '');
   const [costoTxt, setCostoTxt] = useState(borrador.costoDelivery || '');
@@ -96,13 +97,14 @@ export default function NuevaVentaPage() {
       montos,
       esDelivery,
       deliveryDireccion,
+      deliveryReferencia,
       deliveryContacto,
       costoDelivery: costoTxt,
       mesa,
       pedido,
       venta,
     });
-  }, [username, items, tipoComprobante, clienteDocumento, clienteNombre, metodoPago, montos, esDelivery, deliveryDireccion, deliveryContacto, costoTxt, mesa, pedido, venta]);
+  }, [username, items, tipoComprobante, clienteDocumento, clienteNombre, metodoPago, montos, esDelivery, deliveryDireccion, deliveryReferencia, deliveryContacto, costoTxt, mesa, pedido, venta]);
 
   // Un pedido guardado puede traer precios viejos: manda la carta de hoy
   useEffect(() => {
@@ -175,7 +177,7 @@ export default function NuevaVentaPage() {
   const configDe = (i: VentaItem) => carta?.find((p) => p.id === i.productId)?.sabores;
   const incompleto = items.find((i) => {
     const c = configDe(i);
-    return c && i.sabores?.length !== c.cantidad;
+    return c && !cabenSabores(i.sabores?.length || 0, c);
   });
 
   // La carta: agrupada por pizza y separada por categoría. Al buscar, se busca en toda la carta.
@@ -227,6 +229,7 @@ export default function NuevaVentaPage() {
     setMontos({});
     setTipoComprobante('boleta');
     setMesa('');
+    setDeliveryReferencia('');
     setPedido(null);
     setVenta(null);
   };
@@ -284,6 +287,7 @@ export default function NuevaVentaPage() {
         delivery: esDelivery,
         costoDelivery: esDelivery && costoTxt.trim() ? costoDelivery : undefined,
         deliveryDireccion: esDelivery ? deliveryDireccion : undefined,
+        deliveryReferencia: esDelivery ? deliveryReferencia || undefined : undefined,
         deliveryContacto: esDelivery ? deliveryContacto : undefined,
         clienteDocumento: clienteDocumento || undefined,
         clienteNombre: clienteNombre || undefined,
@@ -644,15 +648,15 @@ export default function NuevaVentaPage() {
 /** Una pizza con todos sus tamaños: cada toque agrega una unidad. */
 function TarjetaCarta({ grupo, enPedido, onAgregar }: { grupo: GrupoCarta; enPedido: Record<string, number>; onAgregar: (p: Producto) => void }) {
   const unico = grupo.opciones.length === 1;
-  const sabores = grupo.opciones.find((o) => o.producto.sabores)?.producto.sabores;
+  const sabores = grupo.opciones.flatMap((o) => o.producto.sabores || []);
   return (
-    <div className={`${tarjeta} p-3 ${sabores ? '!border-amber-400' : ''} ${unico ? 'flex items-center justify-between gap-3' : ''}`}>
+    <div className={`${tarjeta} p-3 ${sabores.length ? '!border-amber-400' : ''} ${unico ? 'flex items-center justify-between gap-3' : ''}`}>
       <p className={`font-bold text-slate-800 text-[15px] leading-tight ${unico ? '' : 'mb-2'}`}>
         {grupo.nombre}
         {unico && grupo.opciones[0].tamano && <span className="block text-xs font-medium text-slate-500 mt-0.5">{grupo.opciones[0].tamano}</span>}
-        {sabores && (
+        {sabores.length > 0 && (
           <span className="flex items-center gap-1 text-xs font-semibold text-amber-800 mt-1">
-            <Blend size={14} /> Elige {sabores.cantidad} sabores
+            <Blend size={14} /> Elige {cuantosSabores(...sabores)}
           </span>
         )}
       </p>

@@ -13,6 +13,7 @@ export interface Borrador {
   montos: Record<string, string>;
   esDelivery: boolean;
   deliveryDireccion: string;
+  deliveryReferencia?: string;
   deliveryContacto: string;
   costoDelivery: string;
   mesa: string;
@@ -54,6 +55,7 @@ export function cargarEnVenta(usuario: string | null | undefined, p: Pedido, d: 
     montos: Object.fromEntries((d.pagos || []).map((x) => [x.metodo, String(x.monto)])),
     esDelivery: !!d.delivery,
     deliveryDireccion: d.deliveryDireccion || '',
+    deliveryReferencia: d.deliveryReferencia || '',
     deliveryContacto: d.deliveryContacto || '',
     costoDelivery: d.costoDelivery == null ? '' : String(d.costoDelivery),
     mesa: p.mesa || '',
@@ -73,6 +75,7 @@ export function editarEnVenta(usuario: string | null | undefined, v: Venta) {
     montos: {},
     esDelivery: v.delivery,
     deliveryDireccion: v.deliveryDireccion || '',
+    deliveryReferencia: v.deliveryReferencia || '',
     deliveryContacto: v.deliveryContacto || '',
     costoDelivery: v.costoDelivery == null ? '' : String(v.costoDelivery),
     mesa: v.mesa || '',
