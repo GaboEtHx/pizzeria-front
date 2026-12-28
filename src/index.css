@@ -114,6 +114,12 @@
 }
 .sin-transicion *, .sin-transicion *::before, .sin-transicion *::after { transition: none !important; }
 
+/* Cambio de tema (public/tema.js): el tema nuevo se abre en círculo sobre el anterior */
+.tema-circulo::view-transition-old(root), .tema-circulo::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+.tema-fundido *, .tema-fundido *::before, .tema-fundido *::after { transition: background-color 0.45s, color 0.45s, border-color 0.45s, fill 0.45s, stroke 0.45s !important; }
+.giro-tema { animation: giro-tema 0.5s cubic-bezier(0.34, 1.5, 0.5, 1); }
+@keyframes giro-tema { from { transform: rotate(-90deg) scale(0.4); } }
+
 html {
   scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;

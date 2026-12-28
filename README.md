@@ -162,4 +162,5 @@ del proyecto en Railway (pestaña **Database** del servicio MySQL).
 - Los colores de ambos temas están en `src/index.css`. Las clases de siempre (`bg-white`, `text-slate-800`...) ya cambian solas; no hace falta escribir `dark:`.
 - Para una ventana encima de otra superficie usa `bg-elevado`; para resaltar una fila al pasar el mouse, `hover:bg-realce`; para una opción elegida, `bg-tinta text-sobre-tinta`.
 - Si agregas un tono nuevo de color, decláralo en `src/index.css` y en `tailwind.config.js`; si no, se verá igual en los dos temas.
+- Al cambiarlo, el tema nuevo se abre en círculo desde el botón (`animar` en `public/tema.js`). Con "reducir movimiento" o en navegadores antiguos, solo se funde.
 - `public/tema.js` aplica el tema antes de cargar la app para que no parpadee en blanco.

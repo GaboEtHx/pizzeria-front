@@ -6,8 +6,8 @@ import { BotonIcono } from './ui';
 export function BotonTema({ className }: { className?: string }) {
   const oscuro = useOscuro();
   return (
-    <BotonIcono label={oscuro ? 'Usar modo claro' : 'Usar modo oscuro'} onClick={alternarTema} className={className}>
-      {oscuro ? <Sun size={19} /> : <Moon size={19} />}
+    <BotonIcono label={oscuro ? 'Usar modo claro' : 'Usar modo oscuro'} onClick={(e) => alternarTema(e.currentTarget)} className={className}>
+      <span key={String(oscuro)} className="giro-tema">{oscuro ? <Sun size={19} /> : <Moon size={19} />}</span>
     </BotonIcono>
   );
 }
