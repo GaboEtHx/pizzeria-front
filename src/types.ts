@@ -40,6 +40,12 @@ export interface Producto {
   sabores?: SaboresAElegir | null;
 }
 
+/** Una pizza en la página web, con el precio de cada tamaño */
+export interface PizzaPublica {
+  nombre: string;
+  tamanos: { tamano: string; precio: number }[];
+}
+
 export interface VentaItem {
   productId: string;
   producto: string;

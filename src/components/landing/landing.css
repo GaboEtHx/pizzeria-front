@@ -1,0 +1,69 @@
+/* Página pública. Solo lo que Tailwind no cubre. */
+.pz-titulo {
+  font-family: 'Lilita One', 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: clamp(2.4rem, 8.5vw, 4.4rem);
+  line-height: 0.98;
+  color: rgb(var(--t-slate-900));
+  text-wrap: balance;
+}
+.pz-boton {
+  min-height: 3rem;
+  padding: 0 1.35rem;
+  border-radius: 0.6rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  transition: background-color 0.15s, scale 0.12s;
+}
+.pz-boton:active { scale: 0.95; }
+
+/* Palabras de la portada: se hunden al tocarlas */
+.pz-palabra { transition: rotate 0.25s, scale 0.25s cubic-bezier(0.34, 1.7, 0.5, 1); transform-origin: 0 60%; }
+.pz-palabra:active { scale: 0.94 !important; }
+
+/* El ícono salta al pasar o tocar */
+.pz-red svg { transition: scale 0.25s cubic-bezier(0.34, 1.7, 0.5, 1), rotate 0.25s; }
+.pz-red:hover svg, .pz-red:active svg { scale: 1.2; rotate: -8deg; }
+
+.pz-suelto { cursor: pointer; }
+.pz-suelto > span { transition: scale 0.25s cubic-bezier(0.34, 1.7, 0.5, 1); }
+.pz-pizza { transition: rotate 0.6s cubic-bezier(0.34, 1.3, 0.5, 1); }
+@media (hover: hover) {
+  .pz-palabra:hover { rotate: -1.5deg; scale: 1.03; }
+  .pz-suelto:hover > span { scale: 1.18; }
+  .pz-pizza:hover { rotate: 5deg; }
+}
+
+.pz-tajada { transition: transform 0.45s cubic-bezier(0.34, 1.6, 0.5, 1); }
+.pz-cae { animation: pz-cae 0.32s cubic-bezier(0.34, 1.7, 0.5, 1); }
+@keyframes pz-cae { from { transform: scale(1.35); } 55% { transform: scale(0.88); } }
+
+.pz-miga {
+  position: absolute;
+  width: var(--s);
+  height: var(--s);
+  border-radius: 35% 60% 45% 55%;
+  background: #d9923b;
+  animation: pz-miga 0.7s cubic-bezier(0.15, 0.7, 0.5, 1) both;
+}
+@keyframes pz-miga { to { transform: translate(var(--dx), var(--dy)) rotate(220deg); opacity: 0; } }
+
+.pz-capa { transition: transform 0.55s cubic-bezier(0.34, 1.3, 0.5, 1); }
+.pz-golpe { animation: pz-golpe 0.4s cubic-bezier(0.34, 1.7, 0.5, 1); }
+@keyframes pz-golpe { from { transform: scale(0.94); } }
+
+.pz-resorte { transition-timing-function: cubic-bezier(0.34, 1.45, 0.5, 1); }
+.pz-entra { animation: pz-entra 0.55s cubic-bezier(0.25, 1.25, 0.5, 1); }
+@keyframes pz-entra { from { transform: rotate(-130deg) scale(0.55); opacity: 0; } }
+.pz-precio { animation: pz-precio 0.28s cubic-bezier(0.34, 1.7, 0.5, 1); }
+@keyframes pz-precio { from { transform: translateY(-0.35em) scale(1.08); } }
+
+/* Lo que viene gratis: aparece de un salto */
+.pz-regalo { animation: pz-regalo 0.45s cubic-bezier(0.34, 1.7, 0.5, 1) backwards; }
+@keyframes pz-regalo { from { transform: translateY(30%) scale(0.3); opacity: 0; } }
+
+/* Señal de que la caja se arrastra. Se va con el primer giro */
+.pz-mano { animation: pz-mano 1.6s ease-in-out 4; }
+@keyframes pz-mano { 0%, 100% { translate: -14px 0; } 50% { translate: 14px 0; } }

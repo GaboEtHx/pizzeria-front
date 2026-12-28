@@ -1,297 +1,115 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Menu, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { BotonTema } from '../components/BotonTema';
-import { CartaPublica } from '../components/CartaPublica';
-import { HORARIO, useAbierto } from '../utils/horario';
+import { BotonIcono } from '../components/ui';
+import { Caja3D } from '../components/landing/Caja3D';
+import { Cualidades } from '../components/landing/Cualidades';
+import { MasPedidas } from '../components/landing/MasPedidas';
+import { Portada } from '../components/landing/Portada';
+import { Redes } from '../components/landing/Redes';
+import { Tamanos } from '../components/landing/Tamanos';
+import { Ubicacion } from '../components/landing/Ubicacion';
+import '../components/landing/landing.css';
 
 /**
- * Landing pública de Pizzería Gabriel (Nuevo Chimbote).
- * Contenido real tomado de la ficha de Google Maps y del material de marca
- * que pasó Gabriel. El login vive aparte, en /login — esta página es solo
- * presentación del negocio.
+ * Página pública de Pizzería Gabriel. Las secciones están en components/landing;
+ * los datos que se cambian a mano (diámetros, imágenes de la caja), en components/landing/datos.ts.
  */
 
-const NAV_LINKS = [
-  { href: '#nosotros', label: 'Nosotros' },
-  { href: '#menu', label: 'Menú' },
-  { href: '#contacto', label: 'Contacto' },
+const SECCIONES = [
+  { id: 'cualidades', label: 'Nuestra pizza' },
+  { id: 'pedidas', label: 'Las más pedidas' },
+  { id: 'tamanos', label: 'Tamaños' },
+  { id: 'caja', label: 'La caja' },
+  { id: 'ubicacion', label: 'Ubicación' },
 ];
-
-const FEATURES = [
-  { icon: '🍕', title: 'Masa casera original', desc: 'La misma receta de masa desde el 2005: crujiente, delgada y abundante.' },
-  { icon: '🍅', title: 'Salsa de tomates frescos', desc: 'Procesada a base de tomates frescos y naturales, sin atajos.' },
-  { icon: '👨‍🍳', title: 'Elaboración artesanal', desc: 'Ingredientes naturales, selectos y del día, preparados a mano.' },
-  { icon: '❤️', title: '17 años de pasión', desc: '"La pasión por lo que hacemos" — nuestro único secreto desde siempre.' },
-];
-
-const STATS = [
-  { value: '17 años', label: 'desde enero del 2005' },
-  { value: '86%', label: 'recomendado (7 opiniones)' },
-  { value: '$', label: 'precio accesible' },
-];
-
-const DIRECCION = 'Urb. Las Casuarinas II Etapa Mz Q Lt 12, Nuevo Chimbote, Perú, 02710';
-const MAPS_URL =
-  'https://www.google.com.pe/maps/place/pizzeria+gabriel/data=!4m2!3m1!1s0x91ab85b201fe6635:0x9e7e4648abe45448?sa=X&ved=1t:242&ictx=111';
-const MAPS_EMBED_URL = `https://maps.google.com/maps?q=${encodeURIComponent(DIRECCION)}&output=embed`;
 
 export default function LandingPage() {
-  const [menuOpen, setMenuOpen] = useState(false);
-  const abierto = useAbierto();
+  const [menu, setMenu] = useState(false);
+  const [actual, setActual] = useState('');
+  const avance = useRef<HTMLDivElement>(null);
+
+  // La franja de colores se llena según cuánto se ha recorrido, y el menú marca la sección
+  useEffect(() => {
+    let cuadro = 0;
+    const pintar = () => {
+      cuadro = 0;
+      const alto = document.documentElement.scrollHeight - innerHeight;
+      avance.current!.style.clipPath = `inset(0 ${100 - (alto > 0 ? scrollY / alto : 1) * 100}% 0 0)`;
+      const dentro = SECCIONES.filter((s) => document.getElementById(s.id)!.getBoundingClientRect().top < innerHeight * 0.45);
+      setActual(dentro[dentro.length - 1]?.id ?? '');
+    };
+    const pedir = () => { cuadro ||= requestAnimationFrame(pintar); };
+    pintar();
+    addEventListener('scroll', pedir, { passive: true });
+    addEventListener('resize', pedir);
+    return () => { cancelAnimationFrame(cuadro); removeEventListener('scroll', pedir); removeEventListener('resize', pedir); };
+  }, []);
+
+  useEffect(() => {
+    if (!menu) return;
+    const cerrar = (e: KeyboardEvent) => e.key === 'Escape' && setMenu(false);
+    addEventListener('keydown', cerrar);
+    return () => removeEventListener('keydown', cerrar);
+  }, [menu]);
 
   return (
     <div className="min-h-screen bg-white dark:bg-slate-50 text-slate-800">
-      {/* ── Navbar ───────────────────────────────────────────── */}
-      <header className="sticky top-0 z-50 bg-white/85 dark:bg-slate-50/85 backdrop-blur-md border-b border-slate-200/70">
-        <div className="h-1 w-full bg-gradient-to-r from-blue-600 via-amber-400 to-red-500" />
-        <nav className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <header className="sticky bajo:relative top-0 z-50 bg-white dark:bg-slate-50 border-b border-slate-200">
+        <div className="h-1 bg-slate-200">
+          <div ref={avance} className="h-full bg-gradient-to-r from-blue-600 via-amber-400 to-red-500" style={{ clipPath: 'inset(0 100% 0 0)' }} />
+        </div>
+        <nav aria-label="Principal" className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <a href="#top" className="flex items-center gap-2.5 shrink-0">
-            <img src="/brand/logo-circular.png" alt="Pizzería Gabriel" className="w-9 h-9 rounded-full object-cover shadow" />
-            <span className="font-black text-slate-800 tracking-tight">
-              Pizzería <span className="text-blue-600">Gabriel</span>
-            </span>
+            <img src="/brand/logo-g.png" alt="" className="w-11" />
+            <span className="font-titular text-xl text-slate-900">Pizzería Gabriel</span>
           </a>
-
-          <div className="hidden md:flex items-center gap-7">
-            {NAV_LINKS.map((l) => (
-              <a key={l.href} href={l.href} className="text-sm font-semibold text-slate-600 hover:text-blue-600 transition-colors">
-                {l.label}
+          <div className="hidden lg:flex items-center gap-1">
+            {SECCIONES.map((s) => (
+              <a key={s.id} href={`#${s.id}`} aria-current={actual === s.id ? 'true' : undefined} className={`px-3 py-2 rounded-lg text-sm font-semibold transition-colors ${actual === s.id ? 'text-blue-700 bg-blue-50' : 'text-slate-600 hover:text-blue-600'}`}>
+                {s.label}
               </a>
             ))}
           </div>
-
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 sm:gap-2">
             <BotonTema />
-            <Link
-              to="/login"
-              className="hidden sm:inline-flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold px-4 py-2 rounded-xl transition-all shadow-sm hover:shadow"
-            >
-              Ingresar <span>→</span>
+            <Link to="/login" className="hidden sm:inline-flex items-center min-h-11 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold px-4 rounded-lg transition-colors">
+              Ingresar
             </Link>
-            <button
-              onClick={() => setMenuOpen((v) => !v)}
-              className="md:hidden w-10 h-10 rounded-xl border border-slate-200 flex items-center justify-center text-slate-600"
-              aria-label="Abrir menú"
-            >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-              </svg>
-            </button>
+            <BotonIcono label={menu ? 'Cerrar menú' : 'Abrir menú'} aria-expanded={menu} onClick={() => setMenu(!menu)} className="lg:hidden">
+              {menu ? <X size={22} /> : <Menu size={22} />}
+            </BotonIcono>
           </div>
         </nav>
-
-        {menuOpen && (
-          <div className="md:hidden border-t border-slate-200 bg-white px-4 py-3 flex flex-col gap-1 fade-in">
-            {NAV_LINKS.map((l) => (
-              <a
-                key={l.href}
-                href={l.href}
-                onClick={() => setMenuOpen(false)}
-                className="px-2 py-2.5 rounded-lg text-sm font-semibold text-slate-600 hover:bg-realce"
-              >
-                {l.label}
+        {menu && (
+          <div className="lg:hidden absolute inset-x-0 top-full bg-white dark:bg-slate-50 border-b border-slate-200 px-4 py-3 grid gap-1 fade-in">
+            {SECCIONES.map((s) => (
+              <a key={s.id} href={`#${s.id}`} onClick={() => setMenu(false)} className="min-h-12 px-3 flex items-center rounded-lg font-semibold text-slate-700 hover:bg-realce">
+                {s.label}
               </a>
             ))}
-            <Link
-              to="/login"
-              onClick={() => setMenuOpen(false)}
-              className="mt-1 text-center bg-blue-600 text-white text-sm font-bold px-4 py-2.5 rounded-xl"
-            >
-              Ingresar →
+            <Link to="/login" className="sm:hidden mt-1 min-h-12 flex items-center justify-center bg-blue-600 text-white font-bold rounded-lg">
+              Ingresar
             </Link>
           </div>
         )}
       </header>
 
-      {/* ── Hero ─────────────────────────────────────────────── */}
-      <section id="top" className="relative overflow-hidden scroll-mt-16">
-        <div className="absolute -top-24 -left-24 w-96 h-96 bg-blue-100/60 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute top-40 -right-24 w-96 h-96 bg-amber-100/60 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-24 left-1/3 w-96 h-96 bg-red-100/40 rounded-full blur-3xl pointer-events-none" />
+      <main>
+        <Portada />
+        <Cualidades />
+        <MasPedidas />
+        <Tamanos />
+        <Caja3D />
+        <Ubicacion />
+      </main>
 
-        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 pt-16 pb-20 lg:pt-24 lg:pb-28 grid lg:grid-cols-2 gap-12 items-center">
-          <div className="fade-in">
-            <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-blue-700 bg-blue-50 border border-blue-100 px-3 py-1.5 rounded-full mb-5">
-              <span className="w-1.5 h-1.5 rounded-full bg-blue-600" /> Desde el 2005 en Nuevo Chimbote
-            </span>
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight text-slate-900 leading-[1.05]">
-              Fresca, abundante y{' '}
-              <span className="bg-gradient-to-r from-blue-600 via-amber-500 to-red-600 dark:from-blue-400 dark:via-amber-400 dark:to-red-400 bg-clip-text text-transparent">
-                crujiente desde 2005
-              </span>
-            </h1>
-            <p className="mt-5 text-slate-500 text-base sm:text-lg leading-relaxed max-w-lg">
-              Desde los primeros días de enero del 2005, hemos sabido preservar la receta original y única de
-              nuestra masa casera: crujiente, delgada y abundante, acompañada de una salsa a base de tomates
-              frescos y naturales. Elaborada artesanalmente, con ingredientes selectos y del día.
-            </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <a
-                href="#menu"
-                className="inline-flex items-center gap-2 bg-tinta hover:bg-tinta-fuerte text-sobre-tinta font-bold px-6 py-3.5 rounded-xl transition-all shadow-sm hover:shadow"
-              >
-                Ver el menú 🍕
-              </a>
-              <a
-                href={MAPS_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 bg-white hover:bg-realce text-slate-700 font-bold px-6 py-3.5 rounded-xl border border-slate-200 transition-all"
-              >
-                📍 Cómo llegar
-              </a>
-            </div>
-
-            <div className="mt-10 flex flex-wrap gap-8">
-              {STATS.map((s) => (
-                <div key={s.label}>
-                  <div className="text-2xl font-black text-slate-900">{s.value}</div>
-                  <div className="text-xs font-medium text-slate-400">{s.label}</div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="relative fade-in">
-            <div className="aspect-square max-w-md mx-auto rounded-[2.5rem] bg-gradient-to-br from-blue-600 via-amber-400 to-red-500 p-2 shadow-2xl shadow-amber-900/20">
-              <div className="w-full h-full rounded-[2.2rem] bg-black flex items-center justify-center overflow-hidden">
-                <img src="/brand/logo-wordmark.png" alt="Pizzería Gabriel" className="w-4/5 object-contain" />
-              </div>
-            </div>
-            <div className="absolute -bottom-4 -left-4 bg-elevado rounded-2xl shadow-xl border border-slate-100 dark:border-slate-200 px-4 py-3 flex items-center gap-2.5">
-              <span className="text-2xl">⭐</span>
-              <div className="leading-tight">
-                <div className="text-sm font-black text-slate-800">86% recomendado</div>
-                <div className="text-[11px] text-slate-400 font-medium">7 opiniones en Google</div>
-              </div>
-            </div>
-            <div className="absolute -top-4 -right-4 bg-elevado rounded-2xl shadow-xl border border-slate-100 dark:border-slate-200 px-4 py-3 flex items-center gap-2.5">
-              <span className="text-2xl">🕒</span>
-              <div className="leading-tight">
-                <div className="text-sm font-black text-slate-800">{abierto ? 'Abierto ahora' : 'Cerrado por ahora'}</div>
-                <div className="text-[11px] text-slate-400 font-medium">{abierto ? 'Hasta las 11:00 p. m.' : 'Abrimos a las 5:00 p. m.'}</div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ── Nosotros ─────────────────────────────────────────── */}
-      <section id="nosotros" className="py-20 bg-slate-50 dark:bg-white scroll-mt-16">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6">
-          <div className="grid lg:grid-cols-2 gap-12 items-center mb-16">
-            <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-amber-600">Nosotros</span>
-              <h2 className="mt-2 text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">17 años contigo</h2>
-              <p className="mt-4 text-slate-500 leading-relaxed">
-                Desde los primeros días de enero del 2005, año en que Gabriel Pizza llegó a Nuevo Chimbote, hemos
-                sabido preservar, durante todo ese tiempo, la receta original y única de nuestra masa casera.
-              </p>
-              <p className="mt-3 text-slate-500 leading-relaxed">
-                Con su textura crujiente, delgada, abundante y acompañada a la vez de una salsa procesada a base de
-                tomates frescos y naturales, hacen de nuestra pizza una delicia que nos enorgullece compartir con
-                ustedes. Elaborada artesanalmente, pizza Gabriel se prepara empleando ingredientes naturales,
-                selectos y del día, apelando a nuestro único secreto: <em>"la pasión por lo que hacemos"</em>.
-              </p>
-            </div>
-            <img
-              src="/brand/historia-17-anios.png"
-              alt="Gabriel, 17 años contigo"
-              className="rounded-2xl shadow-xl border border-slate-200/60 w-full"
-            />
-          </div>
-
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {FEATURES.map((f) => (
-              <div
-                key={f.title}
-                className="bg-white dark:bg-elevado rounded-2xl border border-slate-200/80 p-6 hover:shadow-lg hover:-translate-y-0.5 transition-all"
-              >
-                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-50 to-amber-50 flex items-center justify-center text-2xl mb-4">
-                  {f.icon}
-                </div>
-                <h3 className="font-bold text-slate-800 mb-1.5">{f.title}</h3>
-                <p className="text-sm text-slate-500 leading-relaxed">{f.desc}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ── Menú (teaser) ────────────────────────────────────── */}
-      <section id="menu" className="py-20 scroll-mt-16">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6">
-          <div className="text-center max-w-xl mx-auto mb-14">
-            <span className="text-xs font-bold uppercase tracking-wider text-red-600">Nuestro menú</span>
-            <h2 className="mt-2 text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">Algo para cada antojo</h2>
-            <p className="mt-3 text-slate-500">Elige una categoría para ver los sabores, tamaños y precios.</p>
-          </div>
-
-          <CartaPublica />
-        </div>
-      </section>
-
-      {/* ── Contacto ─────────────────────────────────────────── */}
-      <section id="contacto" className="py-20 bg-slate-900 dark:border-t border-slate-200 text-white scroll-mt-16">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 grid lg:grid-cols-2 gap-12 items-center">
-          <div>
-            <span className="text-xs font-bold uppercase tracking-wider text-amber-400">Visítanos</span>
-            <h2 className="mt-2 text-3xl sm:text-4xl font-black tracking-tight">Te esperamos</h2>
-            <p className="mt-3 text-slate-400 max-w-md">86% de recomendación con 7 opiniones en Google Maps.</p>
-
-            <div className="mt-8 space-y-4">
-              <div className="flex items-start gap-3">
-                <span className="text-xl">📍</span>
-                <a href={MAPS_URL} target="_blank" rel="noopener noreferrer" className="text-slate-300 text-sm hover:text-white underline underline-offset-2">
-                  {DIRECCION}
-                </a>
-              </div>
-              <div className="flex items-start gap-3">
-                <span className="text-xl">🕒</span>
-                <span className="text-slate-300 text-sm">Todos los días, de {HORARIO}</span>
-              </div>
-              <div className="flex items-start gap-3">
-                <span className="text-xl">⭐</span>
-                <span className="text-slate-300 text-sm">86% recomendado por 7 opiniones</span>
-              </div>
-              <div className="flex items-start gap-3">
-                <span className="text-xl">💲</span>
-                <span className="text-slate-300 text-sm">Precio accesible ($)</span>
-              </div>
-            </div>
-
-            <a
-              href={MAPS_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-6 inline-flex items-center gap-2 bg-[#fff] text-[#0f172a] font-bold text-sm px-5 py-2.5 rounded-xl hover:bg-[#e2e8f0] transition-all"
-            >
-              Ver en Google Maps →
-            </a>
-          </div>
-
-          <div className="aspect-video rounded-2xl overflow-hidden border border-slate-700 shadow-xl">
-            <iframe
-              title="Ubicación Pizzería Gabriel"
-              src={MAPS_EMBED_URL}
-              className="w-full h-full border-0"
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* ── Footer ───────────────────────────────────────────── */}
-      <footer className="border-t border-slate-200 py-8">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <img src="/brand/logo-circular.png" alt="Pizzería Gabriel" className="w-7 h-7 rounded-full object-cover" />
-            <span className="text-sm font-bold text-slate-700">Pizzería Gabriel</span>
-          </div>
-          <span className="text-xs text-slate-400 font-medium">
-            © {new Date().getFullYear()} Pizzería Gabriel · Nuevo Chimbote
-          </span>
+      <footer className="py-8">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-4 text-sm text-slate-600 font-semibold">
+          <span className="flex items-center gap-2.5"><img src="/brand/logo-g.png" alt="" className="w-9" /> Pizzería Gabriel</span>
+          <span>Desde enero del 2005</span>
+          <Redes className="text-slate-700 border border-slate-300 hover:border-slate-500" />
         </div>
       </footer>
     </div>

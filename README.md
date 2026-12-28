@@ -47,6 +47,7 @@ src/
 ├── services/api.ts RTK Query: TODOS los endpoints del sistema
 ├── mocks/           datos y "servidor" simulado para desarrollo sin backend
 ├── components/      Layout (topbar/drawer), Modal, Toast, ProtectedRoute
+│   └── landing/     secciones de la página pública y sus datos (datos.ts)
 └── pages/
     ├── LoginPage.tsx
     ├── cajero/NuevaVentaPage.tsx   (carrito, cliente, pago, delivery; la usa también el mozo)
@@ -144,6 +145,15 @@ del proyecto en Railway (pestaña **Database** del servicio MySQL).
 - Las listas son tablas desde 768 px y tarjetas en pantallas menores.
 - El pedido sin cobrar se conserva en la pestaña (`src/utils/borrador.ts`) y se borra al cobrar o cerrar sesión.
 - Se puede instalar con "Agregar a pantalla de inicio" (`public/manifest.webmanifest`).
+
+## Página pública (landing)
+
+- Las secciones están en `components/landing/` y las arma `pages/LandingPage.tsx`. Los años de la pizzería se calculan solos: cada enero suma uno.
+- **Las más pedidas** sale de las ventas (`GET /carta/mas-vendidas`: 5 pizzas, últimos 90 días). Si aún no hay ventas, muestra algunas de la carta y cambia el título.
+- **Diámetros**: en `components/landing/datos.ts`, reemplaza cada `diametro: null` por los centímetros. Con los cuatro puestos, el dibujo queda a escala real.
+- **Caja 3D**: guarda las imágenes en `public/caja/` y escribe su ruta en `CAJA` del mismo archivo, con las medidas de la caja. Al poner la tapa desaparece el aviso "Diseño provisional".
+- Los ingredientes dibujados en cada pizza se eligen por el nombre del sabor en `components/landing/Pizza.tsx` (`POR_SABOR`).
+- Con "reducir movimiento" activado en el equipo, no hay parallax ni vuelos.
 
 ## Modo oscuro
 

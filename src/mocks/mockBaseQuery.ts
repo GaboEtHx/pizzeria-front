@@ -1,3 +1,4 @@
+import { masVendidas } from './mockMasVendidas';
 import type { BaseQueryFn } from '@reduxjs/toolkit/query';
 import type { TipoComprobante, VentaItem } from '../types';
 import { cobrosDe, fechaLima, horaLima, pagosDe, redondear, saldoDe } from '../utils/formato';
@@ -100,6 +101,7 @@ export const mockBaseQuery: BaseQueryFn<ApiArgs, unknown, { status: number; data
     }
 
     // Todo lo demás requiere "sesión" simulada
+    if (parts[0] === 'carta' && parts[1] === 'mas-vendidas') return { data: masVendidas(db.productos, db.ventas) };
     if (parts[0] === 'carta') return { data: { categorias: db.categorias, productos: db.productos.filter((p) => p.control !== 'bebida_promo') } };
 
     if (!session) return err(401, { detail: 'Sesión no válida o expirada' });

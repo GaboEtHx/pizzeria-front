@@ -10,6 +10,7 @@ import type {
   Jornada,
   JornadaDia,
   LoginResponse,
+  PizzaPublica,
   Producto,
   SistemaCfg,
   Usuario,
@@ -90,6 +91,8 @@ export const api = createApi({
       query: () => ({ url: 'carta' }),
       providesTags: ['Categorias', 'Productos'],
     }),
+    /** Pública: las 5 pizzas con más ventas, en orden */
+    getMasVendidas: builder.query<PizzaPublica[], void>({ query: () => ({ url: 'carta/mas-vendidas' }) }),
     getCategorias: builder.query<Categoria[], void>({
       query: () => ({ url: 'categorias' }),
       providesTags: ['Categorias'],
@@ -297,6 +300,7 @@ export const {
   useUpdateUsuarioMutation,
   useDeleteUsuarioMutation,
   useGetCartaQuery,
+  useGetMasVendidasQuery,
   useGetCategoriasQuery,
   useCreateCategoriaMutation,
   useUpdateCategoriaMutation,

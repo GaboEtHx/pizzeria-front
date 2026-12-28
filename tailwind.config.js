@@ -17,6 +17,8 @@ export default {
         pc: { raw: '(min-width: 1280px)' },
       },
       fontFamily: {
+        // Títulos de la página pública
+        titular: ['"Lilita One"', '"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
         sans: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', '-apple-system', 'sans-serif'],
       },
       // Solo los tonos que cambian en modo oscuro; el resto sigue siendo el de Tailwind
