@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { TAMANOS, vibrar } from './datos';
+import { TAMANOS, escalaDe, vibrar } from './datos';
 import { Escena, Sueltos, type Suelto } from './Parallax';
 import { Pizza, llenar } from './Pizza';
 
@@ -39,16 +39,10 @@ function Regalo() {
   );
 }
 
-/** Proporción solo ilustrativa mientras falten medidas. */
-const PROVISIONAL = [0.58, 0.72, 0.86, 1];
-
 export function Tamanos() {
   const [i, setI] = useState(2);
-  const completas = TAMANOS.every((t) => t.diametro);
-  const mayor = Math.max(...TAMANOS.map((t) => t.diametro ?? 0));
-  const escala = (k: number) => (completas ? TAMANOS[k].diametro! / mayor : PROVISIONAL[k] ?? 1);
   const t = TAMANOS[i];
-  const e = escala(i);
+  const e = escalaDe(t);
 
   return (
     <Escena id="tamanos" aria-labelledby="t-tamanos" className="py-16 lg:py-24 bg-slate-50 dark:bg-white scroll-mt-16">
@@ -79,7 +73,7 @@ export function Tamanos() {
         <figure className="w-full max-w-md mx-auto">
           <div className="relative aspect-square">
             {TAMANOS.map((x, k) => (
-              <span key={x.nombre} aria-hidden="true" className={`absolute inset-x-0 bottom-0 mx-auto rounded-full border-2 border-dashed transition-colors ${k === i ? 'border-blue-600' : 'border-slate-300'}`} style={{ width: `${escala(k) * 100}%`, height: `${escala(k) * 100}%` }} />
+              <span key={x.nombre} aria-hidden="true" className={`absolute inset-x-0 bottom-0 mx-auto rounded-full border-2 border-dashed transition-colors ${k === i ? 'border-blue-600' : 'border-slate-300'}`} style={{ width: `${escalaDe(x) * 100}%`, height: `${escalaDe(x) * 100}%` }} />
             ))}
             <div className="absolute inset-0 origin-bottom transition-[scale] duration-500 pz-resorte" style={{ scale: `${e}` }}>
               {/* El borde de la pizza toca el círculo: el dibujo ocupa 200 de 240 */}

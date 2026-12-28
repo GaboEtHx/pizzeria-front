@@ -4,12 +4,13 @@
  */
 import { fechaLima } from '../../utils/formato';
 
-/** Diámetro real de cada pizza, en centímetros. `regalo` dibuja al lado el pan al ajo y la gaseosa. Con `null` se ve "— cm". Ejemplo: diametro: 30 */
-export const TAMANOS: { nombre: string; diametro: number | null; detalle: string; regalo?: boolean }[] = [
+/** Diámetro real de cada pizza, en centímetros. `regalo` dibuja al lado el pan al ajo y la gaseosa.
+ * `dibujo`: centímetros con los que se dibuja, si debe verse distinta de su medida. Con `null` se ve "— cm". Ejemplo: diametro: 30 */
+export const TAMANOS: { nombre: string; diametro: number | null; detalle: string; regalo?: boolean; dibujo?: number }[] = [
   { nombre: 'Pequeña', diametro: 30, detalle: 'Se puede pedir mitad y mitad' },
   { nombre: 'Mediana', diametro: 37, detalle: 'Combina hasta 4 sabores' },
   { nombre: 'Grande', diametro: 45, detalle: 'Combina hasta 4 sabores' },
-  { nombre: 'Extra grande', diametro: 45, detalle: 'Con pan al ajo y gaseosa de litro y medio, totalmente gratis', regalo: true },
+  { nombre: 'Extra grande', diametro: 45, detalle: 'Con pan al ajo y gaseosa de litro y medio, totalmente gratis', regalo: true, dibujo: 49 },
 ];
 
 /**
@@ -31,6 +32,10 @@ export const CAJA = {
   fondo: 47,
   alto: 4.5,
 };
+
+const MAYOR = Math.max(...TAMANOS.map((t) => t.dibujo ?? t.diametro ?? 0));
+/** De 0 a 1: cuánto ocupa el dibujo de cada tamaño. Sin medida, algo intermedio. */
+export const escalaDe = (t: (typeof TAMANOS)[number]) => (t.diametro ? (t.dibujo ?? t.diametro) / MAYOR : 0.85);
 
 export const DIRECCION = 'Urb. Las Casuarinas II Etapa Mz Q Lt 12, Nuevo Chimbote';
 export const MAPS_URL = 'https://maps.app.goo.gl/dZyGDxqxKv4AG5hM9';

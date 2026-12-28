@@ -27,9 +27,29 @@ const punto = (g: number, r: number) => `${(r * Math.cos((g * Math.PI) / 180)).t
 const CUNA = `M0 0L${punto(DESDE, 150)}L${punto(HASTA, 150)}Z`;
 const BORDE = 'M0-98C28-100 58-86 76-62S101-22 98 4S84 60 60 78S18 100-6 98S-62 82-80 58S-100 16-98-10S-82-62-58-80S-24-97 0-98Z';
 
+function Encima({ puesto, x, y, giro, escala }: { puesto: Puesto } & ReturnType<typeof lugar>) {
+  return (
+    <g transform={`translate(${x} ${y}) rotate(${giro}) scale(${escala})`}>
+      <g className={puesto.cae ? 'pz-cae' : undefined}>
+        <g transform="translate(-50 -50)">
+          <ellipse cx="53" cy="56" rx="42" ry="40" fill="#92400e" opacity=".28" />
+          <Arte tipo={puesto.tipo} />
+        </g>
+      </g>
+    </g>
+  );
+}
+
+/** Sitios de la tajada suelta, para que ningún ingrediente salga cortado. */
+const EN_TAJADA = [
+  { x: -13, y: -66, giro: 15, escala: 0.25 },
+  { x: 13, y: -60, giro: -20, escala: 0.25 },
+  { x: -1, y: -38, giro: 40, escala: 0.24 },
+];
+
 /** Pizza vista desde arriba. Sin clases ni fuentes, para poder usarla también como textura de la caja 3D. */
-export const Pizza = forwardRef<SVGSVGElement, { puestos: (Puesto | undefined)[]; tajadaFuera?: boolean; className?: string }>(function Pizza(
-  { puestos, tajadaFuera = false, className },
+export const Pizza = forwardRef<SVGSVGElement, { puestos: (Puesto | undefined)[]; tajadaFuera?: boolean; soloTajada?: boolean; className?: string }>(function Pizza(
+  { puestos, tajadaFuera = false, soloTajada = false, className },
   ref,
 ) {
   const id = useId().replace(/:/g, '');
@@ -51,20 +71,7 @@ export const Pizza = forwardRef<SVGSVGElement, { puestos: (Puesto | undefined)[]
           <ellipse key={i} rx={9 + (i % 4) * 3} ry={6 + (i % 3) * 2} transform={`rotate(${i * 41}) translate(${18 + ((i * 17) % 46)} 0) rotate(${i * 30})`} />
         ))}
       </g>
-      {puestos.map((p, i) => {
-        if (!p) return null;
-        const l = lugar(i);
-        return (
-          <g key={`${i}-${p.id}`} transform={`translate(${l.x} ${l.y}) rotate(${l.giro}) scale(${l.escala})`}>
-            <g className={p.cae ? 'pz-cae' : undefined}>
-              <g transform="translate(-50 -50)">
-                <ellipse cx="53" cy="56" rx="42" ry="40" fill="#92400e" opacity=".28" />
-                <Arte tipo={p.tipo} />
-              </g>
-            </g>
-          </g>
-        );
-      })}
+      {!soloTajada && puestos.map((p, i) => p && <Encima key={`${i}-${p.id}`} puesto={p} {...lugar(i)} />)}
       <g stroke="#92400e" strokeWidth="1.1" opacity=".5">
         {[0, 1, 2, 3].map((i) => (
           <path key={i} d={`M${punto(DESDE + i * 45, 96)}L${punto(DESDE + 180 + i * 45, 96)}`} />
@@ -72,6 +79,18 @@ export const Pizza = forwardRef<SVGSVGElement, { puestos: (Puesto | undefined)[]
       </g>
     </>
   );
+  // Una sola tajada, con la punta hacia abajo
+  if (soloTajada) {
+    return (
+      <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="-60 -109 120 120" className={className} aria-hidden="true">
+        <defs><clipPath id={`${id}t`}><path d={CUNA} /></clipPath></defs>
+        <g transform={`rotate(${-90 - (DESDE + HASTA) / 2})`}>
+          <g clipPath={`url(#${id}t)`}>{entera}</g>
+        </g>
+        {EN_TAJADA.map((l, i) => puestos[i] && <Encima key={i} puesto={puestos[i]!} {...l} />)}
+      </svg>
+    );
+  }
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="-120 -120 240 240" className={className} aria-hidden="true" style={{ overflow: 'visible' }}>
       <defs>

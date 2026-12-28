@@ -57,8 +57,6 @@
 .pz-resorte { transition-timing-function: cubic-bezier(0.34, 1.45, 0.5, 1); }
 .pz-entra { animation: pz-entra 0.55s cubic-bezier(0.25, 1.25, 0.5, 1); }
 @keyframes pz-entra { from { transform: rotate(-130deg) scale(0.55); opacity: 0; } }
-.pz-precio { animation: pz-precio 0.28s cubic-bezier(0.34, 1.7, 0.5, 1); }
-@keyframes pz-precio { from { transform: translateY(-0.35em) scale(1.08); } }
 
 /* Lo que viene gratis: aparece de un salto */
 .pz-regalo { animation: pz-regalo 0.45s cubic-bezier(0.34, 1.7, 0.5, 1) backwards; }

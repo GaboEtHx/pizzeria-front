@@ -3,7 +3,7 @@ import { useGetCartaQuery, useGetMasVendidasQuery } from '../../services/api';
 import type { PizzaPublica } from '../../types';
 import { agruparCarta } from '../../utils/carta';
 import { Spinner } from '../Modal';
-import { TAMANOS, vibrar } from './datos';
+import { TAMANOS, escalaDe, vibrar } from './datos';
 import { Escena, Sueltos, type Suelto } from './Parallax';
 import { Pizza, ingredientesDe, llenar } from './Pizza';
 
@@ -14,11 +14,8 @@ const SUELTOS: Suelto[] = [
   { tipo: 'aceituna', x: 96, y: 80, t: 5, prof: 0.36, grande: true },
 ];
 
-/** A escala según los diámetros reales. La personal no tiene medida: su tamaño es ilustrativo. */
-const MAYOR = Math.max(...TAMANOS.map((t) => t.diametro ?? 0));
-const ESCALA: Record<string, number> = { Personal: 0.5, ...Object.fromEntries(TAMANOS.map((t) => [t.nombre, t.diametro ? t.diametro / MAYOR : 0.9])) };
-
-const soles = (n: number) => `S/ ${n.toFixed(2)}`;
+/** La personal es una tajada de la grande, un poco ampliada para que se aprecie. */
+const ESCALA: Record<string, number> = { Personal: 0.78, ...Object.fromEntries(TAMANOS.map((t) => [t.nombre, escalaDe(t)])) };
 
 export function MasPedidas() {
   const top = useGetMasVendidasQuery();
@@ -37,6 +34,7 @@ export function MasPedidas() {
   const [tamano, setTamano] = useState('Grande');
   const pizza = pizzas[Math.min(i, pizzas.length - 1)];
   const elegido = pizza?.tamanos.find((t) => t.tamano === tamano) ?? pizza?.tamanos[pizza.tamanos.length - 1];
+  const esTajada = elegido?.tamano === 'Personal';
   const cargando = top.isLoading || (!hayTop && (carta.isLoading || carta.isUninitialized));
 
   return (
@@ -61,8 +59,8 @@ export function MasPedidas() {
               <div className="mt-6 lg:mt-0 lg:col-start-2 lg:row-start-1 lg:row-span-2">
                 <div className="aspect-square w-full max-w-[19rem] sm:max-w-md mx-auto grid place-items-center">
                   <div className="w-full transition-[scale] duration-500 pz-resorte" style={{ scale: `${ESCALA[elegido.tamano] ?? 0.9}` }}>
-                    <div key={pizza.nombre} className="pz-entra">
-                      <Pizza puestos={llenar(ingredientesDe(pizza.nombre))} className="w-full block" />
+                    <div key={`${pizza.nombre}${esTajada}`} className="pz-entra">
+                      <Pizza soloTajada={esTajada} puestos={llenar(ingredientesDe(pizza.nombre))} className="w-full block" />
                     </div>
                   </div>
                 </div>
@@ -79,9 +77,8 @@ export function MasPedidas() {
                     </button>
                   ))}
                 </div>
-                <p aria-live="polite" className="mt-4 text-center text-slate-600 font-semibold">
+                <p aria-live="polite" className="mt-4 text-center text-lg text-slate-600 font-semibold">
                   {pizza.nombre} {elegido.tamano.toLowerCase()}
-                  <span key={`${pizza.nombre}${elegido.tamano}`} className="pz-precio block font-titular text-5xl text-slate-900 mt-1">{soles(elegido.precio)}</span>
                 </p>
               </div>
 
@@ -92,9 +89,8 @@ export function MasPedidas() {
                     <li key={p.nombre} className="border-b-2 border-slate-300">
                       <button type="button" aria-pressed={activa} onClick={() => { vibrar(); setI(k); }} className="group w-full min-h-16 py-3 flex items-baseline gap-4 text-left">
                         {hayTop && <span className={`font-titular text-2xl w-7 shrink-0 ${activa ? 'text-red-600' : 'text-slate-400'}`}>{k + 1}</span>}
-                        <span className="flex-1 min-w-0 sm:flex sm:items-baseline sm:justify-between sm:gap-4">
+                        <span className="flex-1 min-w-0">
                           <span className={`block font-titular leading-none text-[clamp(1.9rem,8vw,2.7rem)] transition-[color,translate] duration-200 ${activa ? 'text-red-600 translate-x-1' : 'text-slate-800 group-hover:translate-x-1'}`}>{p.nombre}</span>
-                          <span className="block mt-1 shrink-0 text-sm font-semibold text-slate-500">desde {soles(Math.min(...p.tamanos.map((t) => t.precio)))}</span>
                         </span>
                       </button>
                     </li>
