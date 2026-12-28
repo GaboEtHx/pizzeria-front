@@ -39,6 +39,9 @@ export const escalaDe = (t: (typeof TAMANOS)[number]) => (t.diametro ? (t.dibujo
 
 export const DIRECCION = 'Urb. Las Casuarinas II Etapa Mz Q Lt 12, Nuevo Chimbote';
 export const MAPS_URL = 'https://maps.app.goo.gl/dZyGDxqxKv4AG5hM9';
+/** Solo para WhatsApp. El otro número es solo para llamadas. */
+export const WHATSAPP = { visible: '925 023 782', url: `https://wa.me/51925023782?text=${encodeURIComponent('Hola, Pizzería Gabriel. Quisiera hacer un pedido.')}` };
+export const LLAMADAS = { visible: '944 876 608', url: 'tel:+51944876608' };
 export const FACEBOOK_URL = 'https://www.facebook.com/pizzeriagabriel';
 export const INSTAGRAM_URL = 'https://www.instagram.com/pizzeriagabriel.oficial/';
 /** El mismo punto del enlace de arriba. Va por coordenadas porque con la ficha del local Google muestra las opiniones. */

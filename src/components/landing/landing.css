@@ -8,7 +8,7 @@
 }
 .pz-boton {
   min-height: 3rem;
-  padding: 0 1.35rem;
+  padding: 0 clamp(1rem, 4vw, 1.35rem);
   border-radius: 0.6rem;
   font-weight: 700;
   display: inline-flex;

@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react';
 import { Check, Clock, Copy, MapPin } from 'lucide-react';
 import { APERTURA, HORARIO, useAbierto } from '../../utils/horario';
 import { horaLima } from '../../utils/formato';
+import { BotonLlamar, BotonWhatsApp } from './Contacto';
 import { Redes } from './Redes';
-import { DIRECCION, MAPS_EMBED_URL, MAPS_URL, vibrar } from './datos';
+import { DIRECCION, MAPS_EMBED_URL, MAPS_URL, WHATSAPP, vibrar } from './datos';
 import { Escena, Sueltos, type Suelto } from './Parallax';
 
 const SUELTOS: Suelto[] = [
@@ -56,6 +57,11 @@ export function Ubicacion() {
               {copiada ? <Check size={19} className="text-[#4ade80]" /> : <Copy size={19} />}
               <span aria-live="polite">{copiada === null ? 'Copiar dirección' : copiada ? 'Dirección copiada' : 'No se pudo copiar'}</span>
             </button>
+          </div>
+          <p className="mt-8 mb-3 font-bold text-[#fff]">Haz tu pedido</p>
+          <div className="flex flex-wrap gap-3">
+            <BotonWhatsApp texto={`WhatsApp ${WHATSAPP.visible}`} />
+            <BotonLlamar className="border border-[#64748b] hover:bg-[#ffffff14] text-[#fff]" />
           </div>
           <p className="mt-8 mb-3 font-bold text-[#fff]">Síguenos</p>
           <Redes texto className="border border-[#64748b] hover:bg-[#ffffff14] text-[#fff]" />

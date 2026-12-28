@@ -3,6 +3,7 @@ import { MapPin } from 'lucide-react';
 import { useAbierto } from '../../utils/horario';
 import { MAPS_URL, aniosAbierta, sinMovimiento, vibrar } from './datos';
 import { Ingrediente, nombreDe, type Tipo } from './ingredientes';
+import { BotonWhatsApp } from './Contacto';
 import { Escena, Sueltos, type Suelto } from './Parallax';
 import { PUESTOS, Pizza, lugar, type Puesto } from './Pizza';
 
@@ -10,7 +11,7 @@ const SUELTOS: Suelto[] = [
   { tipo: 'tomate', x: 83, y: 4, t: 6.5, prof: 0.34, giro: 12 },
   { tipo: 'albahaca', x: 46, y: 7, t: 5, prof: -0.18, giro: -20, grande: true },
   { tipo: 'champinon', x: 85, y: 56, t: 6.5, prof: 0.3, giro: 18 },
-  { tipo: 'pimiento', x: 42, y: 76, t: 6, prof: 0.42, giro: 30, grande: true },
+  { tipo: 'pimiento', x: 49, y: 60, t: 6, prof: 0.3, giro: 30, grande: true },
   { tipo: 'aceituna', x: 49, y: 90, t: 4.5, prof: 0.3, grande: true },
   { tipo: 'aceituna', x: 3, y: 89, t: 4.5, prof: 0.3, chica: true },
   { tipo: 'pimiento', x: 2, y: 62, t: 5.5, prof: 0.2, giro: 30, chica: true },
@@ -119,6 +120,7 @@ export function Portada() {
               Masa casera, salsa de tomates frescos y la misma receta desde enero del 2005. {aniosAbierta()} años en Nuevo Chimbote.
             </p>
             <div className="mt-6 flex flex-wrap items-center gap-3">
+              <BotonWhatsApp texto="Pedir por WhatsApp" />
               <a href={MAPS_URL} target="_blank" rel="noopener noreferrer" className="pz-boton bg-blue-600 hover:bg-blue-700 text-white">
                 <MapPin size={19} /> Cómo llegar
               </a>

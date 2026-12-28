@@ -152,6 +152,7 @@ del proyecto en Railway (pestaña **Database** del servicio MySQL).
 - **Las más pedidas** sale de las ventas (`GET /carta/mas-vendidas`: 5 pizzas, últimos 90 días). Si aún no hay ventas, muestra algunas de la carta y cambia el título.
 - **Diámetros**: en `components/landing/datos.ts`, reemplaza cada `diametro: null` por los centímetros. Con los cuatro puestos, el dibujo queda a escala real.
 - **Caja 3D**: guarda las imágenes en `public/caja/` y escribe su ruta en `CAJA` del mismo archivo, con las medidas de la caja. Al poner la tapa desaparece el aviso "Diseño provisional".
+- **Contacto**: los números de WhatsApp y de llamadas, el mensaje que se abre escrito y las redes están en `datos.ts`.
 - Los ingredientes dibujados en cada pizza se eligen por el nombre del sabor en `components/landing/Pizza.tsx` (`POR_SABOR`).
 - Con "reducir movimiento" activado en el equipo, no hay parallax ni vuelos.
 

@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { BotonTema } from '../components/BotonTema';
 import { BotonIcono } from '../components/ui';
 import { Caja3D } from '../components/landing/Caja3D';
+import { WhatsAppFlotante } from '../components/landing/Contacto';
 import { Cualidades } from '../components/landing/Cualidades';
 import { MasPedidas } from '../components/landing/MasPedidas';
 import { Portada } from '../components/landing/Portada';
@@ -104,6 +105,8 @@ export default function LandingPage() {
         <Caja3D />
         <Ubicacion />
       </main>
+
+      <WhatsAppFlotante />
 
       <footer className="py-8">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-4 text-sm text-slate-600 font-semibold">
