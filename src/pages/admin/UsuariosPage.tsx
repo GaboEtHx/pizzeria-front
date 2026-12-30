@@ -7,19 +7,19 @@ import {
   useGetUsuariosQuery,
   useUpdateUsuarioMutation,
 } from '../../services/api';
-import { Pencil, Plus, Trash2, Unlink } from 'lucide-react';
-import { Boton, BotonIcono, Titulo, campo, etiqueta, tarjeta } from '../../components/ui';
-import { useCabeTabla } from '../../utils/pantalla';
-import { Modal, Spinner } from '../../components/Modal';
+import { Crown, HandPlatter, Pencil, Plus, Send, ShieldCheck, Store, Unlink, UserX, type LucideIcon } from 'lucide-react';
+import { Boton, BotonIcono, Cargando, Titulo, TituloVentana, campo, etiqueta, tarjeta } from '../../components/ui';
+import { Modal } from '../../components/Modal';
+import { useConfirmar } from '../../components/Confirmar';
 import { mensajeError } from '../../utils/formato';
 import { useToast } from '../../components/Toast';
 import type { Rol, Usuario } from '../../types';
 
-const ROL_BADGE: Record<Rol, { bg: string; label: string }> = {
-  admin: { bg: 'bg-red-50 text-red-700 border-red-200', label: 'Administrador' },
-  jefe: { bg: 'bg-amber-50 text-amber-700 border-amber-200', label: 'Jefe' },
-  cajero: { bg: 'bg-blue-50 text-blue-700 border-blue-200', label: 'Cajero' },
-  mozo: { bg: 'bg-emerald-50 text-emerald-700 border-slate-200', label: 'Mozo' },
+const ROLES: Record<Rol, { label: string; hace: string; icono: LucideIcon; clase: string }> = {
+  mozo: { label: 'Mozo', hace: 'Toma pedidos y los manda a caja', icono: HandPlatter, clase: 'bg-albahaca text-white' },
+  cajero: { label: 'Cajero', hace: 'Vende, cobra y acepta pedidos', icono: Store, clase: 'bg-marca text-white' },
+  jefe: { label: 'Jefe', hace: 'Ve los números y cierra la caja', icono: Crown, clase: 'bg-sol text-sobre-sol' },
+  admin: { label: 'Administrador', hace: 'Maneja la carta, los usuarios y los ajustes', icono: ShieldCheck, clase: 'bg-red-600 text-white' },
 };
 
 const CLAVE_MIN = 10;
@@ -32,6 +32,7 @@ export default function UsuariosPage() {
   const { data: conectados = [] } = useGetConexionesQuery();
   const [desvincular, { isLoading: quitando }] = useDesvincularMutation();
   const toast = useToast();
+  const confirmar = useConfirmar();
 
   const [modal, setModal] = useState<{ editing?: Usuario } | null>(null);
   const [nombre, setNombre] = useState('');
@@ -39,7 +40,6 @@ export default function UsuariosPage() {
   const [password, setPassword] = useState('');
   const [rol, setRol] = useState<Rol>('cajero');
   const [activo, setActivo] = useState(true);
-  const cabeTabla = useCabeTabla();
 
   const openNuevo = () => {
     setNombre('');
@@ -78,7 +78,7 @@ export default function UsuariosPage() {
   };
 
   const eliminar = async (u: Usuario) => {
-    if (!confirm(`¿Desactivar a "${u.nombre}"? No podrá entrar al sistema.`)) return;
+    if (!(await confirmar(`¿Desactivar a "${u.nombre}"? No podrá entrar al sistema.`, { si: 'Desactivar', peligro: true }))) return;
     try {
       await deleteUsuario(u.id).unwrap();
       toast(`Usuario "${u.nombre}" desactivado`);
@@ -87,17 +87,8 @@ export default function UsuariosPage() {
     }
   };
 
-  if (isLoading) return <Spinner label="Cargando usuarios..." />;
+  if (isLoading) return <Cargando label="Cargando usuarios..." />;
 
-  const rolDe = (u: Usuario) => (
-    <span className={`inline-block text-xs font-semibold px-2 py-0.5 rounded-md border ${ROL_BADGE[u.rol].bg}`}>{ROL_BADGE[u.rol].label}</span>
-  );
-  const estadoDe = (u: Usuario) => (
-    <span className={`inline-flex items-center gap-1.5 text-[13px] font-semibold ${u.activo ? 'text-emerald-700' : 'text-slate-500'}`}>
-      <span className={`w-2 h-2 rounded-full ${u.activo ? 'bg-emerald-500' : 'bg-slate-400'}`} />
-      {u.activo ? 'Activo' : 'Inactivo'}
-    </span>
-  );
   const cambiarBot = async (u: Usuario) => {
     const botPedidos = !u.botPedidos;
     try {
@@ -111,7 +102,7 @@ export default function UsuariosPage() {
     const pregunta = u
       ? `¿Desvincular el Telegram de ${u.nombre}? El bot dejará de aceptarle pedidos hasta que lo conecte otra vez.`
       : `¿Desvincular los ${conectados.length} Telegram conectados? Cada persona tendrá que conectar el suyo otra vez.`;
-    if (!confirm(pregunta)) return;
+    if (!(await confirmar(pregunta, { si: 'Desvincular', peligro: true }))) return;
     try {
       await desvincular(u?.id).unwrap();
       toast(u ? `Telegram de ${u.nombre} desvinculado` : 'Todos los Telegram quedaron desvinculados');
@@ -120,39 +111,21 @@ export default function UsuariosPage() {
     }
   };
   const botDe = (u: Usuario) => (
-    <div className="flex flex-wrap items-center gap-x-3">
-      {permisoBot(u)}
+    <div className="mt-3 pt-2 border-t border-slate-200 flex flex-wrap items-center gap-x-3 min-h-[3.25rem]">
+      <Send size={17} className="text-slate-600 shrink-0" />
+      {u.rol === 'admin' || u.rol === 'jefe' ? (
+        <span className="text-sm text-slate-700 flex-1">Siempre puede pasar pedidos por Telegram</span>
+      ) : (
+        <label className={`flex-1 flex items-center justify-between gap-3 min-h-11 text-sm font-semibold ${u.activo ? 'text-slate-800 cursor-pointer' : 'text-slate-500'}`}>
+          Pasa pedidos por Telegram
+          <input type="checkbox" role="switch" className="interruptor" checked={!!u.botPedidos} disabled={!u.activo || guardando} onChange={() => cambiarBot(u)} aria-label={`${u.nombre} puede pasar pedidos por Telegram`} />
+        </label>
+      )}
       {conectados.includes(u.id) && (
-        <button onClick={() => quitarTelegram(u)} disabled={quitando} aria-label={`Desvincular el Telegram de ${u.nombre}`} className="min-h-11 inline-flex items-center gap-1.5 text-[13px] font-semibold text-red-600">
+        <button onClick={() => quitarTelegram(u)} disabled={quitando} aria-label={`Desvincular el Telegram de ${u.nombre}`} className="min-h-11 inline-flex items-center gap-1.5 text-sm font-bold text-red-600">
           <Unlink size={15} /> Desvincular
         </button>
       )}
-    </div>
-  );
-  const permisoBot = (u: Usuario) =>
-    u.rol === 'admin' || u.rol === 'jefe' ? (
-      <span className="text-[13px] text-slate-500">Siempre puede</span>
-    ) : (
-      <label className={`inline-flex items-center gap-2 min-h-11 text-[13px] font-semibold ${u.activo ? 'text-slate-700 cursor-pointer' : 'text-slate-400'}`}>
-        <input
-          type="checkbox"
-          className="w-5 h-5"
-          checked={!!u.botPedidos}
-          disabled={!u.activo || guardando}
-          onChange={() => cambiarBot(u)}
-          aria-label={`${u.nombre} puede pasar pedidos por Telegram`}
-        />
-        {u.botPedidos ? 'Autorizado' : 'No autorizado'}
-      </label>
-    );
-  const acciones = (u: Usuario) => (
-    <div className="flex shrink-0">
-      <BotonIcono label={`Editar a ${u.nombre}`} tono="azul" onClick={() => openEditar(u)}>
-        <Pencil size={18} />
-      </BotonIcono>
-      <BotonIcono label={`Desactivar a ${u.nombre}`} tono="rojo" disabled={!u.activo} onClick={() => eliminar(u)}>
-        <Trash2 size={18} />
-      </BotonIcono>
     </div>
   );
 
@@ -169,54 +142,40 @@ export default function UsuariosPage() {
         Usuarios
       </Titulo>
 
-      {cabeTabla ? (
-        <div className={`${tarjeta} overflow-x-auto`}>
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="bg-slate-50 border-b border-slate-200 text-left text-xs text-slate-600">
-                <th className="px-4 py-3 font-semibold">Nombre</th>
-                <th className="px-4 py-3 font-semibold">Usuario</th>
-                <th className="px-4 py-3 font-semibold">Rol</th>
-                <th className="px-4 py-3 font-semibold">Estado</th>
-                <th className="px-4 py-3 font-semibold">Pedidos por Telegram</th>
-                <th className="px-4 py-3 font-semibold">Acciones</th>
-              </tr>
-            </thead>
-            <tbody>
-              {usuarios.map((u) => (
-                <tr key={u.id} className="border-b border-slate-100 last:border-0 hover:bg-realce">
-                  <td className="px-4 py-2 font-semibold text-slate-800">{u.nombre}</td>
-                  <td className="px-4 py-2 text-slate-600">{u.username}</td>
-                  <td className="px-4 py-2">{rolDe(u)}</td>
-                  <td className="px-4 py-2">{estadoDe(u)}</td>
-                  <td className="px-4 py-1">{botDe(u)}</td>
-                  <td className="px-2 py-1">{acciones(u)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : (
-        <ul className={`${tarjeta} divide-y divide-slate-100`}>
-          {usuarios.map((u) => (
-            <li key={u.id} className="flex items-center gap-2 pl-4 pr-1 py-3">
-              <div className="flex-1 min-w-0">
-                <p className="font-bold text-slate-800 text-sm">{u.nombre}</p>
-                <p className="text-[13px] text-slate-500 mb-1.5 break-all">{u.username}</p>
-                <div className="flex items-center gap-3">
-                  {rolDe(u)}
-                  {estadoDe(u)}
+      <ul className="grid sm:grid-cols-2 pc:grid-cols-3 gap-3">
+        {usuarios.map((u) => {
+          const r = ROLES[u.rol];
+          return (
+            <li key={u.id} className={`${tarjeta} p-4 pb-2`}>
+              <div className="flex items-start gap-3">
+                <span aria-hidden="true" className={`w-12 h-12 rounded-full flex items-center justify-center shrink-0 ${u.activo ? r.clase : 'bg-slate-200 text-slate-500'}`}>
+                  <r.icono size={22} />
+                </span>
+                <div className="flex-1 min-w-0">
+                  <p className={`font-extrabold text-base leading-tight ${u.activo ? 'text-slate-900' : 'text-slate-500'}`}>{u.nombre}</p>
+                  <p className="text-sm text-slate-600 break-all">{u.username}</p>
+                  <p className="text-sm font-bold mt-1 flex items-center gap-2 text-slate-800">
+                    {r.label}
+                    <span className={`inline-flex items-center gap-1.5 ${u.activo ? 'text-albahaca-texto' : 'text-slate-500'}`}>
+                      <span className={`w-2 h-2 rounded-full ${u.activo ? 'bg-albahaca' : 'bg-slate-400'}`} />
+                      {u.activo ? 'Activo' : 'Inactivo'}
+                    </span>
+                  </p>
                 </div>
-                <div className="flex items-center gap-2 mt-1">
-                  <span className="text-[13px] text-slate-500">Pedidos por Telegram:</span>
-                  {botDe(u)}
+                <div className="flex shrink-0 -mr-2 -mt-1.5">
+                  <BotonIcono label={`Editar a ${u.nombre}`} tono="azul" onClick={() => openEditar(u)}>
+                    <Pencil size={18} />
+                  </BotonIcono>
+                  <BotonIcono label={`Desactivar a ${u.nombre}`} tono="rojo" disabled={!u.activo} onClick={() => eliminar(u)}>
+                    <UserX size={18} />
+                  </BotonIcono>
                 </div>
               </div>
-              {acciones(u)}
+              {botDe(u)}
             </li>
-          ))}
-        </ul>
-      )}
+          );
+        })}
+      </ul>
 
       {conectados.length > 0 && (
         <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -230,7 +189,7 @@ export default function UsuariosPage() {
       )}
 
       <Modal open={!!modal} onClose={() => setModal(null)}>
-        <h3 className="text-lg font-bold text-slate-800 mb-5">{modal?.editing ? 'Editar usuario' : 'Nuevo usuario'}</h3>
+        <TituloVentana onClose={() => setModal(null)}>{modal?.editing ? 'Editar usuario' : 'Nuevo usuario'}</TituloVentana>
         <div className="space-y-4">
           <label className="block">
             <span className={etiqueta}>Nombre completo</span>
@@ -239,7 +198,7 @@ export default function UsuariosPage() {
           {modal?.editing ? (
             <div>
               <label className={etiqueta}>Usuario</label>
-              <div className="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm bg-slate-50 font-mono text-slate-500">{username}</div>
+              <div className="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-semibold bg-slate-100 text-slate-700">{username}</div>
             </div>
           ) : (
             <label className="block">
@@ -260,22 +219,27 @@ export default function UsuariosPage() {
               className={campo}
             />
           </label>
-          <label className="block">
-            <span className={etiqueta}>Rol</span>
-            <select value={rol} onChange={(e) => setRol(e.target.value as Rol)} className={campo}>
-              <option value="cajero">Cajero</option>
-              <option value="mozo">Mozo</option>
-              <option value="jefe">Jefe</option>
-              <option value="admin">Administrador</option>
-            </select>
-          </label>
+          <div>
+            <span className={etiqueta}>¿Qué va a hacer?</span>
+            <div role="group" aria-label="Rol" className="grid gap-1.5">
+              {(Object.keys(ROLES) as Rol[]).map((id) => {
+                const r = ROLES[id];
+                return (
+                  <button key={id} type="button" aria-pressed={rol === id} onClick={() => setRol(id)} className={`ancho flex items-center gap-3 p-2 rounded-xl border-2 text-left ${rol === id ? 'border-marca bg-marca-suave' : 'border-slate-200 bg-white hover:border-slate-300'}`}>
+                    <span className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${r.clase}`}><r.icono size={18} /></span>
+                    <span className="leading-tight">
+                      <span className="block text-sm font-extrabold text-slate-900">{r.label}</span>
+                      <span className="block text-[13px] text-slate-700">{r.hace}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
           {modal?.editing && (
-            <label className="block">
-              <span className={etiqueta}>Estado</span>
-              <select value={activo ? '1' : '0'} onChange={(e) => setActivo(e.target.value === '1')} className={campo}>
-                <option value="1">Activo</option>
-                <option value="0">Inactivo</option>
-              </select>
+            <label className="flex items-center justify-between gap-3 min-h-11 cursor-pointer">
+              <span className="text-sm font-bold text-slate-700">{activo ? 'Activo: puede entrar al sistema' : 'Inactivo: no puede entrar al sistema'}</span>
+              <input type="checkbox" role="switch" aria-label="Activo" className="interruptor" checked={activo} onChange={(e) => setActivo(e.target.checked)} />
             </label>
           )}
         </div>

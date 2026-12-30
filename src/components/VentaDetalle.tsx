@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CheckCircle2, ChefHat, Download, MessageCircle, Pencil, Printer, Settings2, Share2, X } from 'lucide-react';
+import { Check, ChefHat, Download, MessageCircle, Pencil, Printer, Settings2, Share2, X } from 'lucide-react';
 import { useGetConfigQuery, useQuitarCobroMutation } from '../services/api';
 import { useAppSelector } from '../app/hooks';
 import type { Venta } from '../types';
@@ -14,6 +14,8 @@ import { esMovil } from '../utils/pantalla';
 import { CobrarVenta } from './CobrarVenta';
 import { Boton, BotonIcono, EstadoPago, Origen, VerMapa } from './ui';
 import { Modal } from './Modal';
+import { Estallido } from './Dibujo';
+import { useConfirmar } from './Confirmar';
 import { useToast } from './Toast';
 
 interface Props {
@@ -41,8 +43,9 @@ export const sePuedeEditar = (v: Venta) =>
 export function useEditarVenta() {
   const { username } = useAppSelector((s) => s.auth);
   const navigate = useNavigate();
-  return (v: Venta) => {
-    if (leerBorrador(username).items?.length && !confirm('En Vender hay un pedido sin terminar. ¿Reemplazarlo por este?')) return;
+  const confirmar = useConfirmar();
+  return async (v: Venta) => {
+    if (leerBorrador(username).items?.length && !(await confirmar('En Vender hay un pedido sin terminar. ¿Reemplazarlo por este?', { si: 'Reemplazar' }))) return;
     editarEnVenta(username, v);
     navigate('/nueva-venta');
   };
@@ -58,6 +61,7 @@ function Contenido({ venta, onClose, recienCreada = false, siguiente }: Props) {
   const { data: sistema } = useGetConfigQuery('sistema');
   const [ocupado, setOcupado] = useState(false);
   const toast = useToast();
+  const confirmar = useConfirmar();
   const movil = esMovil();
   useEffect(prepararPdf, []);
 
@@ -85,7 +89,7 @@ function Contenido({ venta, onClose, recienCreada = false, siguiente }: Props) {
   };
 
   const volverAPendiente = async () => {
-    if (!confirm('¿Quitar la marca de pagado? La venta volverá a "Pendiente de pago".')) return;
+    if (!(await confirmar('¿Quitar la marca de pagado? La venta volverá a "Pendiente de pago".', { si: 'Quitar marca' }))) return;
     try {
       const r = await quitarCobro(v.id).unwrap();
       setV((x) => ({ ...r.venta, cambios: x.cambios }));
@@ -105,32 +109,38 @@ function Contenido({ venta, onClose, recienCreada = false, siguiente }: Props) {
   const Dato = ({ k, valor }: { k: string; valor?: string }) =>
     valor ? (
       <div className="flex justify-between gap-4 text-sm py-0.5">
-        <span className="text-slate-500 shrink-0">{k}</span>
-        <span className="text-slate-700 font-medium text-right break-words min-w-0">{valor}</span>
+        <span className="text-slate-600 shrink-0">{k}</span>
+        <span className="text-slate-900 font-semibold text-right break-words min-w-0">{valor}</span>
       </div>
     ) : null;
 
   return (
     <div>
       {recienCreada && (
-        <p className="bg-emerald-50 text-emerald-800 rounded-xl px-3 py-2.5 text-sm font-bold mb-4 flex items-center gap-2"><CheckCircle2 size={18} /> {v.cambios ? 'Pedido actualizado' : 'Venta registrada'}</p>
+        <div className="relative flex items-center justify-center gap-4 pt-1 pb-5">
+          <Estallido />
+          <span className="sello relative shrink-0 w-14 h-14 rounded-full bg-albahaca text-white flex items-center justify-center ring-[6px] ring-albahaca-suave">
+            <Check size={32} strokeWidth={3.5} />
+          </span>
+          <p className="font-titular text-[1.75rem] leading-none text-slate-900">{v.cambios ? 'Pedido actualizado' : 'Venta registrada'}</p>
+        </div>
       )}
       <div className="flex items-start justify-between gap-3 mb-4">
         <div>
-          <p className="text-sm text-slate-500">{nombreComprobante(v.tipoComprobante)}</p>
-          <h3 className="text-xl font-extrabold text-slate-900 mb-1">{v.numeroComprobante}</h3>
-          <span className="flex gap-1">
+          <p className="text-sm font-semibold text-slate-600">{nombreComprobante(v.tipoComprobante)}</p>
+          <h3 className="font-titular text-2xl leading-tight text-slate-900 mb-1.5">{v.numeroComprobante}</h3>
+          <span className="flex flex-wrap gap-1">
             <Origen venta={v} />
             {!v.anuladaAt && <EstadoPago venta={v} />}
           </span>
         </div>
         <BotonIcono label="Cerrar" onClick={onClose} className="-mr-2 -mt-1">
-          <X size={20} />
+          <X size={22} />
         </BotonIcono>
       </div>
 
       {v.anuladaAt && (
-        <p className="bg-red-50 border border-red-200 text-red-800 rounded-xl px-3 py-2 text-sm mb-4">
+        <p className="bg-red-50 border border-red-200 text-red-800 rounded-xl px-3.5 py-2.5 text-sm mb-4">
           <strong>Venta anulada</strong> el {fechaHora(v.anuladaAt)} por {v.anuladaPor}. Motivo: {v.motivoAnulacion}
         </p>
       )}
@@ -151,34 +161,36 @@ function Contenido({ venta, onClose, recienCreada = false, siguiente }: Props) {
           href={enlaceWhatsapp(celular, textoSalida(v))}
           target="_blank"
           rel="noreferrer"
-          className="w-full min-h-11 mt-2 rounded-xl bg-emerald-700 text-white font-bold text-sm inline-flex items-center justify-center gap-2"
+          className="w-full min-h-11 mt-2 rounded-xl tocable bg-albahaca text-white font-bold text-sm inline-flex items-center justify-center gap-2"
         >
           <MessageCircle size={18} /> Avisar al cliente por WhatsApp
         </a>
       )}
 
-      <table className="w-full text-sm my-4 border-y border-slate-200">
+      <div className="bg-slate-100 corte-abajo rounded-t-xl mt-4 mb-3 px-3.5 pt-1.5 pb-4">
+      <table className="w-full text-[15px]">
         <tbody>
           {v.items.map((it, i) => (
-            <tr key={i} className="border-b border-slate-100 last:border-0">
-              <td className="py-2 pr-2 text-slate-500 align-top w-8">{it.cantidad}×</td>
-              <td className="py-2 text-slate-800">
+            <tr key={i} className="border-b border-slate-300/60 last:border-0">
+              <td className="py-2 pr-2 font-extrabold text-slate-900 align-top w-9">{it.cantidad}×</td>
+              <td className="py-2 font-semibold text-slate-800">
                 {it.producto}
                 {!!it.sabores?.length && <span className="block text-[13px]">{porciones(it.sabores).join(', ')}</span>}
-                <span className="block text-xs text-slate-500">{m(it.precio)} c/u</span>
+                <span className="block text-[13px] font-medium text-slate-600">{m(it.precio)} c/u</span>
               </td>
-              <td className="py-2 text-right font-semibold text-slate-700 align-top whitespace-nowrap">{m(it.precio * it.cantidad)}</td>
+              <td className="py-2 text-right font-bold text-slate-900 align-top whitespace-nowrap">{m(it.precio * it.cantidad)}</td>
             </tr>
           ))}
         </tbody>
       </table>
+      </div>
       {v.delivery && v.costoDelivery != null && <Dato k="Delivery" valor={m(v.costoDelivery)} />}
 
       {v.tipoComprobante !== 'simple' && <Dato k="Op. gravada" valor={m(base)} />}
       {v.tipoComprobante !== 'simple' && <Dato k={`IGV (${tasa}%)`} valor={m(igv)} />}
       <div className="flex justify-between items-baseline py-1">
-        <span className="font-bold text-slate-700">Total</span>
-        <span className="text-xl font-extrabold text-slate-900">{m(v.total)}</span>
+        <span className="font-extrabold text-slate-900">Total</span>
+        <span className="font-titular text-[1.75rem] leading-none text-slate-900">{m(v.total)}</span>
       </div>
       {cobrosDe(v).map((p) => (
         <Dato key={p.metodo} k={`Pagado con ${nombreMetodo(p.metodo).toLowerCase()}`} valor={m(p.monto)} />
@@ -197,7 +209,7 @@ function Contenido({ venta, onClose, recienCreada = false, siguiente }: Props) {
 
       <div className="sticky bottom-[calc(-1.25rem-env(safe-area-inset-bottom))] sm:-bottom-6 -mx-5 sm:-mx-6 px-5 sm:px-6 mt-3 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 -mb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:-mb-6 bg-elevado space-y-2">
       {!movil && (
-        <Boton disabled={!cfg || ocupado} onClick={() => generar(imprimir, hojas)} className="w-full min-h-12 text-base">
+        <Boton disabled={!cfg || ocupado} onClick={() => generar(imprimir, hojas)} className="ancho w-full min-h-[3.25rem] !text-base">
           <Printer size={19} /> {hojas.length > 1 ? (v.tipoComprobante === 'simple' ? 'Imprimir pedido y cocina' : `Imprimir ${v.tipoComprobante} y cocina`) : 'Imprimir'}
         </Boton>
       )}

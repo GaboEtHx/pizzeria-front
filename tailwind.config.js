@@ -55,6 +55,13 @@ export default {
         'sobre-tinta': v('sobre-tinta'),
       },
       colors: {
+        // Sistema de ventas (html.sistema en src/index.css). Azul: navegar y actuar. Amarillo: lo que
+        // está en el pedido. Verde: dinero que entra. La página pública no los usa.
+        riel: v('riel'),
+        marca: { DEFAULT: v('marca'), fuerte: v('marca-fuerte'), suave: v('marca-suave'), texto: v('marca-texto') },
+        sol: { DEFAULT: v('sol'), fuerte: v('sol-fuerte'), suave: v('sol-suave') },
+        'sobre-sol': v('sobre-sol'),
+        albahaca: { DEFAULT: v('albahaca'), fuerte: v('albahaca-fuerte'), suave: v('albahaca-suave'), texto: v('albahaca-texto') },
         // Misma paleta oficial del sistema original (inspirada en el logo)
         brand: {
           blue: '#1d4ed8',

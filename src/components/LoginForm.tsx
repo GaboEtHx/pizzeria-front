@@ -1,23 +1,32 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Eye, EyeOff, LockKeyhole, TriangleAlert, UserRound } from 'lucide-react';
 import { useAppDispatch } from '../app/hooks';
 import { useLoginMutation } from '../services/api';
 import { mensajeError } from '../utils/formato';
 import { credentialsSet } from '../features/auth/authSlice';
+import { Boton, BotonIcono, campo, etiqueta } from './ui';
 
-/**
- * Formulario de acceso, pensado para vivir dentro de la sección #login
- * de la landing (no es una página aparte). Mantiene la misma lógica de
- * autenticación que antes, con un look un poco más "producto" (tarjeta
- * flotante, estados de foco más suaves, microcopy de ayuda).
- */
-export function LoginForm() {
+export interface EstadoLogin {
+  /** Letras escritas en el usuario */
+  letras: number;
+  clave: boolean;
+  entrando: boolean;
+  error: string;
+}
+
+/** Formulario de acceso. `onEstado` le cuenta a la página cómo va, para que la pizza acompañe. */
+export function LoginForm({ onEstado }: { onEstado?: (e: EstadoLogin) => void }) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [login, { isLoading }] = useLoginMutation();
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
+  const [verClave, setVerClave] = useState(false);
+  const clave = !!password;
+
+  useEffect(() => onEstado?.({ letras: username.length, clave, entrando: isLoading, error }), [onEstado, username, clave, isLoading, error]);
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -36,65 +45,61 @@ export function LoginForm() {
   };
 
   return (
-    <form
-      onSubmit={onSubmit}
-      className="bg-white rounded-3xl shadow-2xl shadow-slate-900/10 border border-slate-200/80 p-6 sm:p-8 w-full max-w-sm relative overflow-hidden"
-    >
-      <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-blue-600 via-amber-400 to-red-500" />
-
-      <div className="text-center mb-6 pt-2">
-        <img src="/brand/logo-circular.png" alt="Pizzería Gabriel" className="w-20 h-20 mx-auto mb-3 rounded-full object-cover shadow" />
-        <h2 className="text-xl font-black text-slate-800 tracking-tight">Acceso al sistema</h2>
-        <p className="text-slate-500 text-xs font-medium mt-1">Panel interno · Solo personal autorizado</p>
-      </div>
+    <form onSubmit={onSubmit} className="w-full max-w-sm">
+      <h1 className="font-titular text-[2.1rem] leading-none text-slate-900">Entra a tu turno</h1>
+      <p className="text-slate-600 text-[15px] mt-2 mb-6">Usa el usuario y la contraseña que te dio el administrador.</p>
 
       {error && (
-        <div className="bg-red-50 border border-red-200 text-red-700 rounded-xl p-3 mb-4 text-xs font-medium fade-in">
-          {error}
+        <div key={error} role="alert" className="sacude bg-red-50 text-red-800 rounded-xl px-3.5 py-3 mb-4 text-sm font-semibold flex items-start gap-2.5">
+          <TriangleAlert size={18} className="shrink-0 mt-px" /> {error}
         </div>
       )}
 
       <div className="mb-4">
-        <label htmlFor="login-usuario" className="block text-sm font-semibold text-slate-600 mb-1.5">Usuario</label>
-        <input
-          id="login-usuario"
-          value={username}
-          onChange={(e) => setUsername(e.target.value)}
-          type="text"
-          placeholder="Ingresa tu nombre de usuario"
-          autoComplete="username"
-          autoCapitalize="none"
-          autoCorrect="off"
-          className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-slate-50/50 text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all"
-        />
+        <label htmlFor="login-usuario" className={etiqueta}>Usuario</label>
+        <div className="relative">
+          <UserRound size={20} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none" />
+          <input
+            id="login-usuario"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            type="text"
+            autoComplete="username"
+            autoCapitalize="none"
+            autoCorrect="off"
+            className={`${campo} !min-h-[3.25rem] !pl-11 !text-base`}
+          />
+        </div>
       </div>
 
       <div className="mb-6">
-        <label htmlFor="login-clave" className="block text-sm font-semibold text-slate-600 mb-1.5">Contraseña</label>
-        <input
-          id="login-clave"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          type="password"
-          placeholder="••••••••"
-          autoComplete="current-password"
-          className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-slate-50/50 text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all"
-        />
+        <label htmlFor="login-clave" className={etiqueta}>Contraseña</label>
+        <div className="relative">
+          <LockKeyhole size={20} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none" />
+          <input
+            id="login-clave"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            type={verClave ? 'text' : 'password'}
+            autoComplete="current-password"
+            autoCapitalize="none"
+            autoCorrect="off"
+            className={`${campo} !min-h-[3.25rem] !pl-11 !pr-12 !text-base`}
+          />
+          <BotonIcono type="button" label={verClave ? 'Ocultar contraseña' : 'Mostrar contraseña'} onClick={() => setVerClave(!verClave)} className="absolute right-1 top-1">
+            {verClave ? <EyeOff size={20} /> : <Eye size={20} />}
+          </BotonIcono>
+        </div>
       </div>
 
-      <button
-        type="submit"
-        disabled={isLoading}
-        className="w-full bg-blue-600 hover:bg-blue-700 active:scale-[0.99] disabled:opacity-60 text-white font-bold py-3.5 rounded-xl transition-all shadow hover:shadow-md flex items-center justify-center gap-2 text-sm"
-      >
-        <span>{isLoading ? 'Verificando...' : 'Ingresar al Sistema'}</span>
-        {!isLoading && <span className="text-base">→</span>}
-      </button>
+      <Boton type="submit" disabled={isLoading} className="ancho w-full !min-h-14 !text-lg">
+        {isLoading ? 'Verificando...' : 'Entrar'}
+      </Boton>
 
       {import.meta.env.VITE_USE_MOCKS !== 'false' && (
-        <div className="mt-4 p-3 bg-blue-50 border border-blue-100 rounded-xl text-[11px] text-blue-700 leading-relaxed">
-          <strong>Demo:</strong> admin/1234 · jefe/5678 · cajero/0000
-        </div>
+        <p className="mt-4 text-[13px] text-slate-600">
+          <strong>Demo:</strong> admin/1234, jefe/5678, cajero/0000, mozo/1111
+        </p>
       )}
     </form>
   );

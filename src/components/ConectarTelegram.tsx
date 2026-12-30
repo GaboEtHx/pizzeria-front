@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Copy, ExternalLink, Send, Unlink, X } from 'lucide-react';
+import { CheckCircle2, Copy, ExternalLink, Send, TriangleAlert, Unlink } from 'lucide-react';
 import { useCodigoTelegramMutation, useDesconectarTelegramMutation, useGetTelegramQuery } from '../services/api';
 import { mensajeError } from '../utils/formato';
-import { Modal, Spinner } from './Modal';
+import { Modal } from './Modal';
+import { useConfirmar } from './Confirmar';
 import { useToast } from './Toast';
-import { Boton, BotonIcono, etiqueta } from './ui';
+import { Aviso, Boton, BotonIcono, Cargando, TituloVentana, etiqueta } from './ui';
 
 /** Botón de la cabecera: conecta el Telegram de quien usa el sistema con el bot de pedidos de WhatsApp. */
 export function ConectarTelegram() {
@@ -27,6 +28,7 @@ function Contenido({ onClose }: { onClose: () => void }) {
   const [pedir, { data: codigo, isLoading: pidiendo }] = useCodigoTelegramMutation();
   const [desconectar, { isLoading: quitando }] = useDesconectarTelegramMutation();
   const toast = useToast();
+  const confirmar = useConfirmar();
 
   const copiar = async (texto: string, aviso: string) => {
     try {
@@ -40,8 +42,8 @@ function Contenido({ onClose }: { onClose: () => void }) {
     pedir()
       .unwrap()
       .catch((e) => toast(mensajeError(e), 'err'));
-  const quitar = () => {
-    if (!confirm('¿Desconectar tu Telegram? El bot dejará de aceptar tus pedidos.')) return;
+  const quitar = async () => {
+    if (!(await confirmar('¿Desconectar tu Telegram? El bot dejará de aceptar tus pedidos.', { si: 'Desconectar', peligro: true }))) return;
     desconectar()
       .unwrap()
       .then(() => toast('Telegram desconectado'))
@@ -50,30 +52,24 @@ function Contenido({ onClose }: { onClose: () => void }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h3 className="text-xl font-extrabold text-slate-900">Pedidos de WhatsApp</h3>
-          <p className="text-sm text-slate-500">Pega en el bot lo que escribió el cliente, aunque venga desordenado: lo ordena, te lo muestra y lo manda a caja.</p>
-        </div>
-        <BotonIcono label="Cerrar" onClick={onClose} className="-mr-2 -mt-1">
-          <X size={20} />
-        </BotonIcono>
-      </div>
+      <TituloVentana onClose={onClose} detalle="Pega en el bot lo que escribió el cliente, aunque venga desordenado: lo ordena, te lo muestra y lo manda a caja.">
+        Pedidos de WhatsApp
+      </TituloVentana>
       {isLoading ? (
-        <Spinner label="Consultando..." />
+        <Cargando label="Consultando..." />
       ) : isError || !data ? (
-        <p className="bg-red-50 text-red-800 rounded-xl px-3 py-2.5 text-sm font-semibold">No se pudo consultar el bot. Revisa la conexión.</p>
+        <Aviso tono="rojo" icono={TriangleAlert}>No se pudo consultar el bot. Revisa la conexión.</Aviso>
       ) : !data.autorizado ? (
-        <p className="bg-amber-50 border border-amber-200 text-amber-800 rounded-xl px-3 py-2.5 text-sm">Todavía no estás autorizado a usar el bot. Pídele al administrador que te active en Usuarios.</p>
+        <Aviso icono={TriangleAlert}>Todavía no estás autorizado a usar el bot. Pídele al administrador que te active en Usuarios.</Aviso>
       ) : !data.activo ? (
-        <p className="bg-amber-50 border border-amber-200 text-amber-800 rounded-xl px-3 py-2.5 text-sm">El bot todavía no está activo. El administrador debe poner su clave en el servidor.</p>
+        <Aviso icono={TriangleAlert}>El bot todavía no está activo. El administrador debe poner su clave en el servidor.</Aviso>
       ) : (
         <>
           {data.conectados > 0 ? (
-            <div className="bg-emerald-50 text-emerald-800 rounded-xl px-3 py-2.5 text-sm font-semibold">Tu Telegram está conectado a @{data.bot}</div>
+            <Aviso tono="verde" icono={CheckCircle2} className="font-semibold">Tu Telegram está conectado a @{data.bot}</Aviso>
           ) : codigo ? (
             <div className="space-y-2">
-              <a href={codigo.enlace} target="_blank" rel="noreferrer" className="w-full min-h-12 rounded-xl bg-blue-600 text-white font-bold inline-flex items-center justify-center gap-2">
+              <a href={codigo.enlace} target="_blank" rel="noreferrer" className="w-full min-h-12 rounded-xl tocable bg-marca text-white font-bold inline-flex items-center justify-center gap-2">
                 <ExternalLink size={18} /> Abrir el bot en este equipo
               </a>
               <p className="text-sm text-slate-600">

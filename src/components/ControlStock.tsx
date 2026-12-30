@@ -1,10 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Plus } from 'lucide-react';
+import { Plus, TriangleAlert } from 'lucide-react';
 import { useCreateGastoMutation, useGuardarStockMutation } from '../services/api';
 import type { FilaStock } from '../types';
 import { mensajeError } from '../utils/formato';
 import { useCabeTabla } from '../utils/pantalla';
-import { Boton, campo, etiqueta, tarjeta } from './ui';
+import { Aviso, Boton, campo, etiqueta, tarjeta } from './ui';
 import { useToast } from './Toast';
 
 const inputCorto = `${campo} !w-20 text-center [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none`;
@@ -90,12 +90,23 @@ export function ControlStock({
     );
   const resultado = (f: FilaStock) => {
     const { enteras, tajadas } = partes(queda(f));
-    if (enteras >= 0) return <span className="font-extrabold text-slate-900">{cantidad(queda(f))}</span>;
+    if (enteras >= 0) return <span key={queda(f)} className="salta inline-block font-extrabold text-base text-slate-900">{cantidad(queda(f))}</span>;
     return (
       <>
         <span className="font-bold text-red-600 whitespace-nowrap">Faltan {-enteras}</span>
-        {tajadas > 0 && <span className="block text-xs text-slate-500">y {tajadas === 1 ? 'queda' : 'quedan'} {tajadasTxt(tajadas)}</span>}
+        {tajadas > 0 && <span className="block text-xs text-slate-600">y {tajadas === 1 ? 'queda' : 'quedan'} {tajadasTxt(tajadas)}</span>}
       </>
+    );
+  };
+
+  /** De todo lo que hubo hoy, cuánto queda. */
+  const nivel = (f: FilaStock) => {
+    const hubo = f.ayer + ingreso(f) + f.comprado;
+    const p = hubo > 0 ? Math.max(0, Math.min(1, queda(f) / hubo)) : 0;
+    return (
+      <span aria-hidden="true" className="block h-2 rounded-full bg-slate-200 overflow-hidden mt-1.5">
+        <span className={`block h-full rounded-full transition-[width,background-color] duration-300 ${p > 0.5 ? 'bg-albahaca' : p > 0.2 ? 'bg-sol-fuerte' : 'bg-red-500'}`} style={{ width: `${p * 100}%` }} />
+      </span>
     );
   };
 
@@ -107,10 +118,10 @@ export function ControlStock({
   const td = 'py-1.5 px-2 text-right text-slate-600';
 
   return (
-    <section className={`${tarjeta} p-4 lg:col-span-2 pc:col-span-1`}>
-      <h3 className="font-bold text-slate-800">{gaseosas ? 'Control de gaseosas' : 'Control de masas'}</h3>
+    <section className={`${tarjeta} p-5 lg:col-span-2 ${gaseosas ? '' : 'pc:col-span-1'}`}>
+      <h3 className="text-base font-extrabold text-slate-900">{gaseosas ? 'Control de gaseosas' : 'Control de masas'}</h3>
       {!cerrada && (
-        <p className="text-sm text-slate-500 mt-0.5 mb-2">
+        <p className="text-sm text-slate-600 mt-0.5 mb-2">
           Escribe solo las {gaseosas ? 'que ingresaron' : 'preparadas'} hoy. Las que sobraron de ayer ya están sumadas.
         </p>
       )}
@@ -122,7 +133,7 @@ export function ControlStock({
           {cabeTabla ? (
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-xs text-slate-500 border-b border-slate-200">
+                <tr className="text-[13px] text-slate-600 border-b border-slate-200">
                   <th className="py-2 pr-2 font-semibold text-left">{gaseosas ? 'Gaseosa' : 'Tamaño'}</th>
                   <th className={th}>De ayer</th>
                   <th className={th}>{colIngreso}</th>
@@ -135,13 +146,13 @@ export function ControlStock({
               <tbody>
                 {filas.map((f) => (
                   <tr key={f.clave} className="border-b border-slate-100 last:border-0">
-                    <td className="py-1.5 pr-2 font-semibold text-slate-800">{f.nombre}</td>
+                    <td className="py-2 pr-3 font-bold text-slate-900 min-w-[7rem]">{f.nombre}{nivel(f)}</td>
                     <td className={td}>{cantidad(f.ayer)}</td>
                     <td className={td}>{casilla(f)}</td>
                     {gaseosas && <td className={td}>{f.comprado}</td>}
                     <td className={td}>
                       {cantidad(f.vendido)}
-                      {detalle(f) && <span className="block text-xs text-slate-500">{detalle(f)}</span>}
+                      {detalle(f) && <span className="block text-xs text-slate-600">{detalle(f)}</span>}
                     </td>
                     {gaseosas && <td className={td}>{f.esPromo || f.promo ? f.promo : '—'}</td>}
                     <td className={`${td} pr-0`}>{resultado(f)}</td>
@@ -154,8 +165,9 @@ export function ControlStock({
               {filas.map((f) => (
                 <li key={f.clave} className="flex items-center gap-3 py-2.5">
                   <div className="flex-1 min-w-0">
-                    <p className="font-bold text-slate-800 text-sm">{f.nombre}</p>
-                    <p className="text-[13px] text-slate-500 mt-0.5">
+                    <p className="font-extrabold text-slate-900 text-[15px]">{f.nombre}</p>
+                    {nivel(f)}
+                    <p className="text-[13px] text-slate-600 mt-0.5">
                       {[
                         `De ayer ${cantidad(f.ayer)}`,
                         cerrada && `${gaseosas ? 'ingresaron' : 'preparadas'} ${f.ingreso}`,
@@ -169,12 +181,12 @@ export function ControlStock({
                   </div>
                   {!cerrada && (
                     <div className="text-center">
-                      <span className="block text-[11px] text-slate-500 mb-0.5">Hoy</span>
+                      <span className="block text-xs text-slate-600 mb-0.5">Hoy</span>
                       {casilla(f)}
                     </div>
                   )}
                   <div className="w-20 text-right">
-                    <span className="block text-[11px] text-slate-500 leading-tight">{colFinal}</span>
+                    <span className="block text-xs text-slate-600 leading-tight">{colFinal}</span>
                     <span className="text-base">{resultado(f)}</span>
                   </div>
                 </li>
@@ -183,17 +195,17 @@ export function ControlStock({
           )}
 
           {faltan && (
-            <p className="text-[13px] text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2 mt-2">
+            <Aviso tono="rojo" icono={TriangleAlert} className="mt-3">
               {cerrada
                 ? 'Se vendió más de lo registrado. Lo que falta no se descuenta al día siguiente.'
                 : `Se vendió más de lo registrado. Revisa las cantidades de hoy${gaseosas ? ' o registra la compra' : ''}.`}
-            </p>
+            </Aviso>
           )}
           {!gaseosas && !filas.some((f) => f.clave === 'personal') && (
-            <p className="text-[13px] text-slate-500 mt-2">Cada pizza personal gasta 1 de las 8 tajadas de una masa grande. Cada extra grande gasta 1 masa grande.</p>
+            <p className="text-[13px] text-slate-600 mt-2">Cada pizza personal gasta 1 de las 8 tajadas de una masa grande. Cada extra grande gasta 1 masa grande.</p>
           )}
           {gaseosas && (
-            <p className="text-[13px] text-slate-500 mt-2">
+            <p className="text-[13px] text-slate-600 mt-2">
               {promo
                 ? `Con cada pizza extra grande sale 1 ${promo.nombre} de regalo. Esa gaseosa no se vende sola.`
                 : 'Ninguna gaseosa está marcada como promoción de la pizza extra grande. Se elige al editar el producto.'}
@@ -242,9 +254,9 @@ function Compra({ fecha, filas, onListo }: { fecha: string; filas: FilaStock[]; 
   };
 
   return (
-    <form onSubmit={enviar} className="mt-4 pt-4 border-t border-slate-200">
-      <h4 className="font-bold text-slate-800 text-sm">Compra de gaseosas</h4>
-      <p className="text-[13px] text-slate-500 mb-3">Se suma al stock y se anota sola en los gastos del día.</p>
+    <form onSubmit={enviar} className="entra mt-4 bg-slate-100 rounded-2xl p-4">
+      <h4 className="font-extrabold text-slate-900">Compra de gaseosas</h4>
+      <p className="text-[13px] text-slate-600 mb-3">Se suma al stock y se anota sola en los gastos del día.</p>
       <div className="grid grid-cols-2 md:grid-cols-[2fr_1fr_1fr] gap-3">
         <label className="col-span-2 md:col-span-1">
           <span className={etiqueta}>Gaseosa</span>

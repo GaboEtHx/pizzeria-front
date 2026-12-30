@@ -1,54 +1,55 @@
 import { useNavigate } from 'react-router-dom';
-import { CheckCircle2, ClipboardList, Pencil, Plus, Send, Trash2 } from 'lucide-react';
+import { Check, ClipboardList, HandPlatter, Pencil, Plus, Send, Trash2, Undo2, WifiOff } from 'lucide-react';
 import { useAppSelector } from '../../app/hooks';
 import { ItemsPedido } from '../../components/PedidosCaja';
-import { Spinner } from '../../components/Modal';
+import { useConfirmar } from '../../components/Confirmar';
 import { useToast } from '../../components/Toast';
-import { Boton, Titulo, Vacio, tarjeta } from '../../components/ui';
+import { Aviso, Boton, Cargando, Monto, Titulo, Vacio, tarjeta } from '../../components/ui';
 import { useAccionPedidoMutation, useGetConfigQuery, useGetMisPedidosQuery } from '../../services/api';
 import type { EstadoPedido, Pedido } from '../../types';
 import { cargarEnVenta, leerBorrador } from '../../utils/borrador';
 import { fechaHora, fechaLima, horaLima, mensajeError } from '../../utils/formato';
 
-const ESTADO: Record<EstadoPedido, { texto: string; clase: string; icono: typeof Send }> = {
-  tomado: { texto: 'Pedido tomado', clase: 'bg-slate-100 text-slate-700', icono: ClipboardList },
-  enviado: { texto: 'Enviado a caja', clase: 'bg-amber-100 text-amber-800', icono: Send },
-  en_caja: { texto: 'Pedido en caja', clase: 'bg-emerald-50 text-emerald-800', icono: CheckCircle2 },
-};
+/** El camino de cada pedido, en orden. */
+const PASOS: { id: EstadoPedido; texto: string; icono: typeof Send }[] = [
+  { id: 'tomado', texto: 'Pedido tomado', icono: ClipboardList },
+  { id: 'enviado', texto: 'Enviado a caja', icono: Send },
+  { id: 'en_caja', texto: 'Pedido en caja', icono: Check },
+];
 
 export default function MisPedidosPage() {
   const { data: pedidos = [], isLoading, isError, refetch } = useGetMisPedidosQuery(undefined, { pollingInterval: 5000 });
   const navigate = useNavigate();
 
-  if (isLoading) return <Spinner label="Cargando pedidos..." />;
+  if (isLoading) return <Cargando label="Cargando pedidos..." />;
   const cuantos = (e: EstadoPedido) => pedidos.filter((p) => p.estado === e).length;
 
   return (
-    <div className="max-w-3xl mx-auto">
+    <div className="max-w-5xl mx-auto">
       <Titulo
         detalle={`${cuantos('tomado')} por enviar, ${cuantos('enviado')} esperando en caja, ${cuantos('en_caja')} aceptados hoy`}
         acciones={
-          <Boton onClick={() => navigate('/nueva-venta')} className="flex-1">
-            <Plus size={18} /> Tomar pedido
+          <Boton onClick={() => navigate('/nueva-venta')} className="flex-1 min-h-12 !text-base">
+            <Plus size={20} /> Tomar pedido
           </Boton>
         }
       >
         Mis pedidos
       </Titulo>
       {isError && (
-        <div className="bg-red-50 text-red-800 rounded-xl px-4 py-2 text-sm font-semibold mb-3 flex items-center justify-between gap-3">
-          Sin conexión: los estados pueden estar desactualizados.
-          <button onClick={refetch} className="min-h-11 underline shrink-0">
+        <Aviso tono="rojo" icono={WifiOff} className="font-semibold mb-3">
+          Sin conexión: los estados pueden estar desactualizados.{' '}
+          <button onClick={refetch} className="min-h-9 underline">
             Reintentar
           </button>
-        </div>
+        </Aviso>
       )}
       {pedidos.length === 0 ? (
         <div className={tarjeta}>
-          <Vacio>Todavía no tomaste pedidos hoy</Vacio>
+          <Vacio icono={HandPlatter}>Todavía no tomaste pedidos hoy</Vacio>
         </div>
       ) : (
-        <ul className="space-y-3">
+        <ul className="grid md:grid-cols-2 gap-3 items-start">
           {pedidos.map((p) => (
             <Fila key={p.id} pedido={p} />
           ))}
@@ -64,7 +65,7 @@ function Fila({ pedido: p }: { pedido: Pedido }) {
   const [accion, { isLoading }] = useAccionPedidoMutation();
   const navigate = useNavigate();
   const toast = useToast();
-  const e = ESTADO[p.estado];
+  const confirmar = useConfirmar();
 
   const hacer = async (que: 'enviar' | 'recuperar' | 'cancelar', aviso?: string) => {
     try {
@@ -79,7 +80,7 @@ function Fila({ pedido: p }: { pedido: Pedido }) {
 
   const editar = async () => {
     const actual = leerBorrador(username);
-    if (actual.items?.length && actual.pedido?.id !== p.id && !confirm('Tienes un pedido sin guardar. ¿Reemplazarlo por este?')) return;
+    if (actual.items?.length && actual.pedido?.id !== p.id && !(await confirmar('Tienes un pedido sin guardar. ¿Reemplazarlo por este?', { si: 'Reemplazar' }))) return;
     // Mientras se corrige sale de caja, para que no acepten una versión vieja
     if (p.estado === 'enviado' && !(await hacer('recuperar'))) return;
     cargarEnVenta(username, p, p.datos);
@@ -90,37 +91,28 @@ function Fila({ pedido: p }: { pedido: Pedido }) {
     <li className={`${tarjeta} p-4`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="font-extrabold text-slate-900">{p.mesa || p.datos.clienteNombre || 'Sin mesa'}</p>
-          <p className="text-[13px] text-slate-500">{fechaLima(p.createdAt) === fechaLima() ? horaLima(p.createdAt) : fechaHora(p.createdAt)}</p>
+          <p className="font-titular text-xl leading-tight text-slate-900">{p.mesa || p.datos.clienteNombre || 'Sin mesa'}</p>
+          <p className="text-[13px] text-slate-600 mt-0.5">{fechaLima(p.createdAt) === fechaLima() ? horaLima(p.createdAt) : fechaHora(p.createdAt)}</p>
         </div>
-        <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[13px] font-bold shrink-0 ${e.clase}`}>
-          <e.icono size={15} /> {e.texto}
-        </span>
+        <Monto n={p.total} moneda={sistema?.currency || 'S/'} className="text-2xl text-slate-900" />
       </div>
+      <Camino estado={p.estado} />
       {p.motivoDevolucion && (
-        <p className="bg-red-50 text-red-800 rounded-xl px-3 py-2 text-sm mt-3">
+        <Aviso tono="rojo" icono={Undo2} className="mt-3">
           <strong>Caja lo devolvió:</strong> {p.motivoDevolucion}
-        </p>
+        </Aviso>
       )}
       <ItemsPedido pedido={p} />
-      <div className="flex items-baseline justify-between">
-        <span className="text-sm font-semibold text-slate-600">
-          Total
-          {p.datos.delivery && <span className="block text-xs font-normal text-slate-500">{p.datos.costoDelivery == null ? 'Falta el costo del delivery' : `Incluye ${p.datos.costoDelivery.toFixed(2)} de delivery`}</span>}
-        </span>
-        <span className="text-lg font-extrabold text-slate-900">
-          {sistema?.currency || 'S/'} {p.total.toFixed(2)}
-        </span>
-      </div>
+      {p.datos.delivery && <p className="text-[13px] font-semibold text-slate-600">{p.datos.costoDelivery == null ? 'Falta el costo del delivery' : `Incluye ${p.datos.costoDelivery.toFixed(2)} de delivery`}</p>}
       {p.estado === 'tomado' && (
         <div className="grid grid-cols-2 gap-2 mt-3">
-          <Boton variante="cobrar" disabled={isLoading} onClick={() => hacer('enviar', 'Pedido enviado a caja')} className="col-span-2">
-            <Send size={17} /> Enviar a caja
+          <Boton variante="cobrar" disabled={isLoading} onClick={() => hacer('enviar', 'Pedido enviado a caja')} className="ancho col-span-2 min-h-12 !text-base">
+            <Send size={19} /> Enviar a caja
           </Boton>
           <Boton variante="secundario" disabled={isLoading} onClick={editar}>
             <Pencil size={17} /> Editar
           </Boton>
-          <Boton variante="peligro" disabled={isLoading} onClick={() => confirm('¿Cancelar este pedido?') && hacer('cancelar', 'Pedido cancelado')}>
+          <Boton variante="peligro" disabled={isLoading} onClick={async () => (await confirmar('¿Cancelar este pedido?', { si: 'Cancelar pedido', peligro: true })) && hacer('cancelar', 'Pedido cancelado')}>
             <Trash2 size={17} /> Cancelar
           </Boton>
         </div>
@@ -131,5 +123,31 @@ function Fila({ pedido: p }: { pedido: Pedido }) {
         </Boton>
       )}
     </li>
+  );
+}
+
+/** Tomado, enviado y en caja: la línea avanza cuando caja lo acepta. */
+function Camino({ estado }: { estado: EstadoPedido }) {
+  const va = PASOS.findIndex((x) => x.id === estado);
+  return (
+    <ol aria-label={`Estado: ${PASOS[va].texto}`} className="grid grid-cols-3 mt-4">
+      {PASOS.map((x, i) => {
+        const hecho = i <= va;
+        const color = estado === 'en_caja' ? 'bg-albahaca text-white' : 'bg-sol text-sobre-sol';
+        return (
+          <li key={x.id} aria-current={i === va ? 'step' : undefined} className="relative flex flex-col items-center gap-1 text-center">
+            {i > 0 && (
+              <span aria-hidden="true" className="absolute top-4 -translate-y-1/2 right-1/2 w-full h-1.5 bg-slate-200">
+                {hecho && <span className={`crece block h-full ${color}`} />}
+              </span>
+            )}
+            <span key={String(hecho)} className={`relative z-10 w-8 h-8 rounded-full flex items-center justify-center ${hecho ? `salta ${color}` : 'bg-slate-200 text-slate-500'}`}>
+              <x.icono size={17} strokeWidth={2.6} />
+            </span>
+            <span className={`text-[13px] leading-tight ${i === va ? 'font-extrabold text-slate-900' : 'font-medium text-slate-600'}`}>{x.texto}</span>
+          </li>
+        );
+      })}
+    </ol>
   );
 }

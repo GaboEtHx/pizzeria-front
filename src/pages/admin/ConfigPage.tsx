@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useGetConfigQuery, useGetTokensApiQuery, useSetConfigMutation, useSetTokensApiMutation } from '../../services/api';
-import { ClipboardList, FileText, KeyRound, Receipt, Settings } from 'lucide-react';
-import { Boton, Opciones, Titulo, campo, etiqueta, tarjeta } from '../../components/ui';
+import { CheckCircle2, ClipboardList, FileText, KeyRound, Receipt, Settings, TriangleAlert } from 'lucide-react';
+import { Aviso, Boton, Cargando, Opciones, Titulo, campo, etiqueta, tarjeta } from '../../components/ui';
 import { mensajeError } from '../../utils/formato';
-import { Spinner } from '../../components/Modal';
 import { useToast } from '../../components/Toast';
 import type { ComprobanteCfg, SistemaCfg, TipoComprobante } from '../../types';
 
@@ -52,7 +51,7 @@ function ComprobanteForm({ tipo }: { tipo: TipoComprobante }) {
     if (data) setForm({ ...DEFAULT_COMP, ...data });
   }, [data]);
 
-  if (isLoading) return <Spinner label="Cargando..." />;
+  if (isLoading) return <Cargando label="Cargando..." />;
 
   const field = (key: keyof ComprobanteCfg, label: string, type = 'text', inputMode?: 'numeric') => (
     <label className="block">
@@ -68,8 +67,9 @@ function ComprobanteForm({ tipo }: { tipo: TipoComprobante }) {
   );
 
   return (
-    <div className={`${tarjeta} p-4 sm:p-5 max-w-2xl`}>
-      <h3 className="font-bold text-slate-800 mb-4">Datos de {{ boleta: 'Boleta', factura: 'Factura', simple: 'Pedido simple' }[tipo]}</h3>
+    <div className="grid lg:grid-cols-[minmax(0,1fr)_20rem] gap-4 items-start max-w-5xl">
+    <div className={`${tarjeta} p-4 sm:p-5`}>
+      <h3 className="text-base font-extrabold text-slate-900 mb-4">Datos de {{ boleta: 'Boleta', factura: 'Factura', simple: 'Pedido simple' }[tipo]}</h3>
       {tipo === 'simple' && <p className="text-sm text-slate-600 -mt-2 mb-4">Es de control interno: no se envía a SUNAT. El nombre, la dirección, el teléfono y la leyenda salen de Boleta.</p>}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {tipo !== 'simple' && (
@@ -108,6 +108,35 @@ function ComprobanteForm({ tipo }: { tipo: TipoComprobante }) {
         {saving ? 'Guardando...' : 'Guardar cambios'}
       </Boton>
     </div>
+    <VistaPrevia tipo={tipo} form={form} />
+    </div>
+  );
+}
+
+/** Cómo sale el papel con lo que se va escribiendo. Los productos son de ejemplo. */
+function VistaPrevia({ tipo, form }: { tipo: TipoComprobante; form: ComprobanteCfg }) {
+  const { data: boleta } = useGetConfigQuery('boleta');
+  const { data: sistema } = useGetConfigQuery('sistema');
+  const d: ComprobanteCfg = tipo === 'simple' ? { ...DEFAULT_COMP, ...boleta, ruc: '', email: '' } : form;
+  const moneda = sistema?.currency || 'S/';
+  return (
+    <aside aria-label="Vista previa" className="lg:sticky lg:top-5">
+      <p className="text-sm font-bold text-slate-700 mb-2">Así va quedando (ejemplo)</p>
+      <div className="corte-abajo bg-white text-[#102048] dark:bg-[#f4f6fb] rounded-t-xl px-5 pt-5 pb-7 text-[13px] leading-snug text-center [overflow-wrap:anywhere]">
+        <p className="font-extrabold text-base">{d.razonSocial || 'Razón social'}</p>
+        {d.ruc && <p>RUC {d.ruc}</p>}
+        {d.direccion && <p>{d.direccion}</p>}
+        {d.telefono && <p>Tel. {d.telefono}</p>}
+        {d.email && <p>{d.email}</p>}
+        <p className="font-extrabold mt-3">{{ boleta: 'Boleta de venta', factura: 'Factura', simple: 'Pedido simple' }[tipo]}</p>
+        <p key={`${form.serie}${form.correlativo}`} className="salta font-extrabold text-lg">{form.serie || '----'}-{String(form.correlativo || 0).padStart(6, '0')}</p>
+        <div className="border-y border-dashed border-[#102048]/40 my-3 py-2 font-semibold">
+          <p className="flex justify-between gap-2"><span>1 Pizza Americana Grande</span><span>40.00</span></p>
+          <p className="flex justify-between gap-2 font-extrabold text-base mt-1"><span>Total</span><span>{moneda} 40.00</span></p>
+        </div>
+        {d.leyenda && <p className="whitespace-pre-wrap">{d.leyenda}</p>}
+      </div>
+    </aside>
   );
 }
 
@@ -121,11 +150,11 @@ function SistemaForm() {
     if (data) setForm({ ...DEFAULT_SIS, ...data });
   }, [data]);
 
-  if (isLoading) return <Spinner label="Cargando..." />;
+  if (isLoading) return <Cargando label="Cargando..." />;
 
   return (
     <div className={`${tarjeta} p-4 sm:p-5 max-w-xl`}>
-      <h3 className="font-bold text-slate-800 mb-4">Configuración General</h3>
+      <h3 className="text-base font-extrabold text-slate-900 mb-4">Configuración General</h3>
       <div className="space-y-4">
         <label className="block">
           <span className={etiqueta}>Moneda</span>
@@ -146,7 +175,7 @@ function SistemaForm() {
           />
         </label>
       </div>
-      <p className="text-sm text-slate-500 mt-4">
+      <p className="text-sm text-slate-600 mt-4">
         La selección de impresora y carpeta de comprobantes se gestiona desde el sistema operativo al desplegar en un
         equipo específico (no aplica en un despliegue web general).
       </p>
@@ -174,18 +203,18 @@ function ApisForm() {
   const toast = useToast();
   const [token, setToken] = useState('');
 
-  if (isLoading) return <Spinner label="Cargando..." />;
+  if (isLoading) return <Cargando label="Cargando..." />;
 
   return (
     <div className={`${tarjeta} p-4 sm:p-5 max-w-xl`}>
-      <h3 className="font-bold text-slate-800 mb-2">Token de ApisPerú (DNI/RUC)</h3>
-      <p className="text-sm text-slate-500 mb-4">
+      <h3 className="text-base font-extrabold text-slate-900 mb-2">Token de ApisPerú (DNI/RUC)</h3>
+      <p className="text-sm text-slate-600 mb-4">
         Se usa para la búsqueda automática de clientes por DNI o RUC al registrar una venta. Por seguridad se guarda en el
         servidor y no se vuelve a mostrar.
       </p>
-      <p className={`text-sm font-semibold mb-3 ${data?.configurado ? 'text-emerald-700' : 'text-amber-700'}`}>
+      <Aviso tono={data?.configurado ? 'verde' : 'amarillo'} icono={data?.configurado ? CheckCircle2 : TriangleAlert} className="mb-4 font-semibold">
         {data?.configurado ? 'Ya hay un token guardado' : 'Todavía no hay un token'}
-      </p>
+      </Aviso>
       <input
         value={token}
         onChange={(e) => setToken(e.target.value)}

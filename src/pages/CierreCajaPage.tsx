@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
+import { Bike, Clock3, Equal, Lock, LockKeyholeOpen, Minus, Plus, TriangleAlert, WifiOff } from 'lucide-react';
 import { useCerrarJornadaMutation, useGetConfigQuery, useGetJornadaQuery, useGetJornadasQuery, useGetPedidosPendientesQuery, useReabrirJornadaMutation } from '../services/api';
 import { useAppSelector } from '../app/hooks';
-import { Boton, Titulo, Vacio, campo as campoCls, etiqueta, tarjeta } from '../components/ui';
+import { Aviso, Boton, Cargando, IconoMetodo, Monto, Titulo, Vacio, campo as campoCls, etiqueta, tarjeta } from '../components/ui';
 import { ControlStock } from '../components/ControlStock';
 import { useCabeTabla } from '../utils/pantalla';
-import { Spinner } from '../components/Modal';
+import { useConfirmar } from '../components/Confirmar';
 import { useToast } from '../components/Toast';
 import { fechaCorta, fechaHora, fechaLima, mensajeError, nombreMetodo, redondear } from '../utils/formato';
 import type { DatosCierre, JornadaDia } from '../types';
@@ -23,7 +24,7 @@ export default function CierreCajaPage() {
   const cierres = historial.filter((j) => j.estado === 'finalizada' && j.datos).slice(0, 30);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       <Titulo
         acciones={
           <input
@@ -40,32 +41,32 @@ export default function CierreCajaPage() {
       </Titulo>
 
       {isError ? (
-        <div className="bg-red-50 border border-red-200 text-red-700 rounded-xl p-4 text-sm">
+        <Aviso tono="rojo" icono={WifiOff}>
           {mensajeError(error)}{' '}
           <button onClick={refetch} className="underline font-semibold">
             Reintentar
           </button>
-        </div>
+        </Aviso>
       ) : !currentData ? (
-        <Spinner label="Calculando el día..." />
+        <Cargando label="Calculando el día..." />
       ) : (
         <Dia key={fecha} dia={currentData} m={m} />
       )}
 
-      <div className={`${tarjeta} p-4`}>
-        <h3 className="font-bold text-slate-800 mb-3">Cierres anteriores</h3>
+      <div className={`${tarjeta} p-5`}>
+        <h3 className="text-base font-extrabold text-slate-900 mb-2">Cierres anteriores</h3>
         {cierres.length === 0 ? (
           <Vacio>Todavía no hay cierres guardados</Vacio>
         ) : !cabeTabla ? (
-          <ul className="divide-y divide-slate-100 -mx-4 -mb-2">
+          <ul className="divide-y divide-slate-100 -mx-5 -mb-2">
             {cierres.map((j) => (
               <li key={j.fecha}>
-                <button onClick={() => verDia(j.fecha)} className="w-full text-left px-4 py-3 active:bg-realce">
+                <button onClick={() => verDia(j.fecha)} className="w-full text-left px-5 py-3 active:bg-realce">
                   <span className="flex justify-between gap-3 text-sm">
                     <span className="font-bold text-slate-800">{fechaCorta(j.fecha)}</span>
                     <Diferencia n={j.datos!.diferencia} m={m} />
                   </span>
-                  <span className="flex justify-between gap-3 text-[13px] text-slate-500 mt-0.5">
+                  <span className="flex justify-between gap-3 text-[13px] text-slate-600 mt-0.5">
                     <span>
                       Ventas {m(j.datos!.totalVentas)}, gastos {m(j.datos!.totalGastos)}
                     </span>
@@ -79,7 +80,7 @@ export default function CierreCajaPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-xs text-slate-500 border-b border-slate-200">
+                <tr className="text-[13px] text-slate-600 border-b border-slate-200">
                   <th className="text-left py-2 pr-3">Día</th>
                   <th className="text-left py-2 pr-3">Cerró</th>
                   <th className="text-right py-2 pr-3">Ventas</th>
@@ -91,7 +92,7 @@ export default function CierreCajaPage() {
                 {cierres.map((j) => (
                   <tr key={j.fecha} onClick={() => verDia(j.fecha)} className="border-b border-slate-100 last:border-0 hover:bg-realce cursor-pointer">
                     <td className="py-2 pr-3">
-                      <button className="font-semibold text-blue-700">{fechaCorta(j.fecha)}</button>
+                      <button className="font-bold text-marca-texto min-h-9">{fechaCorta(j.fecha)}</button>
                     </td>
                     <td className="py-2 pr-3 text-slate-600">{j.datos!.cerradoPor}</td>
                     <td className="py-2 pr-3 text-right whitespace-nowrap">{m(j.datos!.totalVentas)}</td>
@@ -111,16 +112,33 @@ export default function CierreCajaPage() {
 }
 
 function Diferencia({ n, m }: { n: number; m: (n: number) => string }) {
-  if (n === 0) return <span className="font-bold text-emerald-700">Cuadra</span>;
+  if (n === 0) return <span className="font-bold text-albahaca-texto">Cuadra</span>;
   return <span className={`font-bold ${n < 0 ? 'text-red-600' : 'text-amber-600'}`}>{n < 0 ? `Falta ${m(-n)}` : `Sobra ${m(n)}`}</span>;
 }
 
-function Fila({ k, children, fuerte }: { k: string; children: React.ReactNode; fuerte?: boolean }) {
+function Fila({ k, children, fuerte, icono }: { k: string; children: React.ReactNode; fuerte?: boolean; icono?: React.ReactNode }) {
   return (
-    <div className={`flex justify-between gap-3 py-1.5 text-sm ${fuerte ? 'font-bold text-slate-800 border-t border-slate-200 mt-1 pt-2.5' : 'text-slate-600'}`}>
-      <span>{k}</span>
-      <span className="whitespace-nowrap">{children}</span>
+    <div className={`flex items-center justify-between gap-3 py-1.5 text-[15px] ${fuerte ? 'font-extrabold text-slate-900 border-t border-slate-200 mt-1.5 pt-3' : 'font-medium text-slate-700'}`}>
+      <span className="flex items-center gap-2.5 min-w-0">{icono}{k}</span>
+      <span className="whitespace-nowrap font-bold text-slate-900">{children}</span>
     </div>
+  );
+}
+
+/** Una parte de la cuenta del efectivo, con su signo. */
+const Signo = ({ de: Icono }: { de: typeof Plus }) => (
+  <span aria-hidden="true" className="w-7 h-7 rounded-full bg-slate-100 text-slate-800 flex items-center justify-center shrink-0">
+    <Icono size={16} strokeWidth={3} />
+  </span>
+);
+
+/** El resultado en grande: verde si cuadra, rojo si falta, amarillo si sobra. */
+function Resultado({ n, m }: { n: number; m: (n: number) => string }) {
+  const [texto, clase] = n === 0 ? ['La caja cuadra', 'bg-albahaca text-white'] : n < 0 ? [`Falta ${m(-n)}`, 'bg-red-600 text-white'] : [`Sobra ${m(n)}`, 'bg-sol text-sobre-sol'];
+  return (
+    <p key={texto} role="status" className={`${n === 0 ? 'sello' : 'entra'} rounded-2xl px-4 py-3.5 text-center font-titular text-2xl ${clase}`}>
+      {texto}
+    </p>
   );
 }
 
@@ -130,7 +148,9 @@ function Dia({ dia, m }: { dia: JornadaDia; m: (n: number) => string }) {
   const [cerrar, { isLoading: cerrando }] = useCerrarJornadaMutation();
   const [reabrir, { isLoading: reabriendo }] = useReabrirJornadaMutation();
   const toast = useToast();
+  const confirmar = useConfirmar();
 
+  const moneda = m(0).slice(0, -5); // sin el " 0.00"
   const cerrada = jornada?.estado === 'finalizada';
   const { data: porAceptar = [] } = useGetPedidosPendientesQuery(undefined, { pollingInterval: 15_000, skip: cerrada || fecha !== fechaLima() });
   const datos = jornada?.datos as DatosCierre | undefined;
@@ -157,7 +177,7 @@ function Dia({ dia, m }: { dia: JornadaDia; m: (n: number) => string }) {
   const excede = gastosEfectivo > dia.resumen.totalGastos;
 
   const onCerrar = async () => {
-    if (!confirm(`¿Cerrar la caja del ${fechaCorta(fecha)}? No se podrán registrar ni eliminar ventas o gastos de ese día.`)) return;
+    if (!(await confirmar(`¿Cerrar la caja del ${fechaCorta(fecha)}? No se podrán registrar ni eliminar ventas o gastos de ese día.`, { si: 'Cerrar caja' }))) return;
     try {
       await cerrar({ fecha, data: { fondoInicial: Number(fondo) || 0, gastosEfectivo, efectivoContado: Number(contado), observaciones: obs } }).unwrap();
       toast('✅ Caja cerrada');
@@ -166,7 +186,7 @@ function Dia({ dia, m }: { dia: JornadaDia; m: (n: number) => string }) {
     }
   };
   const onReabrir = async () => {
-    if (!confirm(`¿Reabrir la caja del ${fechaCorta(fecha)}? Tendrás que volver a cerrarla.${fecha < fechaLima() ? ' Si corriges masas o gaseosas, reabre y cierra también los días siguientes para que se actualicen.' : ''}`)) return;
+    if (!(await confirmar(`¿Reabrir la caja del ${fechaCorta(fecha)}? Tendrás que volver a cerrarla.${fecha < fechaLima() ? ' Si corriges masas o gaseosas, reabre y cierra también los días siguientes para que se actualicen.' : ''}`, { si: 'Reabrir caja' }))) return;
     try {
       await reabrir(fecha).unwrap();
       toast('Caja reabierta');
@@ -191,62 +211,63 @@ function Dia({ dia, m }: { dia: JornadaDia; m: (n: number) => string }) {
         onChange={(e) => set(e.target.value)}
         className={campoCls}
       />
-      {ayuda && <p className="text-xs text-slate-500 mt-1">{ayuda}</p>}
+      {ayuda && <p className="text-[13px] text-slate-600 mt-1">{ayuda}</p>}
     </div>
   );
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
-      <div className={`${tarjeta} p-4`}>
-        <h3 className="font-bold text-slate-800 mb-2">Movimiento del {fechaCorta(fecha)}</h3>
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 items-start">
+      <div className={`${tarjeta} p-5`}>
+        <h3 className="text-base font-extrabold text-slate-900">Movimiento del {fechaCorta(fecha)}</h3>
+        <Monto n={r.totalVentas} moneda={moneda} className="block text-[2.4rem] leading-none text-slate-900 mt-3" />
+        <p className="text-sm font-semibold text-slate-600 mt-1 mb-3">Total vendido ({r.cantidadVentas} ventas)</p>
         {Object.entries(r.porMetodo).map(([k, v]) => (
-          <Fila key={k} k={nombreMetodo(k)}>
+          <Fila key={k} k={nombreMetodo(k)} icono={<IconoMetodo id={k} />}>
             {m(v)}
           </Fila>
         ))}
-        <Fila k={`Total vendido (${r.cantidadVentas} ventas)`} fuerte>
-          {m(r.totalVentas)}
+        {!!r.totalPendiente && <Fila k={`De eso, sin cobrar todavía (${r.cantidadPendientes})`} icono={<Clock3 size={18} className="text-amber-700 mx-1.5" />}>{m(r.totalPendiente)}</Fila>}
+        {!!r.totalDelivery && <Fila k="De eso, cobrado por delivery" icono={<Bike size={18} className="mx-1.5" />}>{m(r.totalDelivery)}</Fila>}
+        <Fila k={`Gastos registrados (${r.cantidadGastos})`} fuerte>
+          <span className="text-red-600">− {m(r.totalGastos)}</span>
         </Fila>
-        {!!r.totalPendiente && <Fila k={`De eso, sin cobrar todavía (${r.cantidadPendientes})`}>{m(r.totalPendiente)}</Fila>}
-        {!!r.totalDelivery && <Fila k="De eso, cobrado por delivery">{m(r.totalDelivery)}</Fila>}
-        <Fila k={`Gastos registrados (${r.cantidadGastos})`}>{m(r.totalGastos)}</Fila>
         <Fila k="Ventas menos gastos" fuerte>
           {m(redondear(r.totalVentas - r.totalGastos))}
         </Fila>
       </div>
 
-      <div className={`${tarjeta} p-4`}>
+      <div className={`${tarjeta} p-5 pc:row-span-2`}>
         {cerrada && datos ? (
           <>
-            <h3 className="font-bold text-slate-800 mb-1">Caja cerrada</h3>
-            <p className="text-xs text-slate-500 mb-2">
+            <h3 className="text-base font-extrabold text-slate-900 flex items-center gap-2"><Lock size={18} /> Caja cerrada</h3>
+            <p className="text-[13px] text-slate-600 mb-3 mt-0.5">
               Por {datos.cerradoPor}, {fechaHora(jornada!.finalizadoAt!)}
             </p>
-            <Fila k="Fondo inicial">{m(datos.fondoInicial)}</Fila>
-            <Fila k="Ventas en efectivo">{m(datos.porMetodo.efectivo || 0)}</Fila>
-            <Fila k="Gastos pagados de la caja">− {m(datos.gastosEfectivo)}</Fila>
-            <Fila k="Debía haber" fuerte>
-              {m(datos.efectivoEsperado)}
-            </Fila>
-            <Fila k="Se contó">{m(datos.efectivoContado)}</Fila>
-            <Fila k="Resultado" fuerte>
-              <Diferencia n={datos.diferencia} m={m} />
-            </Fila>
-            {datos.observaciones && <p className="text-sm text-slate-600 bg-slate-50 rounded-xl p-3 mt-3 whitespace-pre-wrap">{datos.observaciones}</p>}
+            <Resultado n={datos.diferencia} m={m} />
+            <div className="mt-3">
+              <Fila k="Fondo inicial" icono={<Signo de={Plus} />}>{m(datos.fondoInicial)}</Fila>
+              <Fila k="Ventas en efectivo" icono={<Signo de={Plus} />}>{m(datos.porMetodo.efectivo || 0)}</Fila>
+              <Fila k="Gastos pagados de la caja" icono={<Signo de={Minus} />}>{m(datos.gastosEfectivo)}</Fila>
+              <Fila k="Debía haber" icono={<Signo de={Equal} />} fuerte>
+                {m(datos.efectivoEsperado)}
+              </Fila>
+              <Fila k="Se contó">{m(datos.efectivoContado)}</Fila>
+            </div>
+            {datos.observaciones && <p className="text-sm text-slate-700 bg-slate-100 rounded-xl p-3 mt-3 whitespace-pre-wrap">{datos.observaciones}</p>}
             <Boton variante="secundario" onClick={onReabrir} disabled={reabriendo} className="mt-4 w-full sm:w-auto">
-              Reabrir caja
+              <LockKeyholeOpen size={18} /> Reabrir caja
             </Boton>
           </>
         ) : role !== 'jefe' ? (
-          <>
-            <h3 className="font-bold text-slate-800 mb-1">Caja abierta</h3>
-            <p className="text-sm text-slate-600">Solo el jefe puede contar el efectivo y cerrar la caja.</p>
-          </>
+          <Vacio icono={LockKeyholeOpen}>
+            <span className="block text-lg font-extrabold text-slate-900">Caja abierta</span>
+            Solo el jefe puede contar el efectivo y cerrar la caja.
+          </Vacio>
         ) : (
           <div className="space-y-3">
-            <h3 className="font-bold text-slate-800">Contar el efectivo</h3>
+            <h3 className="text-base font-extrabold text-slate-900">Contar el efectivo</h3>
             {jornada?.reabiertoPor && (
-              <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">Reabierta por {jornada.reabiertoPor}. Falta volver a cerrarla.</p>
+              <Aviso icono={LockKeyholeOpen}>Reabierta por {jornada.reabiertoPor}. Falta volver a cerrarla.</Aviso>
             )}
             {campo('fondo', 'Fondo inicial', fondo, setFondo, 'Efectivo con el que se abrió la caja')}
             {campo(
@@ -256,16 +277,17 @@ function Dia({ dia, m }: { dia: JornadaDia; m: (n: number) => string }) {
               setGastosTxt,
               excede ? undefined : 'Cámbialo si algún gasto se pagó por otro medio',
             )}
-            {excede && <p className="text-xs text-red-600">No puede superar los gastos registrados: {m(dia.resumen.totalGastos)}</p>}
-            {campo('contado', 'Efectivo contado', contado, setContado)}
-            <Fila k="Debe haber" fuerte>
-              {m(esperado)}
-            </Fila>
-            {contado !== '' && (
-              <Fila k="Resultado">
-                <Diferencia n={redondear(Number(contado) - esperado)} m={m} />
+            {excede && <p className="text-sm font-semibold text-red-600">No puede superar los gastos registrados: {m(dia.resumen.totalGastos)}</p>}
+            <div className="bg-slate-100 rounded-2xl px-4 py-2.5">
+              <Fila k="Fondo inicial" icono={<Signo de={Plus} />}>{m(Number(fondo) || 0)}</Fila>
+              <Fila k="Ventas en efectivo" icono={<Signo de={Plus} />}>{m(r.porMetodo.efectivo || 0)}</Fila>
+              <Fila k="Gastos de la caja" icono={<Signo de={Minus} />}>{m(gastosEfectivo)}</Fila>
+              <Fila k="Debe haber" icono={<Signo de={Equal} />} fuerte>
+                <Monto n={esperado} moneda={moneda} className="text-2xl" />
               </Fila>
-            )}
+            </div>
+            {campo('contado', 'Efectivo contado', contado, setContado)}
+            {contado !== '' && <Resultado n={redondear(Number(contado) - esperado)} m={m} />}
             <textarea
               aria-label="Observaciones"
               value={obs}
@@ -276,18 +298,18 @@ function Dia({ dia, m }: { dia: JornadaDia; m: (n: number) => string }) {
               className={campoCls}
             />
             {!!dia.resumen.totalPendiente && (
-              <p className="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+              <Aviso icono={TriangleAlert}>
                 {dia.resumen.cantidadPendientes === 1 ? 'Hay 1 venta pendiente' : `Hay ${dia.resumen.cantidadPendientes} ventas pendientes`} de pago por {m(dia.resumen.totalPendiente)}. Ya están sumadas en lo vendido: si son en efectivo y no las cobras, la caja mostrará que falta. Márcalas como pagadas en Ventas.
-              </p>
+              </Aviso>
             )}
             {porAceptar.length > 0 && fecha === fechaLima() && (
-              <p className="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+              <Aviso icono={TriangleAlert}>
                 {porAceptar.length === 1 ? 'Hay 1 pedido de mozo' : `Hay ${porAceptar.length} pedidos de mozos`} sin aceptar en caja. Si cierras ahora, no contará en el día.
-              </p>
+              </Aviso>
             )}
-            {sinGuardar && <p className="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">Antes de cerrar, guarda {sinGuardar}.</p>}
-            <Boton onClick={onCerrar} disabled={cerrando || contado === '' || excede || !!sinGuardar} className="w-full min-h-12">
-              {cerrando ? 'Cerrando...' : 'Cerrar caja'}
+            {sinGuardar && <Aviso icono={TriangleAlert}>Antes de cerrar, guarda {sinGuardar}.</Aviso>}
+            <Boton onClick={onCerrar} disabled={cerrando || contado === '' || excede || !!sinGuardar} className="ancho w-full min-h-[3.25rem] !text-[17px]">
+              <Lock size={19} /> {cerrando ? 'Cerrando...' : 'Cerrar caja'}
             </Boton>
           </div>
         )}

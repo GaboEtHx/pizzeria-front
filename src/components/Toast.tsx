@@ -1,3 +1,4 @@
+import { Check, TriangleAlert } from 'lucide-react';
 import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
 
 interface ToastMsg {
@@ -28,11 +29,14 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {toasts.map((t) => (
           <div
             key={t.id}
-            className={`px-5 py-3 rounded-xl shadow-lg max-w-md text-center text-white text-sm font-semibold ${
-              t.type === 'err' ? 'bg-red-600' : 'bg-green-600'
+            className={`entra pl-2.5 pr-5 py-2.5 rounded-2xl shadow-xl max-w-md text-white text-[15px] font-bold flex items-center gap-3 ${
+              t.type === 'err' ? 'sacude bg-red-600' : 'bg-albahaca'
             }`}
           >
-            {t.text}
+            <span className="salta w-8 h-8 rounded-full bg-white/20 flex items-center justify-center shrink-0">
+              {t.type === 'err' ? <TriangleAlert size={18} /> : <Check size={20} strokeWidth={3} />}
+            </span>
+            {t.text.replace(/^✅ /, '')}
           </div>
         ))}
       </div>

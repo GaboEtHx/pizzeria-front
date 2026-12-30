@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { BarChart3, ClipboardList, Lock, Receipt, Settings, ShoppingBasket, UtensilsCrossed, Users, Wallet } from 'lucide-react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { useAppSelector } from './app/hooks';
+import { ConfirmarProvider } from './components/Confirmar';
 import { ToastProvider } from './components/Toast';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { Layout, type TabDef } from './components/Layout';
@@ -41,7 +42,7 @@ const TABS_ADMIN: TabDef[] = [
   CIERRE,
   { to: '/categorias', icon: UtensilsCrossed, label: 'Categorías y productos', corto: 'Carta', secundario: true },
   { to: '/usuarios', icon: Users, label: 'Usuarios', secundario: true },
-  { to: '/config', icon: Settings, label: 'Configuración', secundario: true },
+  { to: '/config', icon: Settings, label: 'Configuración', corto: 'Ajustes', secundario: true },
 ];
 
 /** Se vuelve a montar cuando se carga un pedido guardado, para partir de sus datos. */
@@ -139,13 +140,15 @@ function RootRoute() {
 export default function App() {
   return (
     <ToastProvider>
-      <Routes>
-        <Route path="/" element={<RootRoute />} />
-        <Route path="/login" element={<LoginPage />} />
-        <Route element={<ProtectedRoute />}>
-          <Route path="/*" element={<Dashboard />} />
-        </Route>
-      </Routes>
+      <ConfirmarProvider>
+        <Routes>
+          <Route path="/" element={<RootRoute />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route element={<ProtectedRoute />}>
+            <Route path="/*" element={<Dashboard />} />
+          </Route>
+        </Routes>
+      </ConfirmarProvider>
     </ToastProvider>
   );
 }

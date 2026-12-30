@@ -3,7 +3,7 @@ import { CheckCircle2 } from 'lucide-react';
 import { useCobrarVentaMutation, useGetConfigQuery } from '../services/api';
 import { METODOS, mensajeError, nombreMetodo, redondear, saldoDe } from '../utils/formato';
 import type { Venta } from '../types';
-import { Boton, campo } from './ui';
+import { Boton, Cuadre, ElegirMetodo, IconoMetodo, Monto, campo } from './ui';
 import { useToast } from './Toast';
 
 const SIMPLES = Object.keys(METODOS).filter((k) => k !== 'mixto');
@@ -34,33 +34,29 @@ export function CobrarVenta({ venta: v, onCobrada }: { venta: Venta; onCobrada: 
   };
 
   return (
-    <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 space-y-3">
-      <p className="flex items-baseline justify-between gap-3 text-sm font-bold text-amber-800">
-        {v.montoPagado ? 'Falta cobrar' : 'Pendiente de pago'} <span className="text-lg font-extrabold whitespace-nowrap">{m(saldo)}</span>
+    <div className="bg-sol-suave rounded-2xl p-3.5 space-y-3">
+      <p className="flex items-center justify-between gap-3 text-[15px] font-extrabold text-slate-900">
+        {v.montoPagado ? 'Falta cobrar' : 'Pendiente de pago'} <Monto n={saldo} moneda={sistema?.currency || 'S/'} className="text-2xl" />
       </p>
-      <label className="flex items-center gap-3">
-        <span className="text-sm font-semibold text-slate-600 shrink-0">Pagó con</span>
-        <select value={metodo} onChange={(e) => setMetodo(e.target.value)} className={campo}>
-          {Object.entries(METODOS).map(([id, nombre]) => (
-            <option key={id} value={id}>{nombre}</option>
-          ))}
-        </select>
-      </label>
+      <div>
+        <span className="block text-sm font-bold text-slate-700 mb-1.5">Pagó con</span>
+        <ElegirMetodo label="Pagó con" ids={Object.keys(METODOS)} valor={metodo} onChange={setMetodo} />
+      </div>
       {metodo === 'mixto' && (
-        <div className="grid grid-cols-2 gap-2">
-          {SIMPLES.map((k) => (
-            <label key={k} className="text-sm font-medium text-slate-700">
-              {nombreMetodo(k)}
-              <input type="number" inputMode="decimal" min={0} step="0.10" placeholder="0.00" value={montos[k] || ''} onChange={(e) => setMontos({ ...montos, [k]: e.target.value })} className={`${campo} text-right`} />
-            </label>
-          ))}
-          <p className={`col-span-2 text-sm font-semibold text-right ${falta === 0 ? 'text-emerald-700' : 'text-red-600'}`}>
-            {falta === 0 ? 'Los montos cuadran' : falta > 0 ? `Falta ${m(falta)}` : `Sobra ${m(-falta)}`}
-          </p>
+        <div className="entra space-y-2">
+          <div className="grid grid-cols-2 gap-2">
+            {SIMPLES.map((k) => (
+              <label key={k} className="text-sm font-bold text-slate-700">
+                <span className="flex items-center gap-1.5 mb-1"><IconoMetodo id={k} className="w-7 h-7" /> {nombreMetodo(k)}</span>
+                <input type="number" inputMode="decimal" min={0} step="0.10" placeholder="0.00" value={montos[k] || ''} onChange={(e) => setMontos({ ...montos, [k]: e.target.value })} className={`${campo} text-right`} />
+              </label>
+            ))}
+          </div>
+          <Cuadre falta={falta} total={saldo} m={m} />
         </div>
       )}
-      <Boton variante="cobrar" onClick={marcar} disabled={isLoading || (metodo === 'mixto' && falta !== 0)} className="w-full">
-        <CheckCircle2 size={18} /> {isLoading ? 'Guardando...' : 'Marcar como pagado'}
+      <Boton variante="cobrar" onClick={marcar} disabled={isLoading || (metodo === 'mixto' && falta !== 0)} className="ancho w-full min-h-12 !text-base">
+        <CheckCircle2 size={20} /> {isLoading ? 'Guardando...' : 'Marcar como pagado'}
       </Boton>
     </div>
   );

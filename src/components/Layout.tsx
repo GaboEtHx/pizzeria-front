@@ -6,6 +6,7 @@ import { loggedOut } from '../features/auth/authSlice';
 import { api } from '../services/api';
 import { borrarBorrador } from '../utils/borrador';
 import { useBloquearScroll } from '../utils/pantalla';
+import { useModoSistema } from '../utils/sistema';
 import { ConectarTelegram } from './ConectarTelegram';
 import { BotonTema } from './BotonTema';
 import { BotonIcono } from './ui';
@@ -21,9 +22,9 @@ export interface TabDef {
 }
 
 const ROL: Record<string, string> = { admin: 'Administrador', jefe: 'Jefe', cajero: 'Cajero', mozo: 'Mozo' };
-const FRANJA = 'h-1 w-full bg-gradient-to-r from-blue-600 via-amber-400 to-red-500 shrink-0';
 
 export function Layout({ tabs, avisos, children }: { tabs: TabDef[]; avisos?: ReactNode; children: ReactNode }) {
+  useModoSistema();
   const [menu, setMenu] = useState(false);
   const dispatch = useAppDispatch();
   const { role, nombre, username } = useAppSelector((s) => s.auth);
@@ -49,40 +50,35 @@ export function Layout({ tabs, avisos, children }: { tabs: TabDef[]; avisos?: Re
 
   const barra = tabs.filter((t) => !t.secundario);
   const enMas = tabs.some((t) => t.secundario && pathname.startsWith(t.to));
-  const marca = (
-    <span className="flex items-center gap-2.5 min-w-0">
-      <img src="/brand/logo-circular.png" alt="" className="w-9 h-9 rounded-full object-cover shrink-0" />
-      <span className="font-extrabold text-slate-900 tracking-tight truncate">
-        Pizzería <span className="text-blue-600">Gabriel</span>
-      </span>
-    </span>
-  );
   const itemBarra = (activo: boolean) =>
-    `flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors ${
-      activo ? 'text-blue-700' : 'text-slate-500'
-    }`;
-  const pildora = (activo: boolean) => `px-4 py-0.5 rounded-full transition-colors ${activo ? 'bg-blue-100' : ''}`;
+    `tocable flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 text-xs font-bold ${activo ? 'text-marca-texto' : 'text-slate-600'}`;
+  const pildora = (activo: boolean) => `px-5 py-1 rounded-full transition-colors ${activo ? 'salta bg-sol text-sobre-sol' : ''}`;
 
   return (
-    <div className="min-h-dvh">
+    <div className="min-h-dvh pc:pl-24">
       {/* Menú lateral (celular y tablet) */}
       <div
-        className={`pc:hidden fixed inset-0 bg-slate-900/50 dark:bg-black/70 z-[55] transition-opacity ${menu ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
+        className={`pc:hidden fixed inset-0 bg-[#0a1838]/60 dark:bg-black/70 z-[55] transition-opacity ${menu ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
         onClick={() => setMenu(false)}
       />
       <aside
         {...(menu ? {} : ({ inert: '' } as object))} // React 18 aún no tipa `inert`; fuera de vista no debe recibir foco
         aria-label="Menú"
-        className={`pc:hidden fixed inset-y-0 left-0 w-[min(20rem,85vw)] bg-elevado z-[56] transition-[transform,visibility] duration-200 flex flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] ${
+        className={`pc:hidden fixed inset-y-0 left-0 w-[min(20rem,85vw)] bg-elevado z-[56] transition-[transform,visibility] duration-200 flex flex-col pb-[env(safe-area-inset-bottom)] ${
           menu ? 'translate-x-0 shadow-2xl' : '-translate-x-full invisible'
         }`}
       >
-        <div className={FRANJA} />
-        <div className="flex items-center justify-between pl-4 pr-2 py-2.5 border-b border-slate-200">
-          {marca}
-          <BotonIcono label="Cerrar menú" onClick={() => setMenu(false)}>
-            <X size={20} />
-          </BotonIcono>
+        <div className="riel bg-riel text-white pt-[env(safe-area-inset-top)]">
+          <div className="flex items-start justify-between pl-5 pr-2 pt-4 pb-5">
+            <div className="min-w-0">
+              <img src="/brand/logo-g.png" alt="" className="w-14 mb-3" />
+              <p className="font-titular text-xl leading-tight truncate">{nombre}</p>
+              <p className="text-sm font-semibold opacity-90">{ROL[role || 'cajero']}</p>
+            </div>
+            <BotonIcono label="Cerrar menú" onClick={() => setMenu(false)}>
+              <X size={22} />
+            </BotonIcono>
+          </div>
         </div>
         <nav className="flex-1 overflow-y-auto p-3 space-y-1">
           {tabs.map((t) => (
@@ -91,61 +87,61 @@ export function Layout({ tabs, avisos, children }: { tabs: TabDef[]; avisos?: Re
               to={t.to}
               onClick={() => setMenu(false)}
               className={({ isActive }) =>
-                `flex items-center gap-3 px-3 min-h-12 rounded-xl text-[15px] font-semibold transition-colors ${
-                  isActive ? 'bg-blue-50 text-blue-700' : 'text-slate-700 hover:bg-slate-100'
+                `tocable flex items-center gap-3.5 px-3.5 min-h-[3.25rem] rounded-xl text-base font-bold ${
+                  isActive ? 'bg-sol text-sobre-sol' : 'text-slate-800 hover:bg-slate-100'
                 }`
               }
             >
-              <t.icon size={20} className="shrink-0" />
+              <t.icon size={22} className="shrink-0" />
               {t.label}
             </NavLink>
           ))}
         </nav>
-        <div className="p-4 border-t border-slate-200 flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <p className="font-bold text-sm text-slate-800 truncate">{nombre}</p>
-            <p className="text-xs text-slate-500">{ROL[role || 'cajero']}</p>
-          </div>
-          <button onClick={salir} className="min-h-11 px-3 rounded-xl text-sm font-semibold text-red-600 hover:bg-red-50 inline-flex items-center gap-2 shrink-0">
-            <LogOut size={18} /> Cerrar sesión
+        <div className="p-3 border-t border-slate-200">
+          <button onClick={salir} className="w-full min-h-12 px-3.5 rounded-xl text-base font-bold text-red-600 hover:bg-red-50 inline-flex items-center gap-3.5">
+            <LogOut size={22} /> Cerrar sesión
           </button>
         </div>
       </aside>
 
-      <header className="bg-white border-b border-slate-200 sticky bajo:static top-0 z-40 pt-[env(safe-area-inset-top)]">
-        <div className={FRANJA} />
-        <div className="max-w-screen-2xl mx-auto px-2 sm:px-4 pc:px-6 h-14 flex items-center gap-2 pc:gap-5">
+      {/* Barra arriba en celular y tablet; columna a la izquierda en PC */}
+      <header className="riel bg-riel text-white sticky bajo:static top-0 z-40 pt-[env(safe-area-inset-top)] pc:fixed pc:inset-y-0 pc:left-0 pc:w-24 pc:pt-0">
+        <div className="px-1.5 sm:px-3 h-14 flex items-center gap-1 pc:h-full pc:flex-col pc:px-2 pc:py-3 pc:gap-2">
           <BotonIcono label="Abrir menú" aria-expanded={menu} onClick={() => setMenu(true)} className="pc:hidden">
-            <Menu size={22} />
+            <Menu size={24} />
           </BotonIcono>
-          {marca}
-          <nav className="hidden pc:flex gap-1 flex-1 justify-center">
+          <span className="flex items-center gap-2.5 min-w-0 pc:shrink-0">
+            <img src="/brand/logo-g.png" alt="Pizzería Gabriel" className="w-9 pc:w-14 shrink-0" />
+            <span className="font-titular text-lg truncate pc:hidden max-[380px]:hidden">Pizzería Gabriel</span>
+          </span>
+          <nav aria-label="Secciones" className="hidden pc:flex flex-col gap-1 flex-1 min-h-0 w-full overflow-y-auto sin-scrollbar py-1">
             {tabs.map((t) => (
               <NavLink
                 key={t.to}
                 to={t.to}
+                title={t.label}
                 className={({ isActive }) =>
-                  `px-3 min-h-9 rounded-lg text-[13px] font-semibold whitespace-nowrap inline-flex items-center gap-1.5 transition-colors ${
-                    isActive ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-100'
-                  }`
+                  `tocable shrink-0 py-1.5 rounded-xl text-[12px] font-bold flex flex-col items-center gap-0.5 ${isActive ? 'bg-sol text-sobre-sol' : 'text-white hover:bg-white/15'}`
                 }
               >
-                <t.icon size={16} className="shrink-0" />
-                {t.corto || t.label}
+                <t.icon size={22} className="shrink-0" />
+                <span className="max-w-full px-0.5 text-center leading-tight">{corto(t)}</span>
               </NavLink>
             ))}
           </nav>
-          <div className="ml-auto pc:ml-0 flex items-center sm:gap-1 min-w-0 shrink-0 sm:shrink">
-            <span className="text-right leading-tight min-w-0 hidden sm:block">
-              <span className="block text-[13px] font-semibold text-slate-700 truncate max-w-40">{nombre}</span>
-              <span className="block text-xs text-slate-500">{ROL[role || 'cajero']}</span>
-            </span>
+          <div className="ml-auto pc:ml-0 flex items-center min-w-0 shrink-0 pc:w-full pc:flex-col pc:gap-1">
             {avisos}
-            <ConectarTelegram />
-            <BotonTema />
-            <BotonIcono label="Cerrar sesión" onClick={salir} className="hidden pc:inline-flex">
-              <LogOut size={18} />
-            </BotonIcono>
+            <span className="hidden pc:block w-full text-center leading-tight pt-1">
+              <span className="block text-[12px] font-bold truncate" title={nombre || undefined}>{(nombre || '').split(' ')[0]}</span>
+              <span className="block text-[11px] opacity-90 truncate">{ROL[role || 'cajero']}</span>
+            </span>
+            <span className="herramientas flex pc:flex-wrap pc:justify-center">
+              <ConectarTelegram />
+              <BotonTema />
+              <BotonIcono label="Cerrar sesión" onClick={salir} className="hidden pc:inline-flex">
+                <LogOut size={18} />
+              </BotonIcono>
+            </span>
           </div>
         </div>
       </header>
@@ -163,9 +159,9 @@ export function Layout({ tabs, avisos, children }: { tabs: TabDef[]; avisos?: Re
               {({ isActive }) => (
                 <>
                   <span className={pildora(isActive)}>
-                    <t.icon size={21} />
+                    <t.icon size={22} />
                   </span>
-                  <span className="truncate max-w-full px-0.5">{t.corto || t.label}</span>
+                  <span className="truncate max-w-full px-0.5">{corto(t)}</span>
                 </>
               )}
             </NavLink>
@@ -173,7 +169,7 @@ export function Layout({ tabs, avisos, children }: { tabs: TabDef[]; avisos?: Re
           {barra.length < tabs.length && (
             <button onClick={() => setMenu(true)} className={itemBarra(enMas)}>
               <span className={pildora(enMas)}>
-                <Menu size={21} />
+                <Menu size={22} />
               </span>
               Más
             </button>
@@ -183,3 +179,5 @@ export function Layout({ tabs, avisos, children }: { tabs: TabDef[]; avisos?: Re
     </div>
   );
 }
+
+const corto = (t: TabDef) => t.corto || t.label;

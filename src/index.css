@@ -133,6 +133,128 @@ html {
   :root { --barra: 0px; }
 }
 
+/*
+ * Sistema de ventas. La clase la pone utils/sistema.ts en <html> al entrar al login o al panel,
+ * así estos colores no tocan la página pública.
+ */
+:root.sistema {
+  /* Alto de la cabecera (celular y tablet). En PC es una columna a la izquierda. */
+  --cabecera: calc(3.5rem + env(safe-area-inset-top));
+  --riel: 0 82 217;
+  --marca: 0 82 217;
+  --marca-fuerte: 0 63 171;
+  --marca-suave: 224 235 255;
+  --marca-texto: 0 71 193;
+  --sol: 255 221 0;
+  --sol-fuerte: 245 203 0;
+  --sol-suave: 255 248 204;
+  --sobre-sol: 16 32 72;
+  --albahaca: 9 121 66;
+  --albahaca-fuerte: 6 97 52;
+  --albahaca-suave: 222 246 232;
+  --albahaca-texto: 6 97 52;
+  --f-slate-50: 236 241 250;
+  --f-slate-100: 240 244 251;
+  --f-slate-200: 218 227 242;
+  --f-emerald-50: 222 246 232;
+  --b-slate-100: 231 237 247;
+  --b-slate-200: 219 227 241;
+  --b-slate-300: 188 201 223;
+  --b-blue-600: 0 82 217;
+  --t-slate-400: 122 136 166;
+  --t-slate-500: 88 103 135;
+  --t-slate-600: 66 82 116;
+  --t-slate-700: 44 60 96;
+  --t-slate-800: 27 43 82;
+  --t-slate-900: 16 32 72;
+  --realce: 244 247 253;
+  --sombra: 0 1px 2px rgb(16 32 72 / 0.07);
+}
+:root.sistema.dark {
+  --riel: 16 29 62;
+  --marca: 38 104 236;
+  --marca-fuerte: 66 128 250;
+  --marca-suave: 30 54 110;
+  --marca-texto: 150 192 255;
+  --sol: 255 217 26;
+  --sol-fuerte: 255 229 92;
+  --sol-suave: 66 56 18;
+  --sobre-sol: 16 32 72;
+  --albahaca: 12 126 72;
+  --albahaca-fuerte: 16 145 84;
+  --albahaca-suave: 16 62 46;
+  --albahaca-texto: 116 230 170;
+  --f-white: 24 35 64;
+  --f-slate-50: 11 18 38;
+  --f-slate-100: 34 47 80;
+  --f-slate-200: 8 14 30;
+  --f-emerald-50: 16 62 46;
+  --b-slate-100: 36 49 82;
+  --b-slate-200: 46 61 97;
+  --b-slate-300: 88 106 146;
+  --b-blue-600: 130 178 255;
+  --t-slate-400: 139 154 186;
+  --t-slate-500: 160 174 204;
+  --t-slate-600: 187 199 222;
+  --t-slate-700: 208 218 236;
+  --t-slate-800: 229 236 248;
+  --t-slate-900: 246 249 255;
+  --elevado: 29 42 76;
+  --realce: 31 44 78;
+  --sombra: none;
+}
+@media (min-width: 1280px) {
+  :root.sistema { --cabecera: 0px; }
+}
+
+/* Todo lo que se toca responde al toque */
+.sistema button, .sistema .tocable { transition: background-color 0.15s, color 0.15s, border-color 0.15s, box-shadow 0.15s, opacity 0.15s, scale 0.22s cubic-bezier(0.34, 1.8, 0.5, 1); }
+.sistema button:active:not(:disabled), .sistema .tocable:active { scale: 0.95; }
+.sistema button.ancho:active { scale: 0.99; }
+.sistema input[type='checkbox'] { accent-color: rgb(var(--marca)); }
+
+/* Cabecera: barra en celular y tablet, columna en PC */
+.riel button { color: #fff; }
+.riel button:hover { background-color: rgb(255 255 255 / 0.16); }
+.riel :focus-visible { outline-color: rgb(var(--sol)); }
+.riel .campana.hay { background-color: rgb(var(--sol)); color: rgb(var(--sobre-sol)); }
+@media (min-width: 1280px) { .riel .herramientas button { width: 2.5rem; height: 2.4rem; } }
+.campana.hay svg { animation: campana 2.4s ease-in-out infinite; transform-origin: 50% 10%; }
+@keyframes campana { 0%, 30%, 100% { rotate: 0deg; } 5%, 15%, 25% { rotate: 16deg; } 10%, 20% { rotate: -16deg; } }
+
+/* Borde cortado de papel de comanda */
+.corte-arriba { mask: conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) 50% / 16px 100%; -webkit-mask: conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) 50% / 16px 100%; }
+.corte-abajo { mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 16px 100%; -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 16px 100%; }
+
+/* Respuestas a una acción */
+.fondo-ventana { animation: aparece 0.18s ease-out; }
+@keyframes aparece { from { opacity: 0; } }
+.salta { animation: salta 0.35s cubic-bezier(0.34, 1.8, 0.5, 1); }
+@keyframes salta { from { scale: 1.45; } 50% { scale: 0.9; } }
+.entra { animation: entra 0.3s cubic-bezier(0.25, 1.25, 0.5, 1); }
+@keyframes entra { from { opacity: 0; transform: translateY(-10px) scale(0.96); } }
+.destella { animation: destella 0.9s ease-out; }
+@keyframes destella { from { background-color: rgb(var(--sol)); } }
+.sacude { animation: sacude 0.4s; }
+@keyframes sacude { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
+.gira { animation: gira 1.1s linear infinite; }
+@keyframes gira { to { rotate: 360deg; } }
+.crece { animation: crece 0.6s cubic-bezier(0.25, 1, 0.4, 1); transform-origin: 0 50%; }
+@keyframes crece { from { scale: 0 1; } }
+.sello { animation: sello 0.45s cubic-bezier(0.3, 1.5, 0.5, 1); }
+@keyframes sello { from { opacity: 0; scale: 2; rotate: -24deg; } }
+.estalla { animation: estalla 0.9s cubic-bezier(0.15, 0.7, 0.4, 1) both; }
+@keyframes estalla { from { transform: translate(0, 0) scale(0.3); opacity: 1; } 65% { opacity: 1; } to { transform: translate(var(--dx), var(--dy)) rotate(200deg); opacity: 0; } }
+
+/* Login: la tajada se acerca mientras se llenan los datos (--sal) */
+.pizza-login .pz-tajada { transform: translate(calc(15px * var(--sal)), calc(-23px * var(--sal))) rotate(calc(4deg * var(--sal))) !important; }
+
+.interruptor { appearance: none; -webkit-appearance: none; width: 2.9rem; height: 1.7rem; border-radius: 99px; background: rgb(var(--b-slate-300)); position: relative; flex-shrink: 0; cursor: pointer; transition: background-color 0.2s; }
+.interruptor::after { content: ''; position: absolute; inset: 0.2rem auto 0.2rem 0.2rem; width: 1.3rem; border-radius: 99px; background: #fff; transition: translate 0.25s cubic-bezier(0.34, 1.6, 0.5, 1); }
+.interruptor:checked { background: rgb(var(--albahaca)); }
+.interruptor:checked::after { translate: 1.2rem 0; }
+.interruptor:disabled { opacity: 0.4; cursor: default; }
+
 button, a, select, label { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 :focus-visible { outline: 2px solid rgb(var(--b-blue-600)); outline-offset: 2px; }
 

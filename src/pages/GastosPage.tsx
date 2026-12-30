@@ -1,9 +1,9 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { useCreateGastoMutation, useDeleteGastoMutation, useGetConfigQuery, useGetGastosQuery } from '../services/api';
-import { Plus, Trash2 } from 'lucide-react';
-import { Boton, BotonIcono, Titulo, Vacio, campo, etiqueta, tarjeta } from '../components/ui';
+import { Plus, Trash2, Wallet } from 'lucide-react';
+import { Boton, BotonIcono, Cargando, Monto, Titulo, Vacio, campo, etiqueta, tarjeta } from '../components/ui';
 import { useCabeTabla } from '../utils/pantalla';
-import { Spinner } from '../components/Modal';
+import { useConfirmar } from '../components/Confirmar';
 import { fechaLima, mensajeError } from '../utils/formato';
 import { useToast } from '../components/Toast';
 
@@ -15,6 +15,7 @@ export default function GastosPage() {
   const [createGasto, { isLoading: guardando }] = useCreateGastoMutation();
   const [deleteGasto] = useDeleteGastoMutation();
   const toast = useToast();
+  const confirmar = useConfirmar();
 
   const currency = sistemaCfg?.currency || 'S/';
 
@@ -44,7 +45,7 @@ export default function GastosPage() {
   };
 
   const eliminar = async (id: string) => {
-    if (!confirm('¿Eliminar este gasto?')) return;
+    if (!(await confirmar('¿Eliminar este gasto?', { si: 'Eliminar', peligro: true }))) return;
     try {
       await deleteGasto(id).unwrap();
       toast('Gasto eliminado');
@@ -53,7 +54,7 @@ export default function GastosPage() {
     }
   };
 
-  if (isLoading) return <Spinner label="Cargando gastos..." />;
+  if (isLoading) return <Cargando label="Cargando gastos..." />;
 
   const m = (n: number) => `${currency} ${n.toFixed(2)}`;
   const borrar = (id: string, nombre: string) => (
@@ -65,11 +66,6 @@ export default function GastosPage() {
   return (
     <div>
       <Titulo
-        detalle={
-          <>
-            Total del día: <span className="font-bold text-red-600">{m(totalDia)}</span>
-          </>
-        }
         acciones={
           <input
             type="date"
@@ -83,8 +79,16 @@ export default function GastosPage() {
         Gastos y compras
       </Titulo>
 
-      <form onSubmit={agregar} className={`${tarjeta} p-4 mb-5`}>
-        <h3 className="font-bold text-slate-800 mb-3">Registrar un gasto</h3>
+      <div className="grid lg:grid-cols-[1fr_2.6fr] gap-3 mb-3">
+      <div className={`${tarjeta} p-5 flex lg:block items-center justify-between gap-3`}>
+        <p className="text-[15px] font-bold text-slate-600">Total del día</p>
+        <div className="text-right lg:text-left">
+          <Monto n={totalDia} moneda={currency} className="block text-[2rem] leading-none lg:mt-3 text-red-600" />
+          <p className="text-sm text-slate-600 mt-1.5">{delDia.length} {delDia.length === 1 ? 'gasto' : 'gastos'}</p>
+        </div>
+      </div>
+      <form onSubmit={agregar} className={`${tarjeta} p-5`}>
+        <h3 className="text-base font-extrabold text-slate-900 mb-3">Registrar un gasto</h3>
         <div className="grid grid-cols-2 md:grid-cols-[2fr_1fr_1fr_auto] gap-3 md:items-end">
           <label className="col-span-2 md:col-span-1">
             <span className={etiqueta}>Insumo</span>
@@ -103,32 +107,33 @@ export default function GastosPage() {
           </Boton>
         </div>
       </form>
+      </div>
 
       {delDia.length === 0 ? (
         <div className={tarjeta}>
-          <Vacio>Sin gastos registrados este día</Vacio>
+          <Vacio icono={Wallet}>Sin gastos registrados este día</Vacio>
         </div>
       ) : cabeTabla ? (
         <div className={`${tarjeta} overflow-x-auto`}>
           <table className="w-full text-sm">
             <thead>
-              <tr className="bg-slate-50 border-b border-slate-200 text-left text-xs text-slate-600">
-                <th className="px-4 py-3 font-semibold">Hora</th>
-                <th className="px-4 py-3 font-semibold">Insumo</th>
-                <th className="px-4 py-3 font-semibold">Cantidad</th>
-                <th className="px-4 py-3 font-semibold">Registrado por</th>
-                <th className="px-4 py-3 font-semibold text-right">Monto</th>
-                <th className="px-4 py-3 font-semibold text-right">Acciones</th>
+              <tr className="border-b border-slate-200 text-left text-[13px] text-slate-600">
+                <th className="px-4 py-3 font-bold">Hora</th>
+                <th className="px-4 py-3 font-bold">Insumo</th>
+                <th className="px-4 py-3 font-bold">Cantidad</th>
+                <th className="px-4 py-3 font-bold">Registrado por</th>
+                <th className="px-4 py-3 font-bold text-right">Monto</th>
+                <th className="px-4 py-3 font-bold text-right">Acciones</th>
               </tr>
             </thead>
             <tbody>
               {delDia.map((g) => (
-                <tr key={g.id} className="border-b border-slate-100 last:border-0 hover:bg-realce">
+                <tr key={g.id} className="entra border-b border-slate-100 last:border-0 hover:bg-realce">
                   <td className="px-4 py-2 text-slate-600">{g.hora}</td>
-                  <td className="px-4 py-2 font-semibold text-slate-800">{g.insumo}</td>
+                  <td className="px-4 py-2 font-extrabold text-slate-900">{g.insumo}</td>
                   <td className="px-4 py-2 text-slate-600">{g.cantidad || '—'}</td>
                   <td className="px-4 py-2 text-slate-600">{g.registradoPor || '—'}</td>
-                  <td className="px-4 py-2 text-right font-bold text-red-600 whitespace-nowrap">{m(g.monto)}</td>
+                  <td className="px-4 py-2 text-right font-extrabold text-base text-red-600 whitespace-nowrap">{m(g.monto)}</td>
                   <td className="px-2 py-1 text-right">{borrar(g.id, g.insumo)}</td>
                 </tr>
               ))}
@@ -138,10 +143,10 @@ export default function GastosPage() {
       ) : (
         <ul className={`${tarjeta} divide-y divide-slate-100`}>
           {delDia.map((g) => (
-            <li key={g.id} className="flex items-center gap-2 pl-4 pr-1 py-2.5">
+            <li key={g.id} className="entra flex items-center gap-2 pl-4 pr-1 py-2.5">
               <div className="flex-1 min-w-0">
-                <p className="font-bold text-slate-800 text-sm break-words">{g.insumo}</p>
-                <p className="text-[13px] text-slate-500 mt-0.5">{[g.cantidad, g.hora, g.registradoPor].filter(Boolean).join(', ')}</p>
+                <p className="font-extrabold text-slate-900 text-[15px] break-words">{g.insumo}</p>
+                <p className="text-[13px] text-slate-600 mt-0.5">{[g.cantidad, g.hora, g.registradoPor].filter(Boolean).join(', ')}</p>
               </div>
               <span className="font-extrabold text-red-600 whitespace-nowrap">{m(g.monto)}</span>
               {borrar(g.id, g.insumo)}

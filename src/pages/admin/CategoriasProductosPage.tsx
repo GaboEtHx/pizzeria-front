@@ -9,11 +9,13 @@ import {
   useGetProductosQuery,
   useUpdateProductoMutation,
 } from '../../services/api';
-import { Blend, Pencil, Plus, Search, Trash2 } from 'lucide-react';
-import { Boton, BotonIcono, Titulo, Vacio, campo, etiqueta, tarjeta } from '../../components/ui';
+import { Blend, Pencil, Plus, Trash2, UtensilsCrossed } from 'lucide-react';
+import { Boton, BotonIcono, Buscador, Cargando, Categorias, Titulo, TituloVentana, Vacio, campo, etiqueta, tarjeta } from '../../components/ui';
 import { cuantosSabores, escribirOpciones, leerOpciones } from '../../utils/sabores';
 import { normalizar } from '../../utils/carta';
-import { Modal, Spinner } from '../../components/Modal';
+import { Modal } from '../../components/Modal';
+import { Dibujo } from '../../components/Dibujo';
+import { useConfirmar } from '../../components/Confirmar';
 import { mensajeError } from '../../utils/formato';
 import { useToast } from '../../components/Toast';
 
@@ -41,6 +43,7 @@ export default function CategoriasProductosPage() {
   const [updateProducto] = useUpdateProductoMutation();
   const [deleteProducto] = useDeleteProductoMutation();
   const toast = useToast();
+  const confirmar = useConfirmar();
   const currency = sistemaCfg?.currency || 'S/';
 
   const [busqueda, setBusqueda] = useState('');
@@ -118,7 +121,7 @@ export default function CategoriasProductosPage() {
   };
 
   const eliminar = async (pregunta: string, accion: () => Promise<unknown>, listo: string) => {
-    if (!confirm(pregunta)) return;
+    if (!(await confirmar(pregunta, { si: 'Eliminar', peligro: true }))) return;
     try {
       await accion();
       toast(listo);
@@ -127,7 +130,7 @@ export default function CategoriasProductosPage() {
     }
   };
 
-  if (loadingCats || loadingProds) return <Spinner label="Cargando catálogo..." />;
+  if (loadingCats || loadingProds) return <Cargando label="Cargando catálogo..." />;
 
   const palabras = normalizar(busqueda).split(/\s+/).filter(Boolean);
   const secciones = categorias
@@ -159,49 +162,24 @@ export default function CategoriasProductosPage() {
         Categorías y productos
       </Titulo>
 
-      <div className="relative mb-3">
-        <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-        <input
-          value={busqueda}
-          onChange={(e) => setBusqueda(e.target.value)}
-          type="search"
-          aria-label="Buscar producto"
-          placeholder="Buscar producto"
-          className={`${campo} pl-10`}
-        />
-      </div>
-      {!busqueda && (
-        <div role="group" aria-label="Categorías" className="flex gap-2 overflow-x-auto sin-scrollbar -mx-4 px-4 mb-4">
-          {[{ id: '', nombre: 'Todo', icon: '' }, ...categorias].map((c) => (
-            <button
-              key={c.id}
-              aria-pressed={filtro === c.id}
-              onClick={() => setFiltro(c.id)}
-              className={`shrink-0 min-h-10 px-3.5 rounded-full text-sm font-semibold border transition-colors ${
-                filtro === c.id ? 'bg-tinta text-sobre-tinta border-tinta' : 'bg-white text-slate-700 border-slate-300'
-              }`}
-            >
-              {c.icon} {c.nombre.replace(/^Pizzas\s+/i, '')}
-            </button>
-          ))}
-        </div>
-      )}
+      <Buscador value={busqueda} onChange={(e) => setBusqueda(e.target.value)} onBorrar={() => setBusqueda('')} aria-label="Buscar producto" placeholder="Buscar producto" className="mb-2" />
+      {!busqueda && <Categorias valor={filtro} onChange={setFiltro} categorias={categorias} className="-mx-4 px-4 pc:mx-0 pc:px-0 mb-4" />}
 
       {secciones.length === 0 && (
         <div className={tarjeta}>
-          <Vacio>{busqueda ? `No hay productos que coincidan con “${busqueda}”` : 'Crea una categoría para empezar la carta'}</Vacio>
+          <Vacio icono={UtensilsCrossed}>{busqueda ? `No hay productos que coincidan con “${busqueda}”` : 'Crea una categoría para empezar la carta'}</Vacio>
         </div>
       )}
       <div className="space-y-4">
         {secciones.map(({ cat, prods, total }) => (
           <div key={cat.id} className={`${tarjeta} overflow-hidden`}>
-            <div className="flex items-center gap-1 pl-4 pr-1 py-1 border-b border-slate-200">
-              <h3 className="font-bold text-slate-800 flex-1 min-w-0">
-                {cat.icon} {cat.nombre} <span className="text-sm font-normal text-slate-500">({total})</span>
+            <div className="flex items-center gap-1 pl-4 pr-2 py-1.5 border-b border-slate-200">
+              <h3 className="font-titular text-lg text-slate-900 flex-1 min-w-0">
+                {cat.icon} {cat.nombre} <span className="font-sans text-sm font-semibold text-slate-600">({total})</span>
               </h3>
-              <BotonIcono label={`Agregar producto a ${cat.nombre}`} tono="azul" onClick={() => openNuevoProducto(cat.id)}>
-                <Plus size={20} />
-              </BotonIcono>
+              <button onClick={() => openNuevoProducto(cat.id)} aria-label={`Agregar producto a ${cat.nombre}`} className="min-h-11 px-3 rounded-xl text-sm font-bold text-marca-texto hover:bg-marca-suave inline-flex items-center gap-1.5 shrink-0">
+                <Plus size={18} /> Agregar
+              </button>
               <BotonIcono
                 label={`Eliminar categoría ${cat.nombre}`}
                 tono="rojo"
@@ -221,13 +199,14 @@ export default function CategoriasProductosPage() {
             ) : (
               <ul className="grid sm:grid-cols-2 pc:grid-cols-3 gap-px bg-slate-100 dark:bg-slate-50">
                 {prods.map((p) => (
-                  <li key={p.id} className="flex items-center bg-white pl-4 pr-1 py-1">
+                  <li key={p.id} className="flex items-center gap-2 bg-white pl-3 pr-1 py-1.5">
+                    <Dibujo nombre={p.nombre} categoria={cat.nombre} icono={cat.icon} />
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold text-slate-800 leading-snug">{p.nombre}</p>
-                      <p className="text-[13px] text-slate-600">
+                      <p className="text-[15px] font-bold text-slate-900 leading-snug">{p.nombre}</p>
+                      <p className="text-sm font-semibold text-slate-600">
                         {currency} {p.precio.toFixed(2)}
                         {p.sabores && (
-                          <span className="ml-2 inline-flex items-center gap-1 text-xs font-semibold text-amber-800">
+                          <span className="ml-2 inline-flex items-center gap-1 text-[13px] font-bold text-marca-texto">
                             <Blend size={13} /> {cuantosSabores(p.sabores)}
                           </span>
                         )}
@@ -253,7 +232,7 @@ export default function CategoriasProductosPage() {
 
       {/* Modal nueva categoría */}
       <Modal open={catModal} onClose={() => setCatModal(false)}>
-        <h3 className="text-lg font-bold text-slate-800 mb-4">Nueva categoría</h3>
+        <TituloVentana onClose={() => setCatModal(false)}>Nueva categoría</TituloVentana>
         <input
           value={catNombre}
           onChange={(e) => setCatNombre(e.target.value)}
@@ -265,9 +244,11 @@ export default function CategoriasProductosPage() {
           {ICONOS.map((icon) => (
             <button
               key={icon}
+              aria-label={`Ícono ${icon}`}
+              aria-pressed={catIcon === icon}
               onClick={() => setCatIcon(icon)}
-              className={`w-11 h-11 rounded-xl border-2 text-lg flex items-center justify-center ${
-                catIcon === icon ? 'border-blue-500 bg-blue-50' : 'border-slate-200'
+              className={`w-12 h-12 rounded-xl text-2xl flex items-center justify-center ${
+                catIcon === icon ? 'salta bg-sol' : 'bg-slate-100 hover:bg-marca-suave'
               }`}
             >
               {icon}
@@ -286,38 +267,39 @@ export default function CategoriasProductosPage() {
 
       {/* Modal producto */}
       <Modal open={!!prodModal} onClose={() => setProdModal(null)}>
-        <h3 className="text-lg font-bold text-slate-800 mb-4">{prodModal?.id ? 'Editar producto' : 'Nuevo producto'}</h3>
-        <div className="space-y-3 mb-5">
-          <input
-            value={prodNombre}
-            onChange={(e) => setProdNombre(e.target.value)}
-            placeholder="Nombre del producto"
-            aria-label="Nombre del producto"
-            className={campo}
+        <TituloVentana onClose={() => setProdModal(null)}>{prodModal?.id ? 'Editar producto' : 'Nuevo producto'}</TituloVentana>
+        {/* Así se verá en la carta de quien vende */}
+        <div className="flex items-center gap-3 bg-slate-100 rounded-2xl p-3 mb-4">
+          <Dibujo
+            nombre={prodNombre || 'Producto'}
+            categoria={categorias.find((c) => c.id === prodCategoryId)?.nombre}
+            icono={categorias.find((c) => c.id === prodCategoryId)?.icon}
+            className="w-14 h-14"
           />
-          <input
-            value={prodPrecio}
-            onChange={(e) => setProdPrecio(e.target.value)}
-            type="number"
-            inputMode="decimal"
-            min={0}
-            step="any"
-            placeholder={`Precio (${currency})`}
-            aria-label="Precio del producto"
-            className={campo}
-          />
-          <select
-            value={prodCategoryId}
-            aria-label="Categoría del producto"
-            onChange={(e) => setProdCategoryId(e.target.value)}
-            className={campo}
-          >
-            {categorias.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.icon} {c.nombre}
-              </option>
-            ))}
-          </select>
+          <p className="flex-1 min-w-0 font-extrabold text-slate-900 leading-tight break-words">{prodNombre || 'Nombre del producto'}</p>
+          <span className="rounded-xl bg-marca-suave text-slate-900 font-extrabold px-4 min-h-12 inline-flex items-center shrink-0">{(Number(prodPrecio) || 0).toFixed(2)}</span>
+        </div>
+        <div className="space-y-3.5 mb-5">
+          <div className="grid grid-cols-[1fr_7.5rem] gap-3">
+            <label className="block">
+              <span className={etiqueta}>Nombre</span>
+              <input value={prodNombre} onChange={(e) => setProdNombre(e.target.value)} placeholder="Pizza Americana Grande" className={campo} />
+            </label>
+            <label className="block">
+              <span className={etiqueta}>Precio ({currency})</span>
+              <input value={prodPrecio} onChange={(e) => setProdPrecio(e.target.value)} type="number" inputMode="decimal" min={0} step="any" placeholder="0.00" className={campo} />
+            </label>
+          </div>
+          <label className="block">
+            <span className={etiqueta}>Categoría</span>
+            <select value={prodCategoryId} onChange={(e) => setProdCategoryId(e.target.value)} className={campo}>
+              {categorias.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.icon} {c.nombre}
+                </option>
+              ))}
+            </select>
+          </label>
           <label className="block">
             <span className={etiqueta}>Al venderlo se descuenta</span>
             <select value={prodControl} onChange={(e) => setProdControl(e.target.value)} className={campo}>
@@ -341,7 +323,7 @@ export default function CategoriasProductosPage() {
           </label>
           {rango && tamanoSabores && (
             <label className="flex items-start gap-2.5 text-sm text-slate-700">
-              <input type="checkbox" className="w-5 h-5 mt-0.5 shrink-0" checked={deLaCarta} onChange={(e) => setDeLaCarta(e.target.checked)} />
+              <input type="checkbox" className="interruptor" checked={deLaCarta} onChange={(e) => setDeLaCarta(e.target.checked)} />
               <span>
                 <span className="font-semibold">Tomar los sabores y precios de la carta.</span>{' '}
                 {tamanoSabores === 'extra_grande' ? 'Ofrece todos los sabores, menos las extra grandes que ya vienen con cuatro.' : 'Se cobra el precio del sabor más caro en ese tamaño; si cambias un precio en la carta, aquí también cambia.'}
@@ -354,15 +336,15 @@ export default function CategoriasProductosPage() {
                 <span className={etiqueta}>Sabores para elegir, uno por línea ({leerOpciones(listaSabores).length})</span>
                 <textarea value={listaSabores} onChange={(e) => setListaSabores(e.target.value)} rows={7} placeholder={'Americana\nHawaina\nBolognesa +2'} className={campo} />
               </label>
-              <p className="text-xs text-slate-600 my-1.5">Si un sabor sube el precio, escribe cuánto: “Bolognesa +2”. Se cobra solo el recargo más alto de los elegidos.</p>
+              <p className="text-[13px] text-slate-600 my-1.5">Si un sabor sube el precio, escribe cuánto: “Bolognesa +2”. Se cobra solo el recargo más alto de los elegidos.</p>
             </div>
           )}
         </div>
         <div className="flex gap-3">
-          <Boton variante="secundario" onClick={() => setProdModal(null)} className="flex-1">
+          <Boton variante="secundario" onClick={() => setProdModal(null)} className="flex-1 min-h-12">
             Cancelar
           </Boton>
-          <Boton onClick={guardarProducto} className="flex-1">
+          <Boton onClick={guardarProducto} className="flex-1 min-h-12">
             Guardar
           </Boton>
         </div>

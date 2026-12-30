@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
 import { useAnularVentaMutation, useGetConfigQuery, useGetVentasAnuladasQuery, useGetVentasQuery, useMarcarSalidaMutation } from '../services/api';
 import { useAppSelector } from '../app/hooks';
-import { Ban, Bike, CheckCircle2, ChevronRight, Eye, Pencil, Search } from 'lucide-react';
-import { Boton, BotonIcono, EstadoPago, Opciones, Origen, Titulo, Vacio, campo, etiqueta, tarjeta } from '../components/ui';
+import { Ban, Bike, CheckCircle2, ChevronRight, Eye, Pencil, ReceiptText, TriangleAlert } from 'lucide-react';
+import { Aviso, Boton, BotonIcono, Buscador, Cargando, EstadoPago, IconoMetodo, Monto, Opciones, Origen, Titulo, TituloVentana, Vacio, campo, etiqueta, tarjeta } from '../components/ui';
 import { useCabeTablaAncha } from '../utils/pantalla';
-import { Modal, Spinner } from '../components/Modal';
+import { Modal } from '../components/Modal';
+import { useConfirmar } from '../components/Confirmar';
 import { CobrarVenta } from '../components/CobrarVenta';
 import { VentaDetalle, sePuedeEditar, useEditarVenta } from '../components/VentaDetalle';
 import { celularPeru } from '../utils/whatsapp';
@@ -33,6 +34,7 @@ export default function VentasPage() {
   const { role } = useAppSelector((s) => s.auth);
   const [marcarSalida, { isLoading: marcando }] = useMarcarSalidaMutation();
   const toast = useToast();
+  const confirmar = useConfirmar();
   const puedeAnular = role === 'admin' || role === 'jefe';
 
   const [verAnuladas, setVerAnuladas] = useState(false);
@@ -92,17 +94,17 @@ export default function VentasPage() {
     }
   };
 
-  if (isLoading) return <Spinner label="Cargando ventas..." />;
+  if (isLoading) return <Cargando label="Cargando ventas..." />;
 
   const visibles = filtradas.slice(0, limite);
   const m = (n: number) => `${currency} ${n.toFixed(2)}`;
   const etiquetaDelivery = (v: Venta) =>
     v.salioAt ? (
-      <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md whitespace-nowrap">
+      <span className="inline-flex items-center gap-1 text-xs font-bold text-albahaca-texto bg-albahaca-suave px-2 py-0.5 rounded-md whitespace-nowrap">
         <CheckCircle2 size={13} /> Salió {horaLima(v.salioAt)}
       </span>
     ) : (
-      <span className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md whitespace-nowrap">
+      <span className="inline-flex items-center gap-1 text-xs font-bold text-marca-texto bg-marca-suave px-2 py-0.5 rounded-md whitespace-nowrap">
         <Bike size={13} /> Delivery
       </span>
     );
@@ -110,7 +112,7 @@ export default function VentasPage() {
   // Solo los deliveries recientes: los de otros días ya se entregaron aunque nadie los marcara
   const porSalir = (v: Venta) => v.delivery && !v.salioAt && !v.anuladaAt && Date.now() - new Date(v.createdAt).getTime() < 12 * 3600_000;
   const salio = async (v: Venta) => {
-    if (!confirm(`¿El pedido ${v.numeroComprobante}${v.clienteNombre ? ` de ${v.clienteNombre}` : ''} ya salió del local?`)) return;
+    if (!(await confirmar(`¿El pedido ${v.numeroComprobante}${v.clienteNombre ? ` de ${v.clienteNombre}` : ''} ya salió del local?`, { si: 'Sí, ya salió' }))) return;
     try {
       const { avisado } = await marcarSalida(v.id).unwrap();
       toast(avisado ? `Salida marcada. ${v.mozo} recibió el aviso en Telegram` : 'Salida marcada');
@@ -136,12 +138,6 @@ export default function VentasPage() {
   return (
     <div>
       <Titulo
-        detalle={
-          <>
-            {filtradas.length} {filtradas.length === 1 ? 'venta' : 'ventas'}{verAnuladas && (filtradas.length === 1 ? ' anulada' : ' anuladas')}, <span className="font-bold text-slate-800">{m(totalFiltrado)}</span> en total
-            {pendientes.length > 0 && <>, <span className="font-bold text-amber-800">{m(totalPendiente)}</span> por cobrar</>}
-          </>
-        }
         acciones={
           <div className="w-full sm:w-auto">
             <Opciones
@@ -165,55 +161,68 @@ export default function VentasPage() {
         Ventas
       </Titulo>
 
-      <div className="relative mb-4">
-        <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-        <input
-          value={busqueda}
-          onChange={(e) => setBusqueda(e.target.value)}
-          type="search"
-          aria-label="Buscar ventas"
-          placeholder="Comprobante, cliente, cajero o mozo"
-          className={`${campo} pl-10`}
-        />
+      {/* Cuánto se vendió y cuánto de eso ya se cobró */}
+      <div className={`${tarjeta} p-4 mb-3`}>
+        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+          <p>
+            <Monto n={totalFiltrado} moneda={currency} className="block text-[2rem] leading-none text-slate-900" />
+            <span className="text-sm font-semibold text-slate-600">
+              {filtradas.length} {filtradas.length === 1 ? 'venta' : 'ventas'}{verAnuladas && (filtradas.length === 1 ? ' anulada' : ' anuladas')} en total
+            </span>
+          </p>
+          {!verAnuladas && filtradas.length > 0 && (
+            <p className={`text-right text-sm font-bold ${pendientes.length ? 'text-amber-800' : 'text-albahaca-texto'}`}>
+              {pendientes.length ? <>{m(totalPendiente)} por cobrar</> : 'Todo cobrado'}
+            </p>
+          )}
+        </div>
+        {!verAnuladas && totalFiltrado > 0 && (
+          <div aria-hidden="true" className="h-2.5 rounded-full bg-sol overflow-hidden mt-3">
+            <div className="crece h-full bg-albahaca transition-[width] duration-500" style={{ width: `${Math.max(0, 100 - (totalPendiente / totalFiltrado) * 100)}%` }} />
+          </div>
+        )}
       </div>
 
-      <div className="flex flex-wrap gap-x-6 -mt-2 mb-2 text-sm font-medium text-slate-700">
-        {!verAnuladas && (
-          <label className="flex items-center gap-2.5 min-h-11">
-            <input type="checkbox" className="w-5 h-5" checked={soloPendientes} onChange={(e) => setSoloPendientes(e.target.checked)} />
-            Ver solo las pendientes de pago ({pendientes.length})
-          </label>
-        )}
-        {puedeAnular && (
-          <label className="flex items-center gap-2.5 min-h-11">
-            <input type="checkbox" className="w-5 h-5" checked={verAnuladas} onChange={(e) => setVerAnuladas(e.target.checked)} />
-            Ver solo las anuladas
-          </label>
-        )}
+      <div className="flex flex-col lg:flex-row gap-2 mb-3">
+        <Buscador value={busqueda} onChange={(e) => setBusqueda(e.target.value)} onBorrar={() => setBusqueda('')} aria-label="Buscar ventas" placeholder="Comprobante, cliente, cajero o mozo" className="flex-1" />
+        <Opciones
+          label="Mostrar"
+          llenar
+          valor={verAnuladas ? 'anuladas' : soloPendientes ? 'pendientes' : 'todas'}
+          onChange={(x) => {
+            setVerAnuladas(x === 'anuladas');
+            setSoloPendientes(x === 'pendientes');
+          }}
+          opciones={[
+            { id: 'todas', texto: 'Todas' },
+            { id: 'pendientes', texto: <>Por cobrar {!verAnuladas && pendientes.length > 0 && <span key={pendientes.length} className="salta min-w-6 h-6 px-1.5 rounded-full bg-sol text-sobre-sol text-[13px] font-extrabold inline-flex items-center justify-center">{pendientes.length}</span>}</> },
+            ...(puedeAnular ? [{ id: 'anuladas' as const, texto: 'Anuladas' }] : []),
+          ]}
+        />
       </div>
 
       {filtradas.length === 0 ? (
         <div className={tarjeta}>
-          <Vacio>{busqueda ? 'Ninguna venta coincide con la búsqueda' : soloPendientes && !verAnuladas ? 'Todo está pagado en este periodo' : 'Sin ventas en este periodo'}</Vacio>
+          <Vacio icono={soloPendientes && !verAnuladas && !busqueda ? CheckCircle2 : ReceiptText}>{busqueda ? 'Ninguna venta coincide con la búsqueda' : soloPendientes && !verAnuladas ? 'Todo está pagado en este periodo' : 'Sin ventas en este periodo'}</Vacio>
         </div>
       ) : cabeTabla ? (
         <div className={`${tarjeta} overflow-x-auto`}>
           <table className="w-full text-sm">
             <thead>
-              <tr className="bg-slate-50 border-b border-slate-200 text-left text-xs text-slate-600">
-                <th className="px-3 xl:px-4 py-3 font-semibold">Comprobante</th>
-                <th className="px-3 xl:px-4 py-3 font-semibold">Fecha</th>
-                <th className="px-3 xl:px-4 py-3 font-semibold">Cliente</th>
-                <th className="px-3 xl:px-4 py-3 font-semibold">Pago</th>
-                <th className="px-3 xl:px-4 py-3 font-semibold hidden xl:table-cell">Cajero</th>
-                <th className="px-3 xl:px-4 py-3 font-semibold text-right">Total</th>
-                <th className="px-3 xl:px-4 py-3 font-semibold text-right">Acciones</th>
+              <tr className="border-b border-slate-200 text-left text-[13px] text-slate-600">
+                <th className="px-3 xl:px-4 py-3 font-bold">Comprobante</th>
+                <th className="px-3 xl:px-4 py-3 font-bold">Fecha</th>
+                <th className="px-3 xl:px-4 py-3 font-bold">Cliente</th>
+                <th className="px-3 xl:px-4 py-3 font-bold">Pago</th>
+                <th className="px-3 xl:px-4 py-3 font-bold hidden xl:table-cell">Cajero</th>
+                <th className="px-3 xl:px-4 py-3 font-bold text-right">Total</th>
+                <th className="px-3 xl:px-4 py-3 font-bold text-right">Acciones</th>
               </tr>
             </thead>
             <tbody>
               {visibles.map((v) => (
                 <tr key={v.id} className="border-b border-slate-100 last:border-0 hover:bg-realce">
-                  <td className="px-3 xl:px-4 py-2 font-semibold text-slate-800 whitespace-nowrap">
+                  <td className="px-3 xl:px-4 py-2.5 font-extrabold text-slate-900 whitespace-nowrap">
                     {v.numeroComprobante}
                     <span className="flex flex-col xl:flex-row items-start gap-1 mt-0.5">
                       <Origen venta={v} />
@@ -221,16 +230,21 @@ export default function VentasPage() {
                     </span>
                   </td>
                   <td className="px-3 xl:px-4 py-2 text-slate-600 whitespace-nowrap">{fechaHora(v.createdAt)}</td>
-                  <td className="px-3 xl:px-4 py-2 text-slate-700">{v.clienteNombre || '—'}</td>
+                  <td className="px-3 xl:px-4 py-2 font-semibold text-slate-800">{v.clienteNombre || '—'}</td>
                   <td className="px-3 xl:px-4 py-2 text-slate-600">
-                    {!v.anuladaAt && <EstadoPago venta={v} />}
-                    <span className="block">{nombreMetodo(v.metodoPago)}</span>
+                    <span className="flex items-center gap-2">
+                      <IconoMetodo id={v.metodoPago} />
+                      <span className="flex flex-col items-start gap-0.5 font-semibold">
+                        {nombreMetodo(v.metodoPago)}
+                        {!v.anuladaAt && <EstadoPago venta={v} />}
+                      </span>
+                    </span>
                   </td>
                   <td className="px-3 xl:px-4 py-2 text-slate-600 hidden xl:table-cell">
                     {v.cajero || '—'}
                     {v.mozo && <span className="block text-xs text-slate-500">{v.origen === 'whatsapp' ? 'Lo pasó' : 'Mozo'}: {v.mozo}</span>}
                   </td>
-                  <td className="px-3 xl:px-4 py-2 text-right font-bold text-slate-900 whitespace-nowrap">{m(v.total)}</td>
+                  <td className="px-3 xl:px-4 py-2 text-right font-extrabold text-base text-slate-900 whitespace-nowrap">{m(v.total)}</td>
                   <td className="px-2 py-1 text-right whitespace-nowrap">
                     <span className="inline-flex flex-col xl:flex-row gap-1 mr-1 align-middle">
                       {porSalir(v) && botonSalio(v)}
@@ -256,23 +270,22 @@ export default function VentasPage() {
           </table>
         </div>
       ) : (
-        <ul className={`${tarjeta} divide-y divide-slate-100 overflow-hidden`}>
+        <ul className="space-y-2.5">
           {visibles.map((v) => (
-            <li key={v.id}>
+            <li key={v.id} className={`${tarjeta} overflow-hidden`}>
               <div className="flex items-center">
               <button onClick={() => setDetalle(v)} aria-label={`Ver ${v.numeroComprobante}`} className="flex-1 min-w-0 text-left pl-4 pr-2 py-3 active:bg-realce flex items-center gap-2">
+                <IconoMetodo id={v.metodoPago} className="w-10 h-10 mr-1.5" />
                 <span className="flex-1 min-w-0">
                   <span className="flex items-baseline justify-between gap-3">
-                    <span className="font-bold text-slate-800 text-sm truncate">{v.clienteNombre || 'Cliente sin nombre'}</span>
-                    <span className="font-extrabold text-slate-900 whitespace-nowrap">{m(v.total)}</span>
+                    <span className="font-extrabold text-slate-900 text-[15px] truncate">{v.clienteNombre || 'Cliente sin nombre'}</span>
+                    <span className="font-titular text-xl text-slate-900 whitespace-nowrap">{m(v.total)}</span>
                   </span>
-                  <span className="flex items-baseline justify-between gap-3 text-[13px] text-slate-500 mt-0.5">
-                    <span className="truncate">{v.numeroComprobante}</span>
-                    <span className="whitespace-nowrap">
-                      {nombreMetodo(v.metodoPago)} {!v.anuladaAt && <EstadoPago venta={v} />}
-                    </span>
+                  <span className="flex items-baseline justify-between gap-3 text-[13px] text-slate-600 mt-0.5">
+                    <span className="truncate">{v.numeroComprobante}, {nombreMetodo(v.metodoPago)}</span>
+                    {!v.anuladaAt && <EstadoPago venta={v} />}
                   </span>
-                  <span className="flex items-center justify-between gap-3 text-[13px] text-slate-500 mt-0.5">
+                  <span className="flex items-center justify-between gap-3 text-[13px] text-slate-600 mt-0.5">
                     <span className="truncate">
                       {fechaHora(v.createdAt)}
                       {v.cajero && `, ${v.cajero}`}
@@ -307,10 +320,10 @@ export default function VentasPage() {
         </Boton>
       )}
       <Modal open={!!porAnular} onClose={() => setPorAnular(null)}>
-        <h3 className="text-lg font-bold text-slate-800 mb-2">Anular {porAnular?.numeroComprobante}</h3>
-        <p className="text-sm text-slate-600 mb-4">
+        <TituloVentana onClose={() => setPorAnular(null)}>Anular {porAnular?.numeroComprobante}</TituloVentana>
+        <Aviso tono="rojo" icono={TriangleAlert} className="mb-4">
           Dejará de sumar en la caja y en las estadísticas. Quedará registrado quién la anuló y por qué, y no se puede revertir.
-        </p>
+        </Aviso>
         <label className="block">
           <span className={etiqueta}>Motivo</span>
           <input value={motivo} onChange={(e) => setMotivo(e.target.value)} maxLength={200} placeholder="Ej.: el cliente canceló el pedido" className={campo} />
@@ -319,7 +332,7 @@ export default function VentasPage() {
           <Boton variante="secundario" onClick={() => setPorAnular(null)} className="flex-1">
             Volver
           </Boton>
-          <Boton variante="peligro" onClick={confirmarAnular} disabled={anulando} className="flex-1">
+          <Boton variante="alerta" onClick={confirmarAnular} disabled={anulando} className="flex-1">
             {anulando ? 'Anulando...' : 'Anular venta'}
           </Boton>
         </div>
@@ -327,8 +340,9 @@ export default function VentasPage() {
       <Modal open={!!porCobrar} onClose={() => setPorCobrar(null)}>
         {porCobrar && (
           <>
-            <h3 className="text-lg font-bold text-slate-800">Cobrar {porCobrar.numeroComprobante}</h3>
-            <p className="text-sm text-slate-600 mb-4">{[porCobrar.clienteNombre, porCobrar.mesa].filter(Boolean).join(', ') || 'Cliente sin nombre'}</p>
+            <TituloVentana onClose={() => setPorCobrar(null)} detalle={[porCobrar.clienteNombre, porCobrar.mesa].filter(Boolean).join(', ') || 'Cliente sin nombre'}>
+              Cobrar {porCobrar.numeroComprobante}
+            </TituloVentana>
             <CobrarVenta venta={porCobrar} onCobrada={() => setPorCobrar(null)} />
             <Boton variante="secundario" onClick={() => setPorCobrar(null)} className="w-full mt-3">
               Volver

@@ -46,7 +46,8 @@ src/
 ├── features/auth/  slice de sesión (token, rol, nombre)
 ├── services/api.ts RTK Query: TODOS los endpoints del sistema
 ├── mocks/           datos y "servidor" simulado para desarrollo sin backend
-├── components/      Layout (topbar/drawer), Modal, Toast, ProtectedRoute
+├── components/      Layout (columna azul en PC, barras en celular), Modal, Toast, Confirmar (reemplaza a confirm()),
+│   │                ui.tsx (botones, métodos de pago, montos...), Dibujo y PizzaSabores (ilustraciones)
 │   └── landing/     secciones de la página pública y sus datos (datos.ts)
 └── pages/
     ├── LoginPage.tsx
@@ -62,6 +63,13 @@ src/
         ├── UsuariosPage.tsx
         └── ConfigPage.tsx          (boleta/factura/sistema/API DNI-RUC)
 ```
+
+## Diseño del sistema de ventas
+
+Los colores viven en `src/index.css`, bajo `:root.sistema`: esa clase la pone `utils/sistema.ts` en el
+login y el panel, así que la página pública no cambia. Azul: navegar y actuar. Amarillo: lo que está en
+el pedido o elegido. Verde: dinero que entra y confirmaciones. Rojo: lo que falta o se borra.
+Las animaciones responden a una acción y se apagan si el equipo pide menos movimiento.
 
 ## Conectar con el backend real
 
