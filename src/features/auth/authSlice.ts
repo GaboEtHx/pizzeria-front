@@ -1,5 +1,6 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import type { Rol } from '../../types';
+import { marcarEquipo } from '../../utils/acceso';
 
 export interface AuthState {
   token: string | null;
@@ -35,6 +36,7 @@ const authSlice = createSlice({
       state.nombre = null;
       state.username = null;
       localStorage.removeItem(STORAGE_KEY);
+      marcarEquipo();
       (globalThis as any).__pz_authToken = undefined;
     },
   },

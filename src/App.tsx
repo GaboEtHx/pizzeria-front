@@ -19,6 +19,7 @@ import GastosPage from './pages/GastosPage';
 import CategoriasProductosPage from './pages/admin/CategoriasProductosPage';
 import UsuariosPage from './pages/admin/UsuariosPage';
 import ConfigPage from './pages/admin/ConfigPage';
+import { RUTA_LOGIN, rutaSinSesion } from './utils/acceso';
 import { EVENTO_CARGA, leerBorrador } from './utils/borrador';
 
 const VENTAS: TabDef = { to: '/ventas', icon: Receipt, label: 'Historial de ventas', corto: 'Ventas' };
@@ -134,6 +135,8 @@ const HOME_BY_ROLE: Record<string, string> = {
 function RootRoute() {
   const { token, role } = useAppSelector((s) => s.auth);
   if (token) return <Navigate to={HOME_BY_ROLE[role || ''] || '/estadisticas'} replace />;
+  // La app instalada no tiene barra de direcciones: en un equipo del personal abre el acceso
+  if (matchMedia('(display-mode: standalone)').matches && rutaSinSesion() !== '/') return <Navigate to={RUTA_LOGIN} replace />;
   return <LandingPage />;
 }
 
@@ -143,7 +146,7 @@ export default function App() {
       <ConfirmarProvider>
         <Routes>
           <Route path="/" element={<RootRoute />} />
-          <Route path="/login" element={<LoginPage />} />
+          <Route path={RUTA_LOGIN} element={<LoginPage />} />
           <Route element={<ProtectedRoute />}>
             <Route path="/*" element={<Dashboard />} />
           </Route>

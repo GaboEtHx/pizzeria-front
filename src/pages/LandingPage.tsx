@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { Menu, X } from 'lucide-react';
-import { Link } from 'react-router-dom';
 import { BotonTema } from '../components/BotonTema';
 import { BotonIcono } from '../components/ui';
 import { Caja3D } from '../components/landing/Caja3D';
@@ -75,9 +74,6 @@ export default function LandingPage() {
           </div>
           <div className="flex items-center gap-1 sm:gap-2">
             <BotonTema />
-            <Link to="/login" className="hidden sm:inline-flex items-center min-h-11 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold px-4 rounded-lg transition-colors">
-              Ingresar
-            </Link>
             <BotonIcono label={menu ? 'Cerrar menú' : 'Abrir menú'} aria-expanded={menu} onClick={() => setMenu(!menu)} className="lg:hidden">
               {menu ? <X size={22} /> : <Menu size={22} />}
             </BotonIcono>
@@ -90,9 +86,6 @@ export default function LandingPage() {
                 {s.label}
               </a>
             ))}
-            <Link to="/login" className="sm:hidden mt-1 min-h-12 flex items-center justify-center bg-blue-600 text-white font-bold rounded-lg">
-              Ingresar
-            </Link>
           </div>
         )}
       </header>

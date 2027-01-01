@@ -156,6 +156,7 @@ del proyecto en Railway (pestaña **Database** del servicio MySQL).
 
 ## Página pública (landing)
 
+- No tiene botón de ingreso. Al sistema se entra escribiendo la dirección definida en `utils/acceso.ts` (`RUTA_LOGIN`); las demás rutas, sin sesión, llevan a la página pública.
 - Las secciones están en `components/landing/` y las arma `pages/LandingPage.tsx`. Los años de la pizzería se calculan solos: cada enero suma uno.
 - **Las más pedidas** sale de las ventas (`GET /carta/mas-vendidas`: 5 pizzas, últimos 90 días). Si aún no hay ventas, muestra algunas de la carta y cambia el título.
 - **Diámetros**: en `components/landing/datos.ts`, reemplaza cada `diametro: null` por los centímetros. Con los cuatro puestos, el dibujo queda a escala real.
