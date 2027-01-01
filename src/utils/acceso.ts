@@ -1,4 +1,7 @@
-/** Dirección del acceso al sistema. No se enlaza desde la página pública: se escribe a mano. */
+/**
+ * Dirección del acceso al sistema. No se enlaza desde la página pública: se escribe a mano.
+ * Si la cambias, cámbiala también en public/sistema.webmanifest (id y start_url).
+ */
 export const RUTA_LOGIN = '/login61687';
 
 const CLAVE_EQUIPO = 'pz_equipo';

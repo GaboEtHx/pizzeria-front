@@ -152,7 +152,7 @@ del proyecto en Railway (pestaña **Database** del servicio MySQL).
 - `tablet:` (768 px de ancho y 500 de alto) muestra carta y pedido lado a lado; en celular el pedido se abre encima.
 - Las listas son tablas desde 768 px y tarjetas en pantallas menores.
 - El pedido sin cobrar se conserva en la pestaña (`src/utils/borrador.ts`) y se borra al cobrar o cerrar sesión.
-- Se puede instalar con "Agregar a pantalla de inicio" (`public/manifest.webmanifest`).
+- Se puede instalar con "Agregar a pantalla de inicio". Desde el login o el panel se instala el sistema (`public/sistema.webmanifest`); desde la página pública, la página (`public/manifest.webmanifest`).
 
 ## Página pública (landing)
 

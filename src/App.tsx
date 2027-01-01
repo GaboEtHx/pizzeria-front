@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { BarChart3, ClipboardList, Lock, Receipt, Settings, ShoppingBasket, UtensilsCrossed, Users, Wallet } from 'lucide-react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAppSelector } from './app/hooks';
 import { ConfirmarProvider } from './components/Confirmar';
 import { ToastProvider } from './components/Toast';
@@ -140,13 +140,28 @@ function RootRoute() {
   return <LandingPage />;
 }
 
+/** Dirección del acceso: con la sesión abierta entra directo (así abre la app instalada). */
+function AccesoRoute() {
+  const token = useAppSelector((s) => s.auth.token);
+  return token ? <Navigate to="/" replace /> : <LoginPage />;
+}
+
+/** Al instalar como aplicación: desde la página pública abre la página; desde el login o el panel, el sistema. */
+function useManifiesto() {
+  const publica = useLocation().pathname === '/';
+  useEffect(() => {
+    document.querySelector('link[rel="manifest"]')?.setAttribute('href', publica ? '/manifest.webmanifest' : '/sistema.webmanifest');
+  }, [publica]);
+}
+
 export default function App() {
+  useManifiesto();
   return (
     <ToastProvider>
       <ConfirmarProvider>
         <Routes>
           <Route path="/" element={<RootRoute />} />
-          <Route path={RUTA_LOGIN} element={<LoginPage />} />
+          <Route path={RUTA_LOGIN} element={<AccesoRoute />} />
           <Route element={<ProtectedRoute />}>
             <Route path="/*" element={<Dashboard />} />
           </Route>

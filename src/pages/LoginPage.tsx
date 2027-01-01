@@ -26,7 +26,7 @@ export default function LoginPage() {
   return (
     <div className="min-h-dvh flex flex-col lg:flex-row bg-white">
       <div className="riel relative bg-riel text-white overflow-hidden lg:w-[52%] shrink-0 pt-[env(safe-area-inset-top)]">
-        <Link to="/" className="absolute z-10 left-4 sm:left-6 top-[calc(1rem+env(safe-area-inset-top))] inline-flex items-center gap-2 min-h-11 text-sm font-bold">
+        <Link to="/" className="[@media(display-mode:standalone)]:hidden absolute z-10 left-4 sm:left-6 top-[calc(1rem+env(safe-area-inset-top))] inline-flex items-center gap-2 min-h-11 text-sm font-bold">
           <ArrowLeft size={18} /> Volver a la página
         </Link>
         <BotonTema className="absolute z-10 right-3 top-[calc(1rem+env(safe-area-inset-top))]" />
